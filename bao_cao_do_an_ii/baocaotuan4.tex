@@ -1,0 +1,730 @@
+\documentclass[12pt,a4paper]{article}
+\usepackage[utf8]{inputenc}
+\usepackage[vietnamese]{babel}
+\usepackage[a4paper, top=2.5cm, bottom=2.5cm, left=2.5cm, right=2cm]{geometry}
+\usepackage{amsmath, amssymb}
+\usepackage{booktabs}
+\usepackage{longtable}
+\usepackage{array}
+\usepackage{tabularx}
+\usepackage{enumitem}
+\usepackage{titlesec}
+\usepackage{hyperref}
+\usepackage{graphicx}
+\usepackage{float}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta, positioning, shapes.multipart, calc}
+\usepackage{pgf-umlsd}
+
+\hypersetup{
+    colorlinks=true,
+    linkcolor=black,
+    citecolor=black,
+    urlcolor=blue
+}
+
+% Định dạng tiêu đề mục
+\titleformat{\section}{\large\bfseries}{\thesection}{1em}{}
+\titleformat{\subsection}{\normalsize\bfseries}{\thesubsection}{1em}{}
+
+% ---------- Kiểu vẽ sơ đồ lớp phân tích ----------
+\tikzset{
+    cls/.style={rectangle split, rectangle split parts=2, draw, fill=white,
+        text width=3.2cm, font=\scriptsize, anchor=north,
+        rectangle split part align={center,left}, inner sep=3pt},
+    inh/.style={-{Triangle[open,length=2.6mm,width=2.6mm]}},
+    comp/.style={{Diamond[length=3mm,width=2mm]}-},
+    asc/.style={-},
+    mul/.style={font=\scriptsize, inner sep=1pt},
+    st/.style={draw, rounded corners=3pt, font=\scriptsize, align=center,
+        minimum height=0.9cm, text width=2.1cm, fill=gray!8},
+    tr/.style={-{Stealth[length=2mm]}, font=\scriptsize}
+}
+% \cls{tên node}{(x,y)}{Tên lớp}{thuộc tính}
+\newcommand{\cls}[4]{\node[cls] (#1) at #2 {\textbf{#3}\nodepart{second}#4};}
+
+\begin{document}
+
+\begin{center}
+    \textbf{\large ĐẠI HỌC BÁCH KHOA HÀ NỘI}\\
+    \textbf{\large KHOA TOÁN - TIN}\\[0.5cm]
+    \textbf{\Large BÁO CÁO TIẾN ĐỘ ĐỒ ÁN -- TUẦN 4}\\[0.2cm]
+    \textit{Học kỳ: 20261}\\[0.6cm]
+\end{center}
+
+\noindent\textbf{Giảng viên hướng dẫn:} TS. Lê Kim Thư \\
+\noindent\textbf{Sinh viên thực hiện:} Phạm Toàn Thắng \hfill \textbf{MSSV:} 20237388\\[0.4cm]
+\noindent\textbf{Đề tài nghiên cứu:} \textit{Phân tích, thiết kế và xây dựng Hệ thống chấm điểm và quản lý bài tập/lớp học tự động}\\[0.4cm]
+\noindent\textbf{Nội dung công việc Tuần 4:} Phân tích hệ thống -- Phân hệ Chấm điểm: phân tích chi tiết quy trình nộp bài, xếp hàng đợi và trả kết quả chấm cho cả ba loại bài tập (thông thường, lập trình, đại số động); đặc tả các ca sử dụng chấm điểm, sổ điểm động và điểm danh; xây dựng sơ đồ tuần tự (Sequence Diagram) và sơ đồ lớp phân tích (Analysis Class Diagram).
+
+\hrule
+\vspace{0.4cm}
+
+% =============================================================
+\section{Đối chiếu kế hoạch và phạm vi công việc tuần 4}
+% =============================================================
+
+Theo kế hoạch lập ở tuần 1, tuần 4 tập trung phân tích \textbf{Phân hệ Chấm điểm}. Sau các buổi trao đổi với giảng viên hướng dẫn ở tuần 2 và tuần 3, phạm vi đề tài đã mở rộng từ một hệ thống chấm mã nguồn thuần túy thành hệ thống quản lý bài tập đa ngành (kiểu Microsoft Teams Assignments) có ba loại bài tập, sổ điểm động và điểm danh. Do đó nội dung tuần 4 được điều chỉnh tương ứng như bảng dưới đây.
+
+\begin{table}[H]
+\centering
+\small
+\begin{tabular}{|m{4.6cm}|m{9.6cm}|}
+\hline
+\textbf{Kế hoạch tuần 1} & \textbf{Nội dung thực hiện sau điều chỉnh} \\ \hline
+Phân tích quy trình nộp code, xếp hàng đợi và trả kết quả chấm &
+Phân tích quy trình chấm cho \textbf{cả ba loại bài tập}: chấm bất đồng bộ qua hàng đợi (bài lập trình), chấm đồng bộ bằng SymPy (bài đại số động), chấm thủ công (bài thông thường); vòng đời trạng thái bài nộp; quy tắc tính điểm và phán quyết (Mục~\ref{sec:quytrinh}). \\ \hline
+-- (bổ sung theo kế hoạch cuối báo cáo tuần 3) &
+Đặc tả ca sử dụng UC\_23, UC\_24 (chấm tự động) và UC\_05, UC\_12, UC\_14, UC\_15 (điểm danh, sổ điểm động, xuất Excel) (Mục~\ref{sec:dacta}). \\ \hline
+Xây dựng sơ đồ tuần tự (Sequence Diagram) &
+Bốn sơ đồ tuần tự: nộp bài lập trình qua hàng đợi và WebSocket; nộp bài đại số động; trả bài và đồng bộ sổ điểm; điểm danh bằng mã PIN (Mục~\ref{sec:sequence}). \\ \hline
+Xây dựng sơ đồ lớp phân tích (Analysis Class Diagram) &
+Sơ đồ lớp thực thể cho toàn hệ thống, chia làm hai gói: Bài tập \& Chấm điểm; Lớp học, Điểm danh \& Sổ điểm; kèm phân loại lớp biên -- điều khiển -- thực thể (Mục~\ref{sec:class}). \\ \hline
+\end{tabular}
+\caption{Đối chiếu kế hoạch tuần 1 với nội dung thực hiện}
+\end{table}
+
+% =============================================================
+\section{Phân tích quy trình chấm điểm}
+\label{sec:quytrinh}
+% =============================================================
+
+\subsection{Tổng quan ba luồng chấm điểm}
+
+Mỗi loại bài tập có một cơ chế chấm riêng, nhưng cả ba đều kết thúc bằng cùng một bước: lưu điểm vào bản ghi bài nộp (\texttt{Submission}) và đồng bộ sang Sổ điểm Động khi bài được trả (Return).
+
+\begin{table}[H]
+\centering
+\small
+\begin{tabular}{|m{2.6cm}|m{3.4cm}|m{3.6cm}|m{4.2cm}|}
+\hline
+\textbf{Loại bài tập} & \textbf{Cơ chế chấm} & \textbf{Thời điểm có điểm} & \textbf{Vai trò của giảng viên} \\ \hline
+Thông thường & Thủ công & Khi giảng viên chấm & Xem tệp, nhập điểm, nhận xét, Return \\ \hline
+Lập trình & Tự động, \textbf{bất đồng bộ} qua hàng đợi và Judge Worker & Vài giây sau khi nộp (đẩy kết quả qua WebSocket) & Xem lại verdict, có thể điều chỉnh điểm cuối, Return \\ \hline
+Đại số động & Tự động, \textbf{đồng bộ} (so khớp biểu thức SymPy) & Ngay trong phản hồi HTTP của lần nộp & Xem lại và Return \\ \hline
+\end{tabular}
+\caption{So sánh ba luồng chấm điểm}
+\end{table}
+
+Bài lập trình phải chấm bất đồng bộ vì việc biên dịch và chạy nhiều test case trong Sandbox có thể mất vài giây đến vài chục giây; nếu xử lý trong luồng HTTP, máy chủ sẽ bị nghẽn vào thời điểm sát hạn nộp. Bài đại số động chỉ cần một phép so khớp biểu thức (cỡ mili giây) nên được chấm đồng bộ.
+
+\subsection{Quy trình nộp code -- xếp hàng đợi -- chấm -- trả kết quả}
+
+\begin{enumerate}[label=\textbf{Bước \arabic*:}, leftmargin=1.8cm]
+    \item \textbf{Nộp bài:} Sinh viên soạn mã nguồn trên Web Code Editor, chọn ngôn ngữ (C, C++, Python) và bấm Nộp. Giao diện gửi yêu cầu \texttt{POST /submissions} kèm mã nguồn.
+    \item \textbf{Kiểm tra đầu vào:} API Server kiểm tra sinh viên thuộc danh sách nhận bài, bài chưa qua Close Date, ngôn ngữ nằm trong danh sách cho phép, kích thước mã nguồn không vượt giới hạn (ví dụ 64KB) và tần suất nộp không vượt ngưỡng (ví dụ 1 lần/30 giây).
+    \item \textbf{Ghi nhận và xếp hàng:} API Server lưu \texttt{Submission} với trạng thái chấm \texttt{PENDING}, gắn nhãn nghiệp vụ \textit{Turned in} hoặc \textit{Turned in late} theo Due Date, đẩy mã bài nộp vào hàng đợi rồi trả ngay \texttt{202 Accepted} cùng mã bài nộp.
+    \item \textbf{Đăng ký nhận kết quả:} Giao diện mở kênh WebSocket và đăng ký theo mã bài nộp để nhận kết quả mà không cần hỏi lại liên tục (polling).
+    \item \textbf{Lấy việc:} Một Judge Worker rảnh lấy bài khỏi hàng đợi (trạng thái \texttt{QUEUED} $\rightarrow$ \texttt{COMPILING}), tải mã nguồn và bộ test case ẩn.
+    \item \textbf{Biên dịch:} Worker khởi tạo container Sandbox cô lập (không mạng, giới hạn RAM, CPU, số tiến trình) và biên dịch. Nếu lỗi biên dịch, bài nhận phán quyết \texttt{CE}, điểm 0, bỏ qua bước 7.
+    \item \textbf{Chạy test:} Với từng test case, Worker chạy chương trình với tệp \texttt{.in}, áp Time Limit và Memory Limit của bài, rồi so khớp đầu ra với tệp \texttt{.out} (bỏ qua khoảng trắng cuối dòng và dòng trống cuối tệp).
+    \item \textbf{Tổng hợp và lưu:} Worker tính điểm, xác định phán quyết tổng, lưu kết quả từng test (\texttt{TestResult}) và chuyển trạng thái sang \texttt{JUDGED}.
+    \item \textbf{Trả kết quả:} Worker phát sự kiện ``đã chấm''; API Server đẩy phán quyết và điểm qua WebSocket tới đúng trình duyệt của sinh viên.
+\end{enumerate}
+
+\subsection{Vòng đời trạng thái chấm của bài nộp lập trình}
+
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}[node distance=1.6cm and 1.1cm]
+    \node[st] (p) {PENDING\\\textit{Đã ghi nhận}};
+    \node[st, right=of p] (q) {QUEUED\\\textit{Trong hàng đợi}};
+    \node[st, right=of q] (c) {COMPILING\\\textit{Đang biên dịch}};
+    \node[st, right=of c] (r) {RUNNING\\\textit{Đang chạy test}};
+    \node[st, below=of r, fill=green!12] (j) {JUDGED\\\textit{Đã chấm}};
+    \node[st, below=of q, fill=red!10, text width=2.5cm] (e) {SYSTEM\_ERROR\\\textit{Lỗi hệ thống}};
+    \draw[tr] (p) -- (q);
+    \draw[tr] (q) -- node[above, align=center]{lấy\\việc} (c);
+    \draw[tr] (c) -- node[above, align=center]{biên dịch\\được} (r);
+    \draw[tr] (r) -- node[right]{xong mọi test} (j);
+    \draw[tr] (c) |- node[pos=0.3, right]{lỗi biên dịch (CE)} (j);
+    \draw[tr] (c.south west) -- node[left, pos=0.6]{lỗi Worker} (e.north east);
+    \draw[tr] ([xshift=-4mm]e.north) -- node[left, align=right]{thử lại\\($\leq 3$ lần)} ([xshift=-4mm]q.south);
+\end{tikzpicture}
+\caption{Vòng đời trạng thái chấm của một bài nộp lập trình}
+\label{fig:state}
+\end{figure}
+
+Trạng thái chấm (kỹ thuật) độc lập với trạng thái nghiệp vụ đã xác định ở tuần 2 và tuần 3 (\textit{Not turned in, Turned in, Turned in late, Resubmitted, Returned}). \texttt{SYSTEM\_ERROR} xảy ra khi lỗi nằm ở phía hệ thống (Worker bị dừng, Docker không phản hồi), không phải lỗi của sinh viên; bài được đưa lại hàng đợi tối đa 3 lần, sau đó hệ thống báo cho giảng viên để xử lý thủ công.
+
+\subsection{Phán quyết và quy tắc tính điểm bài lập trình}
+
+\begin{table}[H]
+\centering
+\small
+\begin{tabular}{|c|m{4.2cm}|m{8.4cm}|}
+\hline
+\textbf{Mã} & \textbf{Tên} & \textbf{Điều kiện} \\ \hline
+AC & Accepted & Đầu ra khớp với đáp án và chạy trong giới hạn \\ \hline
+WA & Wrong Answer & Đầu ra không khớp đáp án \\ \hline
+TLE & Time Limit Exceeded & Thời gian CPU vượt Time Limit \\ \hline
+MLE & Memory Limit Exceeded & Bộ nhớ vượt Memory Limit \\ \hline
+RTE & Runtime Error & Chương trình kết thúc với mã lỗi khác 0 (chia cho 0, truy cập sai bộ nhớ, \ldots) \\ \hline
+CE & Compilation Error & Biên dịch thất bại; không chạy test nào \\ \hline
+\end{tabular}
+\caption{Bảng phán quyết của Judge Engine}
+\end{table}
+
+\begin{itemize}
+    \item \textbf{Điểm một lần nộp:} mỗi test case $i$ có trọng số $t_i$ (mặc định bằng nhau), điểm tối đa của bài là $S_{\max}$:
+    \[
+        \text{Điểm} = S_{\max} \times \frac{\sum_{i \,:\, \text{verdict}_i = \text{AC}} t_i}{\sum_{i} t_i}
+    \]
+    \item \textbf{Phán quyết tổng:} AC nếu mọi test đều AC; ngược lại là phán quyết khác AC của test đầu tiên theo thứ tự.
+    \item \textbf{Nộp nhiều lần:} trước Close Date, sinh viên được nộp lại; điểm chính thức là điểm \textbf{cao nhất} trong các lần nộp (giảng viên có thể cấu hình chọn lần nộp cuối).
+    \item \textbf{Giảng viên điều chỉnh:} trước khi Return, giảng viên được ghi đè điểm tự động (ví dụ trừ điểm vì đặt tên biến không rõ ràng); điểm gốc vẫn được lưu để đối chiếu.
+\end{itemize}
+
+\subsection{Quy trình chấm bài tập đại số động}
+
+\begin{enumerate}[label=\textbf{Bước \arabic*:}, leftmargin=1.8cm]
+    \item \textbf{Sinh đề cá nhân hóa:} Lần đầu sinh viên mở bài, hệ thống tạo hạt giống ngẫu nhiên $\text{seed} = \text{hash}(\text{mã bài}, \text{mã sinh viên})$ để đề luôn tái lập được, sau đó lấy giá trị cho từng biến (Range, Discrete Set, Function).
+    \item \textbf{Loại ``bad seed'':} hệ thống tính thử nghiệm đúng bằng SymPy; nếu kết quả không xác định (\texttt{nan}, \texttt{zoo}, số phức ngoài ý muốn, lỗi chia cho 0) thì lấy lại bộ tham số, tối đa $K$ lần (ví dụ $K=20$). Bộ tham số hợp lệ và nghiệm đúng được lưu vào \texttt{AlgebraInstance}.
+    \item \textbf{Hiển thị đề:} hệ thống thế các tham số vào mẫu LaTeX và trả đề đã hiển thị cho sinh viên.
+    \item \textbf{Nộp đáp án:} sinh viên nhập đáp án dạng biểu thức (ví dụ \texttt{3/2}, \texttt{sqrt(2)*pi}). Đáp án được phân tích bằng bộ phân tích an toàn của SymPy với danh sách hàm cho phép, \textbf{không} dùng \texttt{eval} trực tiếp.
+    \item \textbf{So khớp:} đáp án đúng nếu $\texttt{simplify}(\text{đáp án} - \text{nghiệm}) = 0$; với nghiệm dạng số thực, chấp nhận sai số tương đối $|\text{đáp án} - \text{nghiệm}| \leq \varepsilon \cdot \max(1, |\text{nghiệm}|)$, với $\varepsilon$ do giảng viên cấu hình (mặc định $10^{-6}$).
+    \item \textbf{Ghi điểm:} đúng nhận $S_{\max}$, sai nhận 0; sinh viên được thử lại tối đa số lần giảng viên cho phép, điểm lấy theo lần đúng đầu tiên.
+\end{enumerate}
+
+\subsection{Liên kết điểm chấm với Sổ điểm Động}
+
+Khi giảng viên bấm Return (UC\_11), điểm bài nộp được đồng bộ sang cột ``Bài tập'' của Sổ điểm Động. Cột này lấy trung bình điểm các bài tập liên kết (quy về thang 10). Với \textbf{bài tập bù} (UC\_22), điểm bài bù thay thế điểm thấp nhất của sinh viên trong cùng cột nếu cao hơn (chính sách mặc định, giảng viên có thể đổi thành cộng điểm). Sau đó điểm quá trình được tính lại theo công thức đã nêu ở tuần 2:
+\[
+    \text{Điểm QT} = \sum_{i} c_i \times w_i, \qquad \sum_i w_i = 100\%,
+\]
+và làm tròn theo quy chế (1 hoặc 2 chữ số thập phân).
+
+% =============================================================
+\section{Đặc tả các ca sử dụng}
+\label{sec:dacta}
+% =============================================================
+
+\subsection{Đặc tả ca sử dụng: UC\_23 -- Nộp và chấm bài tập lập trình}
+
+\begin{longtable}{|p{3.8cm}|p{10.2cm}|}
+\hline
+\textbf{Thuộc tính} & \textbf{Nội dung} \\ \hline
+\endfirsthead
+\hline
+\textbf{Thuộc tính} & \textbf{Nội dung} \\ \hline
+\endhead
+Mã ca sử dụng & UC\_23 \\ \hline
+Tên & Nộp và chấm bài tập lập trình (Coding Assignment) \\ \hline
+Tác nhân chính & Sinh viên \\ \hline
+Tác nhân phụ & Judge Engine (Judge Worker, Sandbox) \\ \hline
+Điều kiện tiên quyết & Sinh viên đã đăng nhập, thuộc danh sách nhận bài; bài tập loại Lập trình chưa qua Close Date và có ít nhất một test case. \\ \hline
+Điều kiện hậu quyết (Thành công) & Bài nộp được chấm, lưu phán quyết từng test và điểm; kết quả hiển thị trên giao diện sinh viên. \\ \hline
+Điều kiện hậu quyết (Thất bại) & Bài nộp ở trạng thái \texttt{SYSTEM\_ERROR}; giảng viên được thông báo. \\ \hline
+\textbf{Luồng cơ bản} &
+\begin{enumerate}[leftmargin=0.5cm, topsep=2pt, itemsep=1pt]
+    \item Sinh viên mở bài tập, đọc đề và viết mã nguồn trên Web Code Editor.
+    \item Sinh viên chọn ngôn ngữ và bấm ``Nộp bài''.
+    \item Hệ thống kiểm tra đầu vào, lưu bài nộp, đưa vào hàng đợi và hiển thị ``Đang chờ chấm''.
+    \item Judge Worker lấy bài, biên dịch và chạy toàn bộ test case trong Sandbox.
+    \item Hệ thống tính điểm, lưu kết quả và đẩy phán quyết qua WebSocket.
+    \item Giao diện hiển thị phán quyết tổng, số test đạt, thời gian và bộ nhớ của từng test (không hiển thị nội dung test ẩn).
+\end{enumerate} \\ \hline
+Luồng thay thế &
+\textbf{[4a] Lỗi biên dịch:} hệ thống trả CE kèm thông báo của trình biên dịch, điểm 0.
+
+\textbf{[2a] Nộp lại:} sinh viên sửa mã và nộp lại; hệ thống giữ lịch sử mọi lần nộp. \\ \hline
+Luồng ngoại lệ &
+\textbf{[3a] Nộp quá nhanh:} chưa đủ 30 giây kể từ lần nộp trước, hệ thống từ chối và báo thời gian chờ.
+
+\textbf{[3b] Bài đã đóng:} đã qua Close Date, hệ thống từ chối nộp.
+
+\textbf{[4b] Lỗi hệ thống:} Worker gặp sự cố, bài được đưa lại hàng đợi (tối đa 3 lần). \\ \hline
+\end{longtable}
+
+\subsection{Đặc tả ca sử dụng: UC\_24 -- Nộp và chấm bài tập đại số động}
+
+\begin{longtable}{|p{3.8cm}|p{10.2cm}|}
+\hline
+\textbf{Thuộc tính} & \textbf{Nội dung} \\ \hline
+\endfirsthead
+\hline
+\textbf{Thuộc tính} & \textbf{Nội dung} \\ \hline
+\endhead
+Mã ca sử dụng & UC\_24 \\ \hline
+Tên & Nộp và chấm bài tập đại số động (Dynamic Algebra Assignment) \\ \hline
+Tác nhân chính & Sinh viên \\ \hline
+Điều kiện tiên quyết & Sinh viên đã đăng nhập, thuộc danh sách nhận bài; mẫu câu hỏi đã có biến, mẫu LaTeX và biểu thức nghiệm hợp lệ. \\ \hline
+Điều kiện hậu quyết (Thành công) & Đáp án được chấm ngay; điểm và kết quả đúng/sai được lưu và hiển thị. \\ \hline
+\textbf{Luồng cơ bản} &
+\begin{enumerate}[leftmargin=0.5cm, topsep=2pt, itemsep=1pt]
+    \item Sinh viên mở bài tập.
+    \item Hệ thống tìm \texttt{AlgebraInstance} của sinh viên; nếu chưa có thì sinh bộ tham số (loại bad seed) và lưu lại.
+    \item Hệ thống hiển thị đề đã thế tham số.
+    \item Sinh viên nhập đáp án và bấm ``Nộp''.
+    \item Hệ thống phân tích đáp án an toàn, so khớp với nghiệm đã lưu và trả kết quả ngay.
+\end{enumerate} \\ \hline
+Luồng thay thế &
+\textbf{[5a] Đáp án sai, còn lượt:} hệ thống báo sai và số lượt còn lại; sinh viên quay lại bước 4. \\ \hline
+Luồng ngoại lệ &
+\textbf{[5b] Đáp án sai cú pháp:} hệ thống báo ``Biểu thức không hợp lệ'' và \textbf{không} trừ lượt.
+
+\textbf{[2a] Không sinh được tham số hợp lệ sau $K$ lần:} hệ thống báo lỗi cho giảng viên để sửa miền giá trị của biến. \\ \hline
+\end{longtable}
+
+\subsection{Đặc tả ca sử dụng: UC\_05 -- Mở phiên điểm danh}
+
+\begin{longtable}{|p{3.8cm}|p{10.2cm}|}
+\hline
+\textbf{Thuộc tính} & \textbf{Nội dung} \\ \hline
+\endfirsthead
+\hline
+\textbf{Thuộc tính} & \textbf{Nội dung} \\ \hline
+\endhead
+Mã ca sử dụng & UC\_05 \\ \hline
+Tên & Mở phiên điểm danh (Mã PIN / Thủ công) \\ \hline
+Tác nhân chính & Giảng viên \\ \hline
+Tác nhân phụ & Sinh viên (thực hiện UC\_06 -- Xác nhận điểm danh) \\ \hline
+Điều kiện tiên quyết & Giảng viên đã đăng nhập, là người dạy của lớp; lớp đang hoạt động. \\ \hline
+Điều kiện hậu quyết (Thành công) & Phiên điểm danh được lưu; mỗi sinh viên trong lớp có đúng một bản ghi trạng thái cho buổi học; dữ liệu chuyên cần sẵn sàng cho UC\_07. \\ \hline
+\textbf{Luồng cơ bản (Mã PIN)} &
+\begin{enumerate}[leftmargin=0.5cm, topsep=2pt, itemsep=1pt]
+    \item Giảng viên vào lớp, chọn ``Điểm danh'' $\rightarrow$ ``Mở phiên bằng mã PIN''.
+    \item Giảng viên đặt thời lượng mở phiên (ví dụ 10 phút) và mốc tính ``Đi muộn'' (ví dụ sau 5 phút).
+    \item Hệ thống sinh mã PIN 6 chữ số, tự đổi mã sau mỗi 30 giây, và chiếu lên màn hình lớp.
+    \item Sinh viên nhập mã PIN (UC\_06); hệ thống ghi \textit{Có mặt} hoặc \textit{Đi muộn} theo thời điểm nhập.
+    \item Hết thời lượng hoặc giảng viên bấm ``Đóng phiên'': sinh viên chưa điểm danh được ghi \textit{Vắng không phép}.
+    \item Hệ thống cập nhật cột Chuyên cần trong sổ điểm (UC\_07).
+\end{enumerate} \\ \hline
+Luồng thay thế &
+\textbf{[1a] Điểm danh thủ công:} giảng viên đánh dấu trạng thái từng sinh viên trên danh sách.
+
+\textbf{[5a] Sửa sau phiên:} giảng viên đổi \textit{Vắng không phép} thành \textit{Vắng có phép} khi sinh viên có minh chứng. \\ \hline
+Luồng ngoại lệ &
+\textbf{[4a] Mã PIN sai hoặc hết hạn:} hệ thống từ chối; sai quá 5 lần trong một phiên thì khóa điểm danh của sinh viên đó trong phiên.
+
+\textbf{[4b] Đã điểm danh:} sinh viên nhập lại, hệ thống giữ bản ghi đầu tiên. \\ \hline
+\end{longtable}
+
+\subsection{Đặc tả ca sử dụng: UC\_12 -- Cấu hình cột điểm, trọng số \& công thức}
+
+\begin{longtable}{|p{3.8cm}|p{10.2cm}|}
+\hline
+\textbf{Thuộc tính} & \textbf{Nội dung} \\ \hline
+\endfirsthead
+\hline
+\textbf{Thuộc tính} & \textbf{Nội dung} \\ \hline
+\endhead
+Mã ca sử dụng & UC\_12 \\ \hline
+Tên & Cấu hình cột điểm, trọng số \& công thức \\ \hline
+Tác nhân chính & Giảng viên \\ \hline
+Điều kiện tiên quyết & Giảng viên đã đăng nhập, là người dạy của lớp. \\ \hline
+Điều kiện hậu quyết (Thành công) & Cấu trúc sổ điểm mới được lưu; điểm quá trình của mọi sinh viên được tính lại (UC\_14). \\ \hline
+\textbf{Luồng cơ bản} &
+\begin{enumerate}[leftmargin=0.5cm, topsep=2pt, itemsep=1pt]
+    \item Giảng viên mở ``Sổ điểm'' $\rightarrow$ ``Cấu hình''.
+    \item Hệ thống hiển thị các cột hiện có (tên, trọng số, nguồn dữ liệu).
+    \item Giảng viên thêm, sửa, xóa hoặc sắp xếp cột. Với mỗi cột chọn \textbf{nguồn dữ liệu}: \textit{Nhập tay}, \textit{Từ Điểm danh}, hoặc \textit{Từ Bài tập} (chọn các bài tập liên kết).
+    \item Giảng viên nhập trọng số (\%) cho từng cột và quy tắc làm tròn.
+    \item Giảng viên bấm ``Lưu''. Hệ thống kiểm tra tổng trọng số bằng 100\%, lưu cấu hình và tính lại điểm quá trình.
+\end{enumerate} \\ \hline
+Luồng ngoại lệ &
+\textbf{[5a] Tổng trọng số khác 100\%:} hệ thống báo lỗi, hiển thị tổng hiện tại và không lưu.
+
+\textbf{[3a] Xóa cột đã có điểm:} hệ thống yêu cầu xác nhận và cảnh báo dữ liệu điểm của cột sẽ bị lưu trữ (không hiển thị nữa). \\ \hline
+\end{longtable}
+
+\subsection{Đặc tả ca sử dụng: UC\_14 -- Tự động tổng hợp điểm quá trình}
+
+\begin{longtable}{|p{3.8cm}|p{10.2cm}|}
+\hline
+\textbf{Thuộc tính} & \textbf{Nội dung} \\ \hline
+\endfirsthead
+\hline
+\textbf{Thuộc tính} & \textbf{Nội dung} \\ \hline
+\endhead
+Mã ca sử dụng & UC\_14 \\ \hline
+Tên & Tự động tổng hợp điểm quá trình \\ \hline
+Tác nhân chính & Hệ thống (dịch vụ đồng bộ điểm) \\ \hline
+Sự kiện kích hoạt & (1) Giảng viên Return một bài tập liên kết (UC\_11); (2) đóng hoặc sửa phiên điểm danh (UC\_05, UC\_07); (3) giảng viên nhập tay điểm (UC\_13); (4) thay đổi cấu hình sổ điểm (UC\_12). \\ \hline
+Điều kiện hậu quyết & Ô điểm các cột liên quan và điểm quá trình của sinh viên bị ảnh hưởng được cập nhật đúng. \\ \hline
+\textbf{Luồng cơ bản} &
+\begin{enumerate}[leftmargin=0.5cm, topsep=2pt, itemsep=1pt]
+    \item Hệ thống nhận sự kiện kích hoạt kèm lớp và danh sách sinh viên bị ảnh hưởng.
+    \item Với cột nguồn \textit{Điểm danh}: $c = 10 \times (C + 0{,}5\,M + P) / N$, với $C$, $M$, $P$ lần lượt là số buổi có mặt, đi muộn, vắng có phép và $N$ là tổng số buổi; nếu vắng không phép quá 3 buổi thì $c = 0$ và gắn cảnh báo cấm thi.
+    \item Với cột nguồn \textit{Bài tập}: $c$ = trung bình điểm (thang 10) các bài tập liên kết đã Return, áp chính sách bài bù.
+    \item Tính $\text{Điểm QT} = \sum c_i w_i$ và làm tròn theo cấu hình.
+    \item Lưu kết quả; nếu điểm thay đổi, ghi lịch sử (giá trị cũ, giá trị mới, nguồn, thời điểm).
+\end{enumerate} \\ \hline
+Ràng buộc & Ô điểm đã được giảng viên nhập tay ghi đè thì \textbf{không} bị tính tự động ghi đè lại, trừ khi giảng viên chọn ``Khôi phục tính tự động''. \\ \hline
+\end{longtable}
+
+\subsection{Đặc tả ca sử dụng: UC\_15 -- Xuất báo cáo bảng điểm ra Excel}
+
+\begin{longtable}{|p{3.8cm}|p{10.2cm}|}
+\hline
+\textbf{Thuộc tính} & \textbf{Nội dung} \\ \hline
+\endfirsthead
+\hline
+\textbf{Thuộc tính} & \textbf{Nội dung} \\ \hline
+\endhead
+Mã ca sử dụng & UC\_15 \\ \hline
+Tên & Xuất báo cáo bảng điểm ra Excel (.xlsx) \\ \hline
+Tác nhân chính & Giảng viên \\ \hline
+Điều kiện tiên quyết & Giảng viên đã đăng nhập, là người dạy của lớp; sổ điểm đã được cấu hình. \\ \hline
+Điều kiện hậu quyết (Thành công) & Giảng viên tải về tệp \texttt{.xlsx} chứa bảng điểm tổng hợp. \\ \hline
+\textbf{Luồng cơ bản} &
+\begin{enumerate}[leftmargin=0.5cm, topsep=2pt, itemsep=1pt]
+    \item Giảng viên mở ``Sổ điểm'', bấm ``Xuất Excel''.
+    \item Hệ thống hỏi mẫu xuất: \textit{Mẫu phòng Đào tạo} (MSSV, họ tên, điểm quá trình) hoặc \textit{Bảng đầy đủ} (mọi cột điểm và thống kê chuyên cần).
+    \item Hệ thống tạo tệp với tiêu đề lớp, học kỳ, mã học phần; mỗi dòng một sinh viên, sắp theo MSSV; sinh viên bị cấm thi được tô màu.
+    \item Hệ thống trả tệp cho trình duyệt tải về và ghi lại lịch sử xuất.
+\end{enumerate} \\ \hline
+Luồng ngoại lệ &
+\textbf{[3a] Còn bài chưa Return:} hệ thống cảnh báo số bài tập còn chưa trả điểm và hỏi giảng viên có tiếp tục xuất không. \\ \hline
+\end{longtable}
+
+% =============================================================
+\section{Sơ đồ tuần tự (Sequence Diagram)}
+\label{sec:sequence}
+% =============================================================
+
+\subsection{Sequence Diagram 1: Nộp bài lập trình $\rightarrow$ hàng đợi $\rightarrow$ Judge Engine $\rightarrow$ WebSocket (UC\_23)}
+
+Sơ đồ gồm hai giai đoạn tách biệt: giai đoạn \textbf{nhận bài} diễn ra trong một yêu cầu HTTP và kết thúc ngay khi bài vào hàng đợi; giai đoạn \textbf{chấm bài} do Judge Worker thực hiện độc lập, kết quả được đẩy ngược về trình duyệt qua WebSocket.
+
+\begin{figure}[H]
+\centering
+\resizebox{!}{0.68\textheight}{%
+\begin{sequencediagram}\def\unitfactor{0.8}
+    \newthread{sv}{:Sinh viên}
+    \newinst[1.1]{fe}{:Giao diện Web}
+    \newinst[1.1]{api}{:API Server}
+    \newinst[1.1]{db}{:CSDL}
+    \newinst[1.1]{q}{:Hàng đợi}
+    \newinst[1.1]{w}{:Judge Worker}
+    \newinst[1.1]{sb}{:Sandbox}
+
+    \begin{call}{sv}{Nộp mã nguồn}{fe}{``Đang chờ chấm''}
+        \begin{call}{fe}{POST /submissions}{api}{202 (id)}
+            \begin{callself}{api}{Kiểm tra đầu vào}{}
+            \end{callself}
+            \begin{call}{api}{Lưu (PENDING)}{db}{id}
+            \end{call}
+            \begin{call}{api}{enqueue(id)}{q}{}
+            \end{call}
+        \end{call}
+        \mess{fe}{{subscribe(id)}}{api}
+    \end{call}
+
+    \begin{call}{w}{dequeue()}{q}{id}
+    \end{call}
+    \begin{call}{w}{Lấy mã nguồn, test}{db}{dữ liệu}
+    \end{call}
+    \begin{call}{w}{Biên dịch}{sb}{kết quả}
+    \end{call}
+    \begin{sdblock}{opt}{[biên dịch thành công]}
+        \begin{sdblock}{loop}{[mỗi test case]}
+            \begin{call}{w}{Chạy(input, TL, ML)}{sb}{output, time, mem}
+            \end{call}
+            \begin{callself}{w}{So khớp, gán verdict}{}
+            \end{callself}
+        \end{sdblock}
+    \end{sdblock}
+    \begin{call}{w}{Lưu kết quả (JUDGED)}{db}{}
+    \end{call}
+    \mess{w}{{publish(id, kết quả)}}{api}
+    \mess{api}{{WebSocket push}}{fe}
+    \mess{fe}{{Hiển thị verdict, điểm}}{sv}
+\end{sequencediagram}}
+\caption{Sequence Diagram -- Nộp và chấm bài tập lập trình}
+\label{fig:sd_coding}
+\end{figure}
+
+\clearpage
+\subsection{Sequence Diagram 2: Nộp bài tập đại số động (UC\_24)}
+
+\begin{figure}[H]
+\centering
+\resizebox{0.95\textwidth}{!}{%
+\begin{sequencediagram}\def\unitfactor{0.8}
+    \newthread{sv}{:Sinh viên}
+    \newinst[1.4]{fe}{:Giao diện Web}
+    \newinst[1.4]{api}{:API Server}
+    \newinst[1.4]{gr}{:AlgebraGrader}
+    \newinst[1.4]{db}{:CSDL}
+
+    \begin{call}{sv}{Mở bài tập}{fe}{Đề cá nhân hóa}
+        \begin{call}{fe}{GET /instance}{api}{Đề LaTeX}
+            \begin{call}{api}{Tìm instance(sv)}{db}{instance | rỗng}
+            \end{call}
+            \begin{sdblock}{opt}{[chưa có instance]}
+                \begin{call}{api}{Sinh tham số(seed)}{gr}{tham số, nghiệm}
+                    \begin{sdblock}{loop}{[bad seed, $\leq K$ lần]}
+                        \begin{callself}{gr}{Lấy lại tham số}{}
+                        \end{callself}
+                    \end{sdblock}
+                \end{call}
+                \begin{call}{api}{Lưu instance}{db}{}
+                \end{call}
+            \end{sdblock}
+        \end{call}
+    \end{call}
+
+    \begin{call}{sv}{Nhập đáp án}{fe}{Đúng / Sai}
+        \begin{call}{fe}{POST /submissions}{api}{kết quả, điểm}
+            \begin{call}{api}{So khớp(đáp án, nghiệm)}{gr}{đúng/sai}
+            \end{call}
+            \begin{call}{api}{Lưu Submission, điểm}{db}{}
+            \end{call}
+        \end{call}
+    \end{call}
+\end{sequencediagram}}
+\caption{Sequence Diagram -- Nộp và chấm bài tập đại số động}
+\label{fig:sd_algebra}
+\end{figure}
+
+\subsection{Sequence Diagram 3: Trả bài và đồng bộ Sổ điểm Động (UC\_11 $\rightarrow$ UC\_14)}
+
+\begin{figure}[H]
+\centering
+\resizebox{0.95\textwidth}{!}{%
+\begin{sequencediagram}\def\unitfactor{0.8}
+    \newthread{gv}{:Giảng viên}
+    \newinst[1.2]{fe}{:Giao diện Web}
+    \newinst[1.2]{api}{:API Server}
+    \newinst[1.2]{gs}{:GradeSyncService}
+    \newinst[1.2]{ns}{:NotificationService}
+    \newinst[1.2]{db}{:CSDL}
+
+    \begin{call}{gv}{Chấm, Return}{fe}{``Đã trả bài''}
+        \begin{call}{fe}{PATCH /return}{api}{200 OK}
+            \begin{call}{api}{Cập nhật (RETURNED)}{db}{}
+            \end{call}
+            \begin{call}{api}{onReturned(id)}{gs}{}
+                \begin{call}{gs}{Lấy cột liên kết}{db}{cột, trọng số}
+                \end{call}
+                \begin{callself}{gs}{Tính TB bài tập, Điểm QT}{}
+                \end{callself}
+                \begin{call}{gs}{Lưu GradeEntry, lịch sử}{db}{}
+                \end{call}
+            \end{call}
+            \begin{call}{api}{notify(sinh viên)}{ns}{}
+                \begin{call}{ns}{Lưu Notification}{db}{}
+                \end{call}
+            \end{call}
+        \end{call}
+    \end{call}
+\end{sequencediagram}}
+\caption{Sequence Diagram -- Trả bài và đồng bộ sổ điểm}
+\label{fig:sd_return}
+\end{figure}
+
+\clearpage
+\subsection{Sequence Diagram 4: Điểm danh bằng mã PIN (UC\_05, UC\_06, UC\_07)}
+
+\begin{figure}[H]
+\centering
+\resizebox{0.95\textwidth}{!}{%
+\begin{sequencediagram}\def\unitfactor{0.8}
+    \newthread{gv}{:Giảng viên}
+    \newinst[1.2]{sv}{:Sinh viên}
+    \newinst[1.2]{fe}{:Giao diện Web}
+    \newinst[1.2]{api}{:API Server}
+    \newinst[1.2]{gs}{:GradeSyncService}
+    \newinst[1.2]{db}{:CSDL}
+
+    \begin{call}{gv}{Mở phiên PIN}{fe}{Hiển thị PIN}
+        \begin{call}{fe}{POST /sessions}{api}{PIN, hạn}
+            \begin{call}{api}{Lưu phiên, PIN}{db}{}
+            \end{call}
+        \end{call}
+    \end{call}
+
+    \begin{call}{sv}{Nhập PIN}{fe}{Kết quả}
+        \begin{call}{fe}{POST /attendance}{api}{OK | lỗi}
+            \begin{callself}{api}{Kiểm tra PIN, hạn}{}
+            \end{callself}
+            \begin{sdblock}{alt}{[hợp lệ] (ngược lại: trả lỗi)}
+                \begin{call}{api}{Lưu (Có mặt / Muộn)}{db}{}
+                \end{call}
+            \end{sdblock}
+        \end{call}
+    \end{call}
+
+    \begin{call}{gv}{Đóng phiên}{fe}{Thống kê}
+        \begin{call}{fe}{POST /close}{api}{số có mặt, vắng}
+            \begin{call}{api}{Ghi Vắng KP cho SV còn lại}{db}{}
+            \end{call}
+            \begin{call}{api}{onAttendanceChanged}{gs}{}
+                \begin{call}{gs}{Cập nhật cột Chuyên cần}{db}{}
+                \end{call}
+            \end{call}
+        \end{call}
+    \end{call}
+\end{sequencediagram}}
+\caption{Sequence Diagram -- Điểm danh bằng mã PIN và kết chuyển chuyên cần}
+\label{fig:sd_attendance}
+\end{figure}
+
+% =============================================================
+\section{Sơ đồ lớp phân tích (Analysis Class Diagram)}
+\label{sec:class}
+% =============================================================
+
+\subsection{Phân loại lớp phân tích theo mô hình Biên -- Điều khiển -- Thực thể}
+
+\begin{table}[H]
+\centering
+\small
+\begin{tabular}{|>{\raggedright\arraybackslash}m{2.4cm}|>{\raggedright\arraybackslash}m{5.4cm}|>{\raggedright\arraybackslash}m{6.4cm}|}
+\hline
+\textbf{Loại lớp} & \textbf{Các lớp} & \textbf{Trách nhiệm} \\ \hline
+Biên (Boundary) & \texttt{CodeEditorView}, \texttt{AssignmentView}, \texttt{GradingView}, \texttt{GradebookView}, \texttt{AttendanceView}, \texttt{WebSocketGateway} & Giao tiếp với người dùng; \texttt{WebSocketGateway} đẩy kết quả chấm về trình duyệt. \\ \hline
+Điều khiển (Control) & \texttt{SubmissionController}, \texttt{JudgeWorker}, \texttt{AlgebraGrader}, \texttt{GradeSyncService}, \texttt{AttendanceController}, \texttt{NotificationService}, \texttt{ReminderScheduler} & Điều phối nghiệp vụ: nhận bài, chấm, đồng bộ điểm, điểm danh, gửi thông báo, rà soát nhắc nhở định kỳ. \\ \hline
+Thực thể (Entity) & Các lớp trong Hình~\ref{fig:class_assign} và Hình~\ref{fig:class_class} & Lưu trữ dữ liệu bền vững; là cơ sở cho thiết kế CSDL ở tuần 5. \\ \hline
+\end{tabular}
+\caption{Phân loại lớp phân tích}
+\end{table}
+
+\subsection{Sơ đồ lớp thực thể -- Gói Bài tập \& Chấm điểm}
+
+Lớp trừu tượng \texttt{Assignment} chứa thuộc tính chung; ba lớp con thể hiện ba loại bài tập. Bài tập bù không tách thành lớp riêng mà dùng cờ \texttt{laBaiBu} cùng danh sách sinh viên được giao, vì nó chỉ khác bài thường ở đối tượng nhận bài (như đã phân tích ở UC\_22 tuần 3).
+
+\begin{figure}[H]
+\centering
+\resizebox{\textwidth}{!}{%
+\begin{tikzpicture}
+    % Hàng 0
+    \cls{student}{(0,0)}{Student}{mssv\\ hoTen\\ email}
+    \node[cls] (assign) at (6,0) {\textit{\guillemotleft abstract\guillemotright}\\\textbf{Assignment}\nodepart{second}
+        tieuDe\\ moTa\\ diemToiDa\\ dueDate, closeDate\\ loai\\ laBaiBu\\ doiTuongNhan};
+    \cls{sub}{(13,0)}{Submission}{lanNop\\ thoiDiemNop\\ trangThaiNghiepVu\\ trangThaiCham\\ noiDung / tepDinhKem\\ diemTuDong, diemCuoi\\ nhanXet};
+    % Hàng 1
+    \cls{reg}{(0,-5.5)}{RegularAssignment}{noiDungRichtext\\ tepHuongDan};
+    \cls{alg}{(5,-5.5)}{AlgebraAssignment}{mauLatex\\ bieuThucNghiem\\ saiSoChoPhep\\ soLanThuToiDa};
+    \cls{cod}{(10,-5.5)}{CodingAssignment}{timeLimit\\ memoryLimit\\ ngonNguChoPhep\\ cheDoTinhDiem};
+    \cls{tres}{(15.5,-5.5)}{TestResult}{verdict\\ thoiGianChay\\ boNhoDung};
+    % Hàng 2
+    \cls{var}{(1.5,-10.5)}{VariableDef}{ten\\ kieu (Range/Set/Function)\\ mien gia tri};
+    \cls{inst}{(5.5,-10.5)}{AlgebraInstance}{seed\\ boThamSo\\ nghiemDung};
+    \cls{tc}{(10,-10.5)}{TestCase}{tepInput\\ tepOutput\\ trongSo};
+
+    % Kế thừa
+    \coordinate (bus) at (6,-4.6);
+    \draw (reg.north) |- (bus);
+    \draw (cod.north) |- (bus);
+    \draw (alg.north) |- (bus);
+    \draw[inh] (bus) -- (assign.south);
+
+    % Assignment - Submission
+    \draw[asc] (assign.east |- 0,-1.4) -- node[mul, pos=0.08, above]{1} node[mul, pos=0.9, above]{0..*} (sub.west |- 0,-1.4);
+    % Student - Submission (đi phía trên)
+    \draw[asc] (student.north) -- ++(0,0.7) -| node[mul, pos=0.93, right]{0..*} (sub.north);
+    \node[mul] at (0.25,0.25) {1};
+    % Submission ◆ TestResult
+    \draw[comp] (sub.south) -- ++(0,-0.9) -| node[mul, pos=0.85, right]{0..*} (tres.north);
+    % TestResult - TestCase
+    \draw[asc] (tres.south) |- node[mul, pos=0.1, right]{0..*} node[mul, pos=0.9, above]{1} (tc.east);
+    % Coding ◆ TestCase
+    \draw[comp] (cod.south) -- node[mul, pos=0.8, right]{1..*} (tc.north);
+    % Algebra ◆ VariableDef, Algebra - Instance
+    \draw[comp] (alg.south) -- ++(0,-0.7) -| node[mul, pos=0.85, left]{1..*} (var.north);
+    \draw[asc] (alg.south) -- ++(0,-0.7) -| node[mul, pos=0.85, right]{0..*} (inst.north);
+    \node[mul] at ($(alg.south)+(0.15,-0.2)$) {1};
+    % AlgebraInstance - Student (đi vòng bên trái)
+    \draw[asc] (inst.south) -- ++(0,-0.6) -| (-2.4,-1) -- node[mul, pos=0.15, above]{0..*} node[mul, pos=0.85, above]{1} (student.west |- -2.4,-1) ;
+\end{tikzpicture}}
+\caption{Sơ đồ lớp phân tích -- Gói Bài tập \& Chấm điểm}
+\label{fig:class_assign}
+\end{figure}
+
+\clearpage
+\subsection{Sơ đồ lớp thực thể -- Gói Lớp học, Điểm danh \& Sổ điểm}
+
+\begin{figure}[H]
+\centering
+\resizebox{\textwidth}{!}{%
+\begin{tikzpicture}
+    % Hàng 0
+    \cls{lec}{(2.5,0)}{Lecturer}{maCanBo\\ boMon};
+    \node[cls] (user) at (7.5,0) {\textit{\guillemotleft abstract\guillemotright}\\\textbf{User}\nodepart{second}
+        hoTen\\ email\\ matKhauBam\\ vaiTro};
+    \cls{stu}{(12.5,0)}{Student}{mssv\\ lopHanhChinh};
+    % Hàng 1
+    \cls{room}{(2.5,-4)}{Classroom}{maHocPhan, tenLop\\ hocKy\\ maThamGia\\ lichHoc (thứ, ca, phòng)\\ trangThai};
+    \cls{enr}{(7.5,-4)}{Enrollment}{ngayThamGia\\ trangThai};
+    \cls{arec}{(12.5,-4)}{AttendanceRecord}{trangThai (Có mặt/Muộn/\\ Vắng P/Vắng KP)\\ thoiDiem};
+    \cls{noti}{(17.5,-4)}{Notification}{tieuDe\\ noiDung\\ loai (tự động/thủ công)\\ daDoc};
+    % Hàng 2
+    \cls{gb}{(2.5,-8.5)}{Gradebook}{quyTacLamTron};
+    \cls{ases}{(7.5,-8.5)}{AttendanceSession}{ngayHoc\\ maPIN, hanPIN\\ mocDiMuon\\ trangThai};
+    \cls{rule}{(17.5,-8.5)}{ReminderRule}{nguongVang (n)\\ nguongNoBai (m)\\ mauNoiDung\\ batTat};
+    % Hàng 3
+    \cls{col}{(2.5,-12.5)}{GradeColumn}{ten, thuTu\\ trongSo (\%)\\ nguon (Tay/Điểm danh/\\ Bài tập)};
+    \cls{ent}{(7.5,-12.5)}{GradeEntry}{giaTri\\ ghiDeThuCong\\ lichSuThayDoi};
+    % Hàng 4
+    \node[cls, rectangle split parts=1, text width=3.2cm, align=center] (asg) at (2.5,-16.8) {\textbf{Assignment}\\ \textit{(xem Hình~\ref{fig:class_assign})}};
+
+    % Kế thừa
+    \draw[inh] (lec.east) -- (user.west |- lec.east);
+    \draw[inh] (stu.west) -- (user.east |- stu.west);
+    % Lecturer - Classroom
+    \draw[asc] (lec.south) -- node[mul, pos=0.15, right]{1} node[mul, pos=0.85, right]{0..*} (room.north);
+    % Classroom ◆ Enrollment, Enrollment - Student
+    \draw[comp] (room.east |- enr.west) -- node[mul, pos=0.8, above]{0..*} (enr.west);
+    \draw[asc] (enr.north east) -- node[mul, pos=0.15, right]{0..*} node[mul, pos=0.85, below right]{1} (stu.south west);
+    % Student - AttendanceRecord
+    \draw[asc] (stu.south) -- node[mul, pos=0.15, right]{1} node[mul, pos=0.85, right]{0..*} (arec.north);
+    % Student - Notification (đi phía trên)
+    \draw[asc] (stu.north) -- ++(0,0.7) -| node[mul, pos=0.93, right]{0..*} (noti.north);
+    \node[mul] at ($(stu.north)+(0.2,0.25)$) {1};
+    % ReminderRule - Notification
+    \draw[asc] (rule.north) -- node[mul, pos=0.15, right]{0..1} node[mul, pos=0.85, right]{0..*} (noti.south);
+    % Classroom ◆ Gradebook ◆ GradeColumn ◆ GradeEntry
+    \draw[comp] (room.south) -- node[mul, pos=0.8, right]{1} (gb.north);
+    \draw[comp] (gb.south) -- node[mul, pos=0.8, right]{1..*} (col.north);
+    \draw[comp] (col.east |- ent.west) -- node[mul, pos=0.8, above]{0..*} (ent.west);
+    % Classroom ◆ AttendanceSession ◆ AttendanceRecord
+    \draw[comp] (room.south east) -- node[mul, pos=0.85, right]{0..*} (ases.north west);
+    \draw[comp] (ases.east) -| node[mul, pos=0.9, right]{1..*} (arec.south);
+    % GradeEntry - Student (đi vòng bên phải)
+    \draw[asc] (ent.east) -| (15.1,-1.2) -- node[mul, pos=0.8, below]{1} (stu.east |- 15.1,-1.2);
+    \node[mul] at ($(ent.east)+(0.4,0.2)$) {0..*};
+    % GradeColumn - Assignment
+    \draw[asc] (col.south) -- node[mul, pos=0.15, right]{0..1} node[mul, pos=0.85, right]{0..*} (asg.north);
+    % Classroom ◆ Assignment, Classroom ◆ ReminderRule (đi vòng bên trái và phía dưới)
+    \draw[comp] (room.west |- 0,-5.3) -- (0.2,-5.3) |- node[mul, pos=0.95, above]{0..*} (asg.west);
+    \draw[comp] (room.west |- 0,-6) -- (-0.3,-6) |- (17.5,-18.6) -- node[mul, pos=0.9, right]{0..*} (rule.south);
+\end{tikzpicture}}
+\caption{Sơ đồ lớp phân tích -- Gói Lớp học, Điểm danh \& Sổ điểm}
+\label{fig:class_class}
+\end{figure}
+
+\subsection{Mô tả các lớp thực thể chính}
+
+\begin{longtable}{|p{3.6cm}|p{10.4cm}|}
+\hline
+\textbf{Lớp} & \textbf{Ý nghĩa} \\ \hline
+\endfirsthead
+\hline
+\textbf{Lớp} & \textbf{Ý nghĩa} \\ \hline
+\endhead
+\texttt{Assignment} & Bài tập trừu tượng: tiêu đề, điểm tối đa, Due/Close Date, đối tượng nhận (cả lớp hoặc danh sách sinh viên), cờ bài bù. \\ \hline
+\texttt{CodingAssignment} & Bài lập trình: giới hạn thời gian, bộ nhớ, ngôn ngữ cho phép, chế độ lấy điểm (cao nhất/lần cuối); sở hữu các \texttt{TestCase}. \\ \hline
+\texttt{AlgebraAssignment} & Bài đại số động: mẫu LaTeX, biểu thức nghiệm SymPy, sai số, số lần thử; sở hữu các \texttt{VariableDef}. \\ \hline
+\texttt{AlgebraInstance} & Đề cá nhân hóa của một sinh viên: seed, bộ tham số và nghiệm đúng đã tính sẵn. \\ \hline
+\texttt{Submission} & Một lần nộp bài: trạng thái nghiệp vụ (Turned in, Returned, \ldots), trạng thái chấm (PENDING, \ldots, JUDGED), điểm tự động, điểm cuối và nhận xét. \\ \hline
+\texttt{TestResult} & Kết quả chạy một test case của một bài nộp lập trình: verdict, thời gian, bộ nhớ. \\ \hline
+\texttt{Classroom}, \texttt{Enrollment} & Lớp học phần và quan hệ thành viên giữa sinh viên với lớp. \\ \hline
+\texttt{AttendanceSession}, \texttt{AttendanceRecord} & Phiên điểm danh một buổi học và trạng thái hiện diện của từng sinh viên. \\ \hline
+\texttt{Gradebook}, \texttt{GradeColumn}, \texttt{GradeEntry} & Sổ điểm của lớp, các cột điểm (trọng số, nguồn dữ liệu) và ô điểm của từng sinh viên (có cờ ghi đè thủ công và lịch sử). \\ \hline
+\texttt{ReminderRule}, \texttt{Notification} & Quy tắc nhắc nhở tự động của lớp và thông báo gửi đến sinh viên (sinh tự động hoặc giảng viên gửi thủ công). \\ \hline
+\end{longtable}
+
+% =============================================================
+\section{Kế hoạch chi tiết cho Tuần 5}
+% =============================================================
+
+Theo kế hoạch tuần 1, tuần 5 là \textbf{Thiết kế Cơ sở dữ liệu \& Kiến trúc}:
+\begin{enumerate}[noitemsep]
+    \item Chuyển sơ đồ lớp thực thể (Hình~\ref{fig:class_assign}, Hình~\ref{fig:class_class}) thành mô hình dữ liệu quan hệ (ERD) đạt chuẩn 3NF; chọn cách ánh xạ kế thừa của \texttt{Assignment} và \texttt{User}.
+    \item Thiết kế kiến trúc Client -- Server tích hợp hàng đợi xử lý bất đồng bộ: lựa chọn công nghệ hàng đợi, số lượng Judge Worker, kênh WebSocket và dịch vụ lưu trữ tệp.
+    \item Xác định chỉ mục (index) cho các truy vấn tần suất cao: danh sách bài nộp theo bài tập, sổ điểm theo lớp, bản ghi điểm danh theo phiên.
+\end{enumerate}
+
+\end{document}

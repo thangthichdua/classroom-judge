@@ -1,0 +1,38 @@
+# Dịch vụ cho môi trường phát triển (chạy trong Docker Engine của WSL2):
+#   docker compose up -d
+# WSL tự tắt khi không còn chương trình Linux nào chạy: để mở một cửa sổ Ubuntu trong lúc làm việc.
+# Container có restart: unless-stopped nên tự bật lại mỗi khi Ubuntu khởi động.
+# Redis và kho S3 chưa được mã tuần 7 dùng; khai báo sẵn cho Judge Worker (tuần 8) và lưu trữ tệp.
+services:
+  postgres:
+    image: postgres:16
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: do_an
+      POSTGRES_PASSWORD: do_an
+      POSTGRES_DB: do_an_2
+    ports: ["127.0.0.1:5432:5432"]
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+      - ./docker/init-test-db.sql:/docker-entrypoint-initdb.d/init-test-db.sql:ro
+
+  redis:
+    image: redis:7
+    restart: unless-stopped
+    command: ["redis-server", "--appendonly", "yes", "--appendfsync", "everysec"]
+    ports: ["127.0.0.1:6379:6379"]
+    volumes: [redisdata:/data]
+
+  # Kho tệp tương thích S3. Thay MinIO (thiết kế tuần 5) vì MinIO đã ngừng phát hành ảnh Docker miễn phí.
+  # shortcut: chưa bật xác thực S3 (chỉ mở trên 127.0.0.1); tuần 8 thêm s3.json với khóa riêng cho API và Worker
+  s3:
+    image: chrislusf/seaweedfs:4.50
+    restart: unless-stopped
+    command: ["server", "-s3", "-dir=/data"]
+    ports: ["127.0.0.1:8333:8333"]
+    volumes: [s3data:/data]
+
+volumes:
+  pgdata:
+  redisdata:
+  s3data:

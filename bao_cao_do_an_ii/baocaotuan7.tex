@@ -1,0 +1,293 @@
+\documentclass[12pt,a4paper]{article}
+\usepackage[utf8]{inputenc}
+\usepackage[vietnamese]{babel}
+\usepackage[a4paper, top=2.5cm, bottom=2.5cm, left=2.5cm, right=2cm]{geometry}
+\usepackage{amsmath, amssymb}
+\usepackage{booktabs}
+\usepackage{longtable}
+\usepackage{array}
+\usepackage{tabularx}
+\usepackage{enumitem}
+\usepackage{titlesec}
+\usepackage{hyperref}
+\usepackage{graphicx}
+\usepackage{float}
+
+% cho phep ngat dong sau dau gach duoi trong ten cot
+\renewcommand{\_}{\textunderscore\hspace{0pt}}
+\emergencystretch=3em
+
+\hypersetup{
+    colorlinks=true,
+    linkcolor=black,
+    citecolor=black,
+    urlcolor=blue
+}
+
+% Định dạng tiêu đề mục
+\titleformat{\section}{\large\bfseries}{\thesection}{1em}{}
+\titleformat{\subsection}{\normalsize\bfseries}{\thesubsection}{1em}{}
+
+\begin{document}
+
+\begin{center}
+    \textbf{\large ĐẠI HỌC BÁCH KHOA HÀ NỘI}\\
+    \textbf{\large KHOA TOÁN - TIN}\\[0.5cm]
+    \textbf{\Large BÁO CÁO TIẾN ĐỘ ĐỒ ÁN -- TUẦN 7}\\[0.2cm]
+    \textit{Học kỳ: 20261}\\[0.6cm]
+\end{center}
+
+\noindent\textbf{Giảng viên hướng dẫn:} TS. Lê Kim Thư \\
+\noindent\textbf{Sinh viên thực hiện:} Phạm Toàn Thắng \hfill \textbf{MSSV:} 20237388\\[0.4cm]
+\noindent\textbf{Đề tài nghiên cứu:} \textit{Phân tích, thiết kế và xây dựng Hệ thống chấm điểm và quản lý bài tập/lớp học tự động}\\[0.4cm]
+\noindent\textbf{Nội dung công việc Tuần 7:} Cài đặt Backend nền tảng: khởi tạo dự án FastAPI; hiện thực lược đồ CSDL tuần 5 bằng migration Alembic; xác thực JWT với refresh token xoay vòng và phân quyền hai lớp; API quản lý lớp học và bài tập kèm tài liệu Swagger; kiểm thử tự động; kiểm chứng các chỉ mục đã thiết kế bằng \texttt{EXPLAIN ANALYZE} trên dữ liệu giả lập.
+
+\hrule
+\vspace{0.4cm}
+
+% =============================================================
+\section{Đối chiếu kế hoạch và kết quả}
+% =============================================================
+
+\begin{table}[H]
+\centering
+\small
+\begin{tabular}{|m{5.4cm}|m{7.0cm}|}
+\hline
+\textbf{Kế hoạch (cuối báo cáo tuần 6)} & \textbf{Kết quả} \\ \hline
+Khởi tạo FastAPI; Docker Compose cho PostgreSQL, Redis, MinIO &
+Dự án \texttt{backend/} (Mục~\ref{sec:code}); Docker Engine trong WSL2; \texttt{docker-compose.yml} chạy được PostgreSQL, Redis và kho S3 (Mục~\ref{sec:docker}). \\ \hline
+Migration Alembic từ lược đồ tuần 5; dữ liệu giả lập; \texttt{EXPLAIN ANALYZE} &
+31 bảng, 18 chỉ mục; \texttt{alembic check} không còn khác biệt với mô hình; 9/9 truy vấn tần suất cao dùng đúng chỉ mục (Mục~\ref{sec:db}, \ref{sec:explain}). \\ \hline
+Xác thực JWT, refresh token xoay vòng; phân quyền theo vai trò và tư cách thành viên &
+Mục~\ref{sec:auth}. \\ \hline
+API lớp học và bài tập (ba loại); Swagger; \texttt{pytest} &
+14 đường dẫn API (Mục~\ref{sec:api}); 54 ca kiểm thử, \textbf{54/54 đạt} trên PostgreSQL thật (Mục~\ref{sec:test}). \\ \hline
+\end{tabular}
+\caption{Đối chiếu kế hoạch tuần 7}
+\end{table}
+
+% =============================================================
+\section{Mã nguồn và môi trường}
+\label{sec:code}
+% =============================================================
+
+Mã sản phẩm nằm cùng thư mục đồ án với báo cáo: \texttt{do\_an\_2/backend/} (sản phẩm) bên cạnh \texttt{do\_an\_2/bao\_cao\_do\_an\_ii/} (báo cáo). Các tuần sau sẽ thêm \texttt{judge/} và \texttt{frontend/} ngang hàng.
+
+\begin{table}[H]
+\centering
+\small
+\begin{tabular}{|l|m{10.4cm}|}
+\hline
+\textbf{Đường dẫn} & \textbf{Nội dung} \\ \hline
+\texttt{app/models.py} & 31 lớp ánh xạ bảng (SQLAlchemy 2), đủ ràng buộc \texttt{CHECK}, khóa ngoại phức hợp, chỉ mục \\ \hline
+\texttt{app/security.py} & Băm mật khẩu Argon2id, phát/kiểm JWT, sinh refresh token và mã tham gia lớp \\ \hline
+\texttt{app/deps.py} & Phụ thuộc dùng chung: người dùng hiện tại, kiểm tra vai trò, kiểm tra tư cách thành viên lớp \\ \hline
+\texttt{app/routers/} & \texttt{auth.py}, \texttt{classrooms.py}, \texttt{assignments.py} \\ \hline
+\texttt{alembic/versions/0001\_...py} & Migration tạo toàn bộ lược đồ \\ \hline
+\texttt{tests/} & 54 ca kiểm thử \texttt{pytest} \\ \hline
+\texttt{app/algebra.py} & Bộ phân tích biểu thức toán an toàn (không dùng \texttt{eval}) cho bài đại số động \\ \hline
+\texttt{scripts/} & Tạo tài khoản giảng viên; sinh dữ liệu giả lập; đo \texttt{EXPLAIN} \\ \hline
+\texttt{docker-compose.yml}, \texttt{README.md} & Dịch vụ phát triển; hướng dẫn cài đặt, chạy, kiểm thử \\ \hline
+\texttt{../tools/cai\_docker\_wsl.sh} & Kịch bản cài Docker Engine trong Ubuntu (WSL2) theo hướng dẫn chính thức \\ \hline
+\end{tabular}
+\caption{Cấu trúc thư mục \texttt{backend/}}
+\end{table}
+
+\textbf{Phiên bản} (ghim trong \texttt{requirements.txt}): Python 3.14, FastAPI 0.162, SQLAlchemy 2.1, Alembic 1.20, psycopg 3.3, Pydantic 2.14, PyJWT 2.15, argon2-cffi 25.1, pytest 9.2; PostgreSQL 16.10.
+
+\textbf{Môi trường chạy thử.} Ban đầu máy phát triển (Windows) chưa có Docker nên dùng bản PostgreSQL 16.10 dạng portable chính thức của EnterpriseDB, khởi tạo một cụm CSDL riêng cho đồ án, chỉ nghe trên \texttt{127.0.0.1}; số liệu \texttt{EXPLAIN} ở Mục~\ref{sec:explain} đo trên cụm này. Sau đó đã cài Docker (Mục~\ref{sec:docker}). Có hai CSDL: \texttt{do\_an\_2} (phát triển, chứa dữ liệu giả lập) và \texttt{do\_an\_2\_test} (kiểm thử, bị xóa sạch sau mỗi ca). Thông tin bí mật (khóa ký JWT) nằm trong tệp \texttt{.env} được loại khỏi git.
+
+\subsection{Docker trên WSL2}
+\label{sec:docker}
+
+\begin{itemize}[noitemsep]
+    \item \textbf{Cài đặt:} bật WSL2, cài Ubuntu 24.04, rồi cài \textbf{Docker Engine} 29.9 và Docker Compose v5.7 bằng kịch bản \texttt{tools/cai\_docker\_wsl.sh}. Không dùng Docker Desktop vì thiết kế Sandbox tuần 6 cần Docker Engine chạy trên Linux ở chế độ rootless, mà Docker Desktop không hỗ trợ chế độ này. Đã kiểm tra hai điều kiện của tuần 6: WSL dùng \textbf{systemd} và \textbf{cgroup v2}.
+    \item \textbf{\texttt{docker-compose.yml}:} PostgreSQL 16 (tự tạo thêm CSDL \texttt{do\_an\_2\_test} khi khởi tạo), Redis 7 (bật AOF \texttt{everysec} như thiết kế tuần 5) và kho tệp S3. Mọi cổng chỉ mở trên \texttt{127.0.0.1}.
+    \item \textbf{Thay MinIO bằng SeaweedFS 4.50:} khi chạy thử, ảnh \texttt{minio/minio} không còn tải được từ Docker Hub lẫn quay.io do MinIO đã ngừng phát hành ảnh Docker miễn phí. SeaweedFS (Apache-2.0) cũng dùng giao thức S3 nên mã ứng dụng không phụ thuộc vào lựa chọn này. Xác thực S3 sẽ bật ở tuần 8, cùng lúc với khóa riêng cho API và Worker như thiết kế quyền tối thiểu của tuần 6.
+    \item \textbf{Kiểm chứng:} trên PostgreSQL trong Docker, migration chạy được, \texttt{alembic check} không còn khác biệt, \textbf{54/54 ca kiểm thử đạt}; Redis trả \texttt{PONG}; kho S3 tạo bucket, ghi, đọc, xóa tệp đều thành công.
+    \item \textbf{Hai lưu ý vận hành:} (1) WSL tự tắt máy ảo khi không còn chương trình Linux nào chạy, kéo theo các container; cần để mở một cửa sổ Ubuntu khi làm việc, và các dịch vụ được đặt \texttt{restart: unless-stopped} để tự bật lại khi Ubuntu khởi động. (2) Kiểm thử chạy từ Windows vào PostgreSQL trong WSL mất 4 phút 44 giây, so với 17 giây trên PostgreSQL chạy trực tiếp, do mỗi truy vấn đi qua lớp chuyển tiếp mạng Windows--WSL. Từ tuần 8, Judge Worker và kiểm thử sẽ chạy ngay trong Ubuntu để tránh độ trễ này.
+\end{itemize}
+
+% =============================================================
+\section{Hiện thực cơ sở dữ liệu}
+\label{sec:db}
+% =============================================================
+
+\subsection{Từ mô hình đến migration}
+
+Mô hình trong \texttt{app/models.py} bám sát từ điển dữ liệu tuần 5. Migration đầu tiên được sinh tự động bằng \texttt{alembic revision --autogenerate}, sau đó \textbf{sửa tay ba điểm} mà công cụ không sinh đúng:
+\begin{enumerate}[noitemsep]
+    \item Ba chỉ mục có \texttt{DESC} hoặc điều kiện (\#6 bài nộp mới nhất, \#12 lịch sử ô điểm, \#14 thông báo chưa đọc) bị autogenerate bỏ qua; viết bằng \texttt{CREATE INDEX} trực tiếp.
+    \item Khóa ngoại vòng \texttt{student\_assignments.official\_sub\_id} $\rightarrow$ \texttt{submissions}: phải tạo \emph{sau} khi đã có cả hai bảng (\texttt{ALTER TABLE ... ADD CONSTRAINT}).
+    \item Giá trị mặc định \texttt{now()}, \texttt{false} được viết lại theo cú pháp PostgreSQL.
+\end{enumerate}
+
+\textbf{Kiểm chứng migration:} (1) chạy \texttt{alembic check} trên PostgreSQL sau khi migrate: ``\textit{No new upgrade operations detected}'', nghĩa là lược đồ trong CSDL khớp hoàn toàn với mô hình; (2) \texttt{downgrade base} rồi \texttt{upgrade head} chạy được hai chiều; (3) bộ kiểm thử dựng CSDL bằng chính migration này chứ không dùng \texttt{create\_all}, nên mỗi lần chạy kiểm thử cũng là một lần kiểm tra migration.
+
+\subsection{Khác biệt so với thiết kế tuần 5}
+
+\begin{table}[H]
+\centering
+\small
+\begin{tabular}{|m{4.2cm}|m{3.4cm}|m{6.6cm}|}
+\hline
+\textbf{Chỗ thay đổi} & \textbf{Tuần 5 $\rightarrow$ Tuần 7} & \textbf{Lý do} \\ \hline
+\texttt{users.password\_hash} & \texttt{V(100)} $\rightarrow$ \texttt{V(255)} & Chuỗi Argon2id dài khoảng 97 ký tự, sát giới hạn cũ; đổi tham số băm về sau có thể dài hơn. \\ \hline
+\texttt{students.admin\_class} & bắt buộc $\rightarrow$ cho phép \texttt{NULL} & Sinh viên tự đăng ký có thể chưa biết/không cần khai lớp hành chính. \\ \hline
+Mã tham gia lớp & -- & Bảng chữ 31 ký tự, bỏ các ký tự dễ nhầm (\texttt{0/O}, \texttt{1/I/L}); 8 ký tự cho $31^8 \approx 8{,}5 \times 10^{11}$ khả năng; nhập không phân biệt hoa thường. \\ \hline
+\end{tabular}
+\caption{Điều chỉnh nhỏ so với thiết kế tuần 5}
+\end{table}
+
+% =============================================================
+\section{Xác thực và phân quyền}
+\label{sec:auth}
+% =============================================================
+
+\begin{itemize}[noitemsep]
+    \item \textbf{Mật khẩu:} băm bằng Argon2id. Khi email không tồn tại, máy chủ vẫn kiểm tra với một chuỗi băm giả để thời gian phản hồi như nhau và thông báo lỗi giống hệt, nên không dò được email nào đã có tài khoản.
+    \item \textbf{Access token:} JWT ký HS256, sống 15 phút, chứa \texttt{sub} (mã người dùng), \texttt{role}, \texttt{type=access}. Gửi qua tiêu đề \texttt{Authorization: Bearer}.
+    \item \textbf{Refresh token:} chuỗi ngẫu nhiên 256 bit, sống 7 ngày, gửi trong cookie \texttt{HttpOnly}, \texttt{SameSite=Strict}, chỉ cho đường dẫn \texttt{/auth}; CSDL chỉ lưu băm SHA-256. \textbf{Xoay vòng:} mỗi lần \texttt{/auth/refresh} thu hồi token cũ và cấp token mới. Nếu một token \emph{đã thu hồi} bị gửi lại (dấu hiệu bị đánh cắp), hệ thống thu hồi \textbf{mọi} phiên của người dùng đó.
+    \item \textbf{Tài khoản giảng viên} không tự đăng ký được (tránh sinh viên tự nhận là giảng viên); quản trị tạo bằng \texttt{scripts/create\_lecturer.py}, mật khẩu nhập ẩn.
+    \item \textbf{Phân quyền hai lớp} (thiết kế tuần 5): (1) vai trò (\texttt{require\_lecturer}, \texttt{require\_student}); (2) tư cách thành viên: giảng viên phụ trách lớp hoặc sinh viên đang \texttt{ACTIVE} trong lớp. Người ngoài lớp nhận \textbf{404} chứ không phải 403, để không dò được lớp hay bài tập nào tồn tại (chống IDOR).
+\end{itemize}
+
+% =============================================================
+\section{API đã hiện thực}
+\label{sec:api}
+% =============================================================
+
+Tài liệu tương tác (Swagger UI) sinh tự động tại \texttt{/docs}.
+
+\begin{table}[H]
+\centering
+\footnotesize
+\begin{tabular}{|>{\raggedright\arraybackslash}m{1.5cm}|>{\raggedright\arraybackslash}m{5.0cm}|>{\raggedright\arraybackslash}m{2.6cm}|m{4.9cm}|}
+\hline
+\textbf{Phương thức} & \textbf{Đường dẫn} & \textbf{Ai được gọi} & \textbf{Chức năng} \\ \hline
+POST & \texttt{/auth/register} & Bất kỳ & Sinh viên tự đăng ký (MSSV 8--10 chữ số) \\ \hline
+POST & \texttt{/auth/login} & Bất kỳ & Đăng nhập, nhận access token + cookie refresh \\ \hline
+POST & \texttt{/auth/refresh} & Có cookie & Xoay vòng refresh token \\ \hline
+POST & \texttt{/auth/logout} & Có cookie & Thu hồi refresh token, xóa cookie \\ \hline
+GET & \texttt{/auth/me} & Đã đăng nhập & Thông tin người dùng hiện tại \\ \hline
+POST & \texttt{/classrooms} & Giảng viên & Tạo lớp (UC\_01), sinh mã tham gia \\ \hline
+GET & \texttt{/classrooms} & Đã đăng nhập & Lớp của tôi (giảng viên: lớp phụ trách; sinh viên: lớp đang học) \\ \hline
+GET, PATCH & \texttt{/classrooms/\{id\}} & Thành viên / chủ lớp & Xem; sửa tên, trạng thái, quy tắc làm tròn \\ \hline
+POST & \texttt{/classrooms/\{id\}/join-code} & Chủ lớp & Đổi mã tham gia khi mã cũ bị lộ \\ \hline
+POST & \texttt{/classrooms/join} & Sinh viên & Vào lớp bằng mã (UC\_04) \\ \hline
+GET & \texttt{/classrooms/\{id\}/students} & Chủ lớp & Danh sách sinh viên (UC\_02) \\ \hline
+DELETE & \texttt{/classrooms/\{id\}/}\newline\texttt{students/\{sv\}} & Chủ lớp & Xóa sinh viên khỏi lớp \\ \hline
+POST, GET & \texttt{/classrooms/\{id\}/}\newline\texttt{assignments} & Chủ lớp / thành viên & Giao bài (UC\_08, UC\_22); danh sách bài \\ \hline
+GET, PATCH, DELETE & \texttt{/assignments/\{id\}} & Người được giao / chủ lớp & Xem; sửa (cả cấu hình chấm, biến và đáp án); xóa \\ \hline
+\end{tabular}
+\caption{Các API của tuần 7}
+\end{table}
+
+\textbf{Quy tắc nghiệp vụ được hiện thực} (mỗi quy tắc có ít nhất một ca kiểm thử):
+\begin{itemize}[noitemsep]
+    \item Giao bài tạo một dòng \texttt{student\_assignments} (\textit{Not turned in}) cho mỗi sinh viên nhận bài. Sinh viên vào lớp \emph{sau} khi bài đã giao cho cả lớp vẫn nhận được bài đó.
+    \item Bài giao cho nhóm (\texttt{SELECTED}, dùng cho bài tập bù UC\_22) chỉ hiện với sinh viên được chọn; sinh viên được chọn phải đang ở trong lớp.
+    \item Biểu thức đáp án bài đại số động \textbf{không bao giờ} được trả cho sinh viên. Biểu thức đáp án và miền giá trị của biến được kiểm tra ngay khi giao bài (Mục~\ref{sec:algebra}); không sửa được biến và đáp án khi đã có sinh viên nhận đề cá nhân hóa.
+    \item Xóa sinh viên khỏi lớp chỉ đánh dấu \texttt{DROPPED} (giữ lịch sử nộp bài, điểm); sinh viên bị xóa không tự vào lại bằng mã được. Lớp đã lưu trữ không nhận thêm sinh viên.
+    \item Không xóa được bài tập đã có bài nộp (tránh mất dữ liệu); hạn nộp luôn trước hoặc bằng hạn đóng, kể cả khi sửa.
+    \item Mọi thời điểm phải kèm múi giờ (ví dụ \texttt{+07:00}); thời điểm thiếu múi giờ bị từ chối để không hiểu sai hạn nộp.
+\end{itemize}
+
+\subsection{Kiểm tra biểu thức của bài đại số động}
+\label{sec:algebra}
+
+Báo cáo tuần 4 yêu cầu phân tích đáp án ``bằng bộ phân tích an toàn, \textbf{không} dùng \texttt{eval}''. Hàm \texttt{sympy.parse\_expr} quen thuộc bên trong vẫn gọi \texttt{eval}, nên tôi tự viết bộ phân tích \texttt{app/algebra.py}:
+\begin{enumerate}[noitemsep]
+    \item Đọc chuỗi thành cây cú pháp Python (\texttt{ast.parse}), giới hạn 500 ký tự.
+    \item Duyệt cây, chỉ chấp nhận nút trong danh sách trắng: số, tên biến đã khai báo, hằng \texttt{pi}, \texttt{E}, các phép \texttt{+ - * / **} (và \texttt{\textasciicircum} như cách viết trên giấy), 14 hàm toán học (\texttt{sqrt}, \texttt{exp}, \texttt{log}, \texttt{sin}, \ldots) với đúng một tham số. Mọi thứ khác (truy cập thuộc tính, gọi hàm lạ như \texttt{\_\_import\_\_}, chuỗi, danh sách, \texttt{lambda}) bị từ chối.
+    \item Tự dựng biểu thức SymPy với \texttt{evaluate=False}: không tính toán gì ở bước này, nên đầu vào như \texttt{9**9**9} không làm treo máy chủ.
+\end{enumerate}
+Khi giao hoặc sửa bài, hệ thống kiểm tra: tên biến không trùng nhau và không trùng tên hàm/hằng; miền \texttt{RANGE} có đủ \texttt{min} $\le$ \texttt{max}, \texttt{step} $>0$; \texttt{SET} có danh sách số không rỗng; biến \texttt{FUNCTION} chỉ dùng các biến khai báo trước nó; biểu thức đáp án chỉ dùng các biến đã khai báo. Lỗi được báo ngay cho giảng viên (mã 422) thay vì để sinh viên gặp đề hỏng. Tuần 8, \texttt{AlgebraGrader} dùng lại đúng bộ phân tích này cho đáp án của sinh viên.
+
+% =============================================================
+\section{Kiểm thử}
+\label{sec:test}
+% =============================================================
+
+Kiểm thử chạy trên PostgreSQL thật (không dùng SQLite thay thế), vì nhiều ràng buộc quan trọng (khóa ngoại phức hợp, \texttt{octet\_length}, chỉ mục một phần) là tính năng riêng của PostgreSQL.
+
+\begin{table}[H]
+\centering
+\small
+\begin{tabular}{|l|c|m{9.8cm}|}
+\hline
+\textbf{Tệp} & \textbf{Số ca} & \textbf{Nội dung chính} \\ \hline
+\texttt{test\_auth.py} & 6 & Đăng ký, đăng nhập, trùng email/MSSV; sai mật khẩu và email không tồn tại trả lỗi giống hệt; token thiếu/giả; xoay vòng refresh token và thu hồi toàn bộ khi token cũ bị dùng lại; đăng xuất \\ \hline
+\texttt{test\_classrooms.py} & 8 & Tạo lớp; sinh viên không tạo được lớp; trùng mã học phần khác tên; vào lớp, danh sách lớp; người ngoài nhận 404; sinh viên bị xóa mất quyền và không vào lại được; đổi mã tham gia; lớp lưu trữ \\ \hline
+\texttt{test\_assignments.py} & 25 &Giao bài cho cả lớp và cho nhóm; sinh viên vào muộn; ẩn đáp án đại số; 5 dạng dữ liệu sai; 6 dạng cấu hình đại số sai; biến \texttt{FUNCTION}; sửa cấu hình chấm, biến và đáp án; khóa sửa khi đã có đề cá nhân hóa; cột điểm khác lớp; sửa hạn nộp; chặn xóa khi đã có bài nộp; \textbf{CSDL} từ chối bài nộp của sinh viên không được giao và mã nguồn quá 64\,KB \\ \hline
+\texttt{test\_algebra.py} & 15 & Bộ phân tích biểu thức: 5 biểu thức hợp lệ cho đúng kết quả toán học; 9 dạng đầu vào bị từ chối (gọi \texttt{\_\_import\_\_}, truy cập thuộc tính, biến lạ, quá dài, \ldots); lũy thừa khổng lồ không bị tính \\ \hline
+\multicolumn{1}{|r|}{\textbf{Tổng}} & \textbf{54} & \textbf{54/54 đạt} (khoảng 17 giây) \\ \hline
+\end{tabular}
+\caption{Bộ kiểm thử tự động}
+\end{table}
+
+\textbf{Kiểm tra ngược bộ kiểm thử.} Một bộ kiểm thử ``đạt hết'' chỉ có giá trị nếu nó \emph{phát hiện được lỗi}. Tôi cố ý cài hai lỗi bảo mật vào mã: (1) không thu hồi phiên khi refresh token cũ bị dùng lại; (2) trả biểu thức đáp án đại số cho sinh viên. Bộ kiểm thử (khi đó gồm 30 ca) báo đúng 2 ca thất bại tương ứng; khôi phục mã thì lại đạt toàn bộ.
+
+\textbf{Chạy thử máy chủ thật.} Khởi động \texttt{uvicorn} với CSDL chứa dữ liệu giả lập: \texttt{/health} trả \texttt{ok}, trang Swagger \texttt{/docs} trả mã 200, \texttt{/openapi.json} mô tả đủ 14 đường dẫn; đăng nhập đúng/sai trả 200/401.
+
+% =============================================================
+\section{Kiểm chứng chỉ mục bằng EXPLAIN ANALYZE}
+\label{sec:explain}
+% =============================================================
+
+\textbf{Dữ liệu giả lập} (\texttt{scripts/seed\_fake.py}): 10 giảng viên, 3\,000 sinh viên, 50 lớp $\times$ 60 sinh viên, 500 bài tập, 30\,000 bài nộp (0,5\% đang chờ chấm), 12\,000 ô điểm, 45\,000 bản ghi điểm danh, 15\,000 thông báo.
+
+\textbf{Cách đo} (\texttt{scripts/explain\_indexes.py}): chạy \texttt{ANALYZE}; mỗi truy vấn chạy một lần để làm nóng bộ đệm, rồi đo \texttt{EXPLAIN (ANALYZE, BUFFERS)} hai lần: bình thường, và khi \emph{cấm} trình lập kế hoạch dùng chỉ mục (\texttt{enable\_indexscan}, \texttt{enable\_bitmapscan}, \texttt{enable\_indexonlyscan} = \texttt{off}) để thấy chỉ mục giúp được bao nhiêu. Toàn bộ kế hoạch thực thi lưu ở \texttt{bao\_cao\_do\_an\_ii/explain\_tuan7.txt}.
+
+\begin{table}[H]
+\centering
+\footnotesize
+\begin{tabular}{|c|m{3.9cm}|m{5.2cm}|r|r|}
+\hline
+\textbf{\#} & \textbf{Truy vấn} & \textbf{Chỉ mục được dùng} & \textbf{Có CM (ms)} & \textbf{Không CM (ms)} \\ \hline
+3 & Lớp của tôi (sinh viên) & \texttt{ix\_enrollments\_student\_id} & 0,024 & 0,126 \\ \hline
+4 & Bài tập của lớp theo hạn nộp & \texttt{ix\_assignments\_classroom\_id\_due\_at} & 0,021 & 0,038 \\ \hline
+5 & Việc cần làm của sinh viên & \texttt{ix\_student\_assignments\_student\_id\_business\_status} & 0,007 & 1,019 \\ \hline
+6 & Bài nộp của một bài, mới nhất trước & \texttt{ix\_submissions\_assignment\_id\_submitted\_at} & 0,023 & 1,220 \\ \hline
+8 & Bài chờ chấm bị treo & \texttt{ix\_submissions\_pending} (một phần) & 0,093 & 3,066 \\ \hline
+10 & Mở sổ điểm của lớp & \texttt{ix\_grade\_columns\_classroom\_id\_position}, \texttt{pk\_grade\_entries} & 0,059 & 1,130 \\ \hline
+11 & Bảng điểm cá nhân & \texttt{ix\_grade\_entries\_student\_id} & 0,008 & 0,418 \\ \hline
+13 & Đếm buổi vắng & \texttt{ix\_attendance\_records\_student\_id}, \texttt{pk\_attendance\_sessions} & 0,023 & 1,618 \\ \hline
+14 & Thông báo chưa đọc & \texttt{ix\_notifications\_unread} (một phần) & 0,008 & 0,758 \\ \hline
+\end{tabular}
+\caption{Kết quả \texttt{EXPLAIN ANALYZE} (thời gian thực thi trong CSDL)}
+\end{table}
+
+\textbf{Nhận xét:}
+\begin{itemize}[noitemsep]
+    \item \textbf{9/9 truy vấn dùng đúng chỉ mục đã thiết kế ở tuần 5}; không có chỉ mục nào thừa phải bỏ.
+    \item Khi cấm dùng chỉ mục, các truy vấn chậm hơn từ khoảng 2 lần (\#4, bảng chỉ 500 dòng) đến khoảng 140 lần (\#5); khoảng cách sẽ tăng theo dữ liệu vì quét tuần tự tăng tuyến tính còn tra chỉ mục gần như không đổi.
+    \item Ở truy vấn \#3, bảng \texttt{classrooms} vẫn được quét tuần tự. Đây là lựa chọn đúng của trình lập kế hoạch: bảng chỉ có 50 dòng, nằm gọn trong một trang.
+    \item \textbf{Chỉ mục một phần đúng như kỳ vọng:} \texttt{ix\_submissions\_pending} chỉ 16\,KB (chỉ chứa 160 bài đang chờ), so với 936\,KB của chỉ mục đầy đủ \texttt{ix\_submissions\_assignment\_id\_submitted\_at} trên cùng bảng; \texttt{ix\_notifications\_unread} 56\,KB.
+    \item Các con số trên là thời gian \emph{trong CSDL}, chưa gồm mạng và xử lý của API. Ngưỡng 500\,ms của NFR 2 sẽ được đo đầu cuối dưới tải ở tuần 11.
+\end{itemize}
+
+% =============================================================
+\section{Hạn chế và việc chuyển sang tuần sau}
+% =============================================================
+
+\begin{itemize}[noitemsep]
+    \item Kho S3 chưa bật xác thực (chỉ mở trên \texttt{127.0.0.1}); làm ở tuần 8.
+    \item Chưa có API tải test case và tệp đính kèm lên kho S3; chưa giới hạn số lần đăng nhập sai (cần Redis).
+    \item Các module sổ điểm, điểm danh, thông báo mới có bảng trong CSDL, chưa có API (thuộc giai đoạn Frontend/tích hợp tuần 9--10).
+\end{itemize}
+
+% =============================================================
+\section{Kế hoạch chi tiết cho Tuần 8}
+% =============================================================
+
+Theo kế hoạch tuần 1, tuần 8 là \textbf{Cài đặt Bộ máy chấm bài (Judge Engine)}:
+\begin{enumerate}[noitemsep]
+    \item \textbf{Môi trường:} đã có Docker Engine trong WSL2 với systemd và cgroup v2; chuyển Docker sang chế độ rootless theo thiết kế Sandbox tuần 6.
+    \item API nộp bài lập trình \texttt{POST /submissions} (kiểm tra đầu vào, giới hạn 1 lần/30\,s, ghi CSDL rồi đẩy vào Redis Stream); API tải test case lên kho S3 (SeaweedFS) và bật xác thực S3.
+    \item Judge Worker và runner theo tuần 6; đo thời gian khởi động container, dao động thời gian CPU; điều chỉnh bảng giới hạn.
+    \item \texttt{AlgebraGrader} bằng SymPy: sinh đề theo seed, loại ``bad seed'', so khớp đáp án; dùng lại bộ phân tích biểu thức của tuần 7 cho đáp án sinh viên.
+\end{enumerate}
+
+\end{document}

@@ -1,0 +1,91 @@
+\documentclass[12pt,a4paper]{article}
+\usepackage[utf8]{vietnam}
+\usepackage{geometry}
+\geometry{top=2.5cm, bottom=2.5cm, left=3cm, right=2cm}
+\usepackage{setspace}
+\onehalfspacing
+
+\begin{document}
+
+\begin{center}
+    \textbf{\large ĐẠI HỌC BÁCH KHOA HÀ NỘI}\\
+    \textbf{\large KHOA TOÁN - TIN}\\
+    \vspace{0.5cm}
+    \textbf{\Large BÁO CÁO TIẾN ĐỘ ĐỒ ÁN -- TUẦN 1}\\
+    \vspace{0.2cm}
+    \textit{Học kỳ: 20261}
+\end{center}
+
+\vspace{0.3cm}
+\noindent
+\textbf{Giảng viên hướng dẫn:} TS. Lê Kim Thư\\
+\textbf{Sinh viên thực hiện:} Phạm Toàn Thắng \hfill \textbf{MSSV:} 20237388\\
+
+\vspace{0.5cm}
+
+% ==========================================================
+\section{Đề tài nghiên cứu}
+
+\subsection*{1. Tên đề tài}
+\textbf{Phân tích, thiết kế và xây dựng Hệ thống chấm điểm và quản lý bài tập/lớp học tự động}
+
+\subsection*{3. Mục tiêu cần đạt}
+\begin{itemize}
+    \item Hoàn thiện hồ sơ phân tích thiết kế hệ thống chuẩn mực (Use Case, Activity, Sequence, Class Diagram và thiết kế CSDL mức vật lý).
+    \item Xây dựng ứng dụng web chạy hoàn chỉnh luồng nghiệp vụ từ nộp bài, đưa vào hàng đợi chấm đến trả về kết quả theo thời gian thực.
+\end{itemize}
+
+\subsection*{4. Kết quả dự kiến}
+\begin{itemize}
+    \item Bộ mã nguồn hệ thống hoàn chỉnh (Backend, Frontend, Judge Engine) có kèm kịch bản kiểm thử (Test cases).
+\end{itemize}
+
+% ==========================================================
+\section{Kế hoạch làm việc (12 tuần tiếp theo)}
+
+\begin{itemize}
+    \item \textbf{Tuần 2 -- Khảo sát \& Xác định yêu cầu:}
+    Khảo sát nghiệp vụ thực tế; thu thập và phân loại yêu cầu chức năng (FR) và yêu cầu phi chức năng (NFR); phác thảo sơ đồ ca sử dụng tổng quát (Use Case Diagram).
+
+    \item \textbf{Tuần 3 -- Phân tích hệ thống (Phân hệ Quản lý lớp):}
+    Viết đặc tả chi tiết ca sử dụng cho các chức năng tạo lớp học, phân quyền sinh viên/giảng viên, giao bài tập; vẽ sơ đồ hoạt động (Activity Diagram).
+
+    \item \textbf{Tuần 4 -- Phân tích hệ thống (Phân hệ Chấm điểm):}
+    Phân tích chi tiết quy trình nộp code, xếp hàng đợi và trả kết quả chấm; xây dựng sơ đồ tuần tự (Sequence Diagram) và sơ đồ lớp phân tích (Analysis Class Diagram).
+
+    \item \textbf{Tuần 5 -- Thiết kế Cơ sở dữ liệu \& Kiến trúc:}
+    Thiết kế mô hình dữ liệu quan hệ (ERD) đạt chuẩn 3NF; thiết kế kiến trúc hệ thống Client -- Server tích hợp hàng đợi xử lý bất đồng bộ.
+
+    \item \textbf{Tuần 6 -- Thiết kế Module Hộp cát an toàn (Sandbox):}
+    Thiết kế giải pháp cô lập mã nguồn bằng Docker; cấu hình giới hạn bộ nhớ RAM, thời gian thực thi (CPU time) và vô hiệu hóa quyền truy cập mạng.
+
+    \item \textbf{Tuần 7 -- Cài đặt Backend nền tảng:}
+    Khởi tạo dự án Backend (RESTful API); hiện thực hóa các chức năng xác thực người dùng (JWT), quản lý thông tin lớp học và bài tập; viết tài liệu API Swagger.
+
+    \item \textbf{Tuần 8 -- Cài đặt Bộ máy chấm bài (Judge Engine):}
+    Lập trình Worker nhận bài từ hàng đợi, kích hoạt container để biên dịch mã nguồn (C/C++, Python) và chấm điểm đối chiếu với bộ test case mẫu.
+
+    \item \textbf{Tuần 9 -- Xây dựng Giao diện Web (Frontend 1):}
+    Xây dựng giao diện danh sách lớp, chi tiết bài tập; tích hợp trình soạn thảo mã nguồn trực tiếp trên trình duyệt (Web Code Editor).
+
+    \item \textbf{Tuần 10 -- Tích hợp hệ thống \& Giao diện chi tiết (Frontend 2):}
+    Tích hợp kết nối Frontend với Backend; hiển thị tiến trình chấm bài và thông báo kết quả (Accepted, Wrong Answer, TLE, MLE); làm màn hình thống kê điểm số.
+
+    \item \textbf{Tuần 11 -- Kiểm thử \& Tối ưu hóa:}
+    Thực hiện kiểm thử chức năng; thử nghiệm tấn công bảo mật Sandbox (thực thi mã độc, vòng lặp vô hạn, chiếm dụng RAM); thử nghiệm chịu tải cơ bản.
+
+    \item \textbf{Tuần 12 -- Hoàn thiện Báo cáo \& Chuẩn bị nghiệm thu:}
+    Viết và chỉnh sửa toàn bộ báo cáo đồ án trên \LaTeX; kiểm tra tỷ lệ trùng lặp văn bản (Turnitin < 30\%); chuẩn bị slide thuyết trình và chạy thử demo.
+\end{itemize}
+
+% ==========================================================
+\section{Danh sách tài liệu tham khảo}
+
+\begin{enumerate}
+    \item Trần Đình Quế, \textit{Giáo trình Phân tích và Thiết kế Hệ thống Thông tin}, Học viện Công nghệ Bưu chính Viễn thông.
+    \item Nguyễn Bá Tường, \textit{Giáo trình Cơ sở Dữ liệu}, Trường Đại học Bách khoa Hà Nội.
+    \item Đỗ Xuân Lôi, \textit{Cấu trúc Dữ liệu và Giải thuật}, Nhà xuất bản Đại học Quốc gia Hà Nội.
+    \item Tài liệu hướng dẫn sử dụng Docker cơ bản: Giới hạn tài nguyên hệ thống (CPU, Memory limits) và quản lý Container, \textit{Docker Documentation} (\texttt{https://docs.docker.com}).
+\end{enumerate}
+
+\end{document}

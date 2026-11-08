@@ -1,0 +1,268 @@
+\documentclass[12pt,a4paper]{article}
+\usepackage[utf8]{inputenc}
+\usepackage[vietnamese]{babel}
+\usepackage[a4paper, top=2.5cm, bottom=2.5cm, left=2.5cm, right=2cm]{geometry}
+\usepackage{amsmath, amssymb}
+\usepackage{booktabs}
+\usepackage{longtable}
+\usepackage{array}
+\usepackage{tabularx}
+\usepackage{enumitem}
+\usepackage{titlesec}
+\usepackage{hyperref}
+\usepackage{graphicx}
+
+\hypersetup{
+    colorlinks=true,
+    linkcolor=black,
+    citecolor=black,
+    urlcolor=blue
+}
+
+% Định dạng tiêu đề mục
+\titleformat{\section}{\large\bfseries}{\thesection}{1em}{}
+\titleformat{\subsection}{\normalsize\bfseries}{\thesubsection}{1em}{}
+
+\begin{document}
+
+\begin{center}
+    \textbf{\large ĐẠI HỌC BÁCH KHOA HÀ NỘI}\\
+    \textbf{\large KHOA TOÁN - TIN}\\[0.5cm]
+    \textbf{\Large BÁO CÁO TIẾN ĐỘ ĐỒ ÁN -- TUẦN 2}\\[0.2cm]
+    \textit{Học kỳ: 20261}\\[0.6cm]
+\end{center}
+
+\noindent\textbf{Giảng viên hướng dẫn:} TS. Lê Kim Thư \\
+\noindent\textbf{Sinh viên thực hiện:} Phạm Toàn Thắng \hfill \textbf{MSSV:} 20237388\\[0.4cm]
+\noindent\textbf{Đề tài nghiên cứu:} \textit{Phân tích, thiết kế và xây dựng Hệ thống chấm điểm và quản lý bài tập/lớp học tự động}\\[0.4cm]
+\noindent\textbf{Nội dung công việc Tuần 2:} Khảo sát nghiệp vụ thực tế; xác định yêu cầu chức năng (FR) và phi chức năng (NFR); xây dựng mô hình ca sử dụng tổng quát (Use Case Model) bám sát mô hình quản lý bài tập đa ngành (Assignment tương tự Microsoft Teams) và tự động hóa sổ điểm lớp học.
+
+\hrule
+\vspace{0.4cm}
+
+\section{Khảo sát nghiệp vụ thực tế}
+
+Để hệ thống có khả năng áp dụng linh hoạt cho giảng viên thuộc tất cả các bộ môn/khoa viện tại trường đại học (từ các môn khoa học cơ bản, kỹ thuật đến kinh tế, xã hội), nghiệp vụ quản lý bài tập được định chuẩn hóa theo mô hình giao nhận nhiệm vụ hiện đại (tương tự \textit{Microsoft Teams Assignments} và \textit{Google Classroom}), kết hợp cơ chế tự động hóa sổ điểm:
+
+\begin{enumerate}[label=\textbf{\arabic*.}]
+    \item \textbf{Nghiệp vụ Quản lý Lớp học \& Thời khóa biểu:}
+    \begin{itemize}[noitemsep]
+        \item Giảng viên khởi tạo lớp học gắn liền với học kỳ, mã học phần, thông tin phòng học và ca học trong tuần.
+        \item Sinh viên tham gia lớp thông qua mã lớp (Class Code) hoặc giảng viên nhập hàng loạt từ file danh sách sinh viên lớp học phần do phòng Đào tạo cung cấp.
+        \item Hệ thống cung cấp thời khóa biểu và lịch trình học tập tổng quan cho cả người dạy và người học.
+    \end{itemize}
+
+    \item \textbf{Nghiệp vụ Điểm danh \& Tự động kết chuyển Chuyên cần:}
+    \begin{itemize}[noitemsep]
+        \item Giảng viên mở phiên điểm danh nhanh theo buổi học (điểm danh danh sách hoặc cấp mã PIN ngẫu nhiên đổi theo thời gian).
+        \item Ghi nhận chi tiết trạng thái: \textit{Có mặt, Đi muộn, Vắng có phép, Vắng không phép}.
+        \item \textbf{Tính năng tự động:} Dữ liệu chuyên cần qua các tuần tự động tổng hợp và quy đổi sang cột Điểm chuyên cần trong sổ điểm theo quy tắc định trước (ví dụ: vắng quá 3 buổi tự động nhận điểm 0 và gắn cảnh báo cấm thi).
+    \end{itemize}
+
+    \item \textbf{Nghiệp vụ Quản lý Bài tập về nhà (Mô hình MS Teams Assignment):}
+    \begin{itemize}[noitemsep]
+        \item \textbf{Giao bài:} Giảng viên biên soạn đề bài (hỗ trợ văn bản phong phú Richtext/Markdown, công thức toán), đính kèm tệp hướng dẫn/tài liệu tham khảo (PDF, DOCX, ZIP, Slide), cấu hình thang điểm, thời hạn nộp (\textit{Due Date}) và thời hạn đóng hoàn toàn (\textit{Close Date}).
+        \item \textbf{Nộp bài:} Sinh viên tải lên một hoặc nhiều tệp bài làm (báo cáo Word, bài giải viết tay chụp ảnh/PDF, mã nguồn, bảng tính Excel,...). Hệ thống phân loại chính xác các trạng thái: \textit{Chưa nộp (Not turned in), Đã nộp (Turned in), Nộp muộn (Turned in late), Nộp lại (Resubmitted)}.
+        \item \textbf{Chấm bài \& Trả bài (Grade \& Return):} Giảng viên trực tiếp xem bài nộp, nhập điểm, ghi chú nhận xét chi tiết (Feedback) và thực hiện chức năng ``Trả bài'' (Return) để sinh viên nắm được kết quả cũng như lý do trừ điểm.
+    \end{itemize}
+
+    \item \textbf{Nghiệp vụ Cấu hình Sổ điểm Động (Flexible Gradebook):}
+    \begin{itemize}[noitemsep]
+        \item Giảng viên có toàn quyền tự do thiết lập cấu trúc điểm của lớp: thêm/bớt/sửa các danh mục (Chuyên cần, Bài tập tuần, Thảo luận nhóm, Bài tập lớn, Giữa kỳ, Cuối kỳ).
+        \item \textbf{Tự động hóa tính điểm:} Thiết lập trọng số (\%) hoặc liên kết tự động giữa các module (ví dụ: điểm chuyên cần lấy từ tỷ lệ điểm danh; điểm bài tập lấy từ trung bình các bài tập Teams đã chấm).
+        \item Cung cấp giao diện bảng tính (tương tự Excel) cho phép giảng viên vừa xem tổng quan vừa nhập trực tiếp điểm cho các phần đánh giá trên lớp.
+    \end{itemize}
+
+    \item \textbf{Nghiệp vụ Tra cứu, Báo cáo \& Kênh Thông tin:}
+    \begin{itemize}[noitemsep]
+        \item Tra cứu tiến trình chi tiết của từng sinh viên: tỷ lệ đi học, các bài tập đã nộp/bỏ lỡ, lịch sử điểm số.
+        \item Xuất toàn bộ dữ liệu lớp học, bảng điểm quá trình ra tệp Excel chuẩn để nộp về hệ thống quản lý đào tạo.
+        \item Đăng tải tài liệu học tập dùng chung và thông báo bảng tin cho toàn lớp.
+    \end{itemize}
+\end{enumerate}
+
+\section{Xác định yêu cầu hệ thống}
+
+\subsection{Yêu cầu chức năng (Functional Requirements - FR)}
+
+\begin{longtable}{|c|m{4cm}|m{8.8cm}|}
+\hline
+\textbf{Mã FR} & \textbf{Tên chức năng} & \textbf{Mô tả chi tiết} \\ \hline
+\endfirsthead
+\hline
+\textbf{Mã FR} & \textbf{Tên chức năng} & \textbf{Mô tả chi tiết} \\ \hline
+\endhead
+
+\multicolumn{3}{|l|}{\textbf{1. Phân hệ Quản lý Người dùng \& Xác thực (Authentication \& User)}} \\ \hline
+FR1.1 & Đăng nhập / Đăng ký & Xác thực an toàn qua Email/MSSV; cấp JWT Token phục vụ phân quyền. \\ \hline
+FR1.2 & Phân quyền vai trò & Phân định rõ 3 quyền: Quản trị viên (Admin), Giảng viên, Sinh viên. \\ \hline
+FR1.3 & Hồ sơ cá nhân & Quản lý thông tin, đổi mật khẩu, xem thống kê các lớp đang dạy/học. \\ \hline
+
+\multicolumn{3}{|l|}{\textbf{2. Phân hệ Lớp học \& Lịch trình (Classroom \& Schedule)}} \\ \hline
+FR2.1 & Quản lý Lớp học & Giảng viên tạo lớp, thiết lập thông tin môn học, tạo mã tham gia (Class Code). \\ \hline
+FR2.2 & Quản lý Thành viên & Import sinh viên từ tệp Excel danh sách lớp; phê duyệt hoặc xóa sinh viên khỏi lớp. \\ \hline
+FR2.3 & Thời khóa biểu & Hiển thị lịch giảng dạy/học tập dạng tuần theo ca học và phòng học. \\ \hline
+FR2.4 & Hồ sơ Sinh viên & Giảng viên tra cứu tiến độ chi tiết của từng sinh viên (tỷ lệ chuyên cần, các bài tập nộp muộn, điểm số). \\ \hline
+
+\multicolumn{3}{|l|}{\textbf{3. Phân hệ Điểm danh \& Chuyên cần (Attendance Management)}} \\ \hline
+FR3.1 & Tạo phiên điểm danh & Mở phiên điểm danh theo từng buổi học; hỗ trợ sinh mã PIN ngẫu nhiên có thời hạn. \\ \hline
+FR3.2 & Ghi nhận hiện diện & Đánh dấu trạng thái: Có mặt, Vắng có phép, Vắng không phép, Đi muộn. \\ \hline
+FR3.3 & Tự động kết chuyển & Tự động tính toán tỷ lệ tham gia và quy đổi thành điểm chuyên cần theo công thức giảng viên cấu hình. \\ \hline
+
+\multicolumn{3}{|l|}{\textbf{4. Phân hệ Quản lý Bài tập đa ngành (Assignment Management -- Teams Style)}} \\ \hline
+FR4.1 & Giao bài tập & Giảng viên tạo đề bài, đính kèm tệp tài liệu mẫu, quy định thang điểm, hạn nộp (Due date) và hạn đóng (Close date). \\ \hline
+FR4.2 & Nộp bài \& Quản lý tệp & Sinh viên đính kèm nhiều tệp bài làm (PDF, Word, Ảnh, Zip,...), gửi bài làm (\textit{Turn in}), hủy nộp hoặc nộp lại (\textit{Resubmit}). \\ \hline
+FR4.3 & Theo dõi tiến độ nộp & Tự động phân loại trạng thái nộp bài của sinh viên: \textit{Đúng hạn, Nộp muộn, Chưa nộp}. \\ \hline
+FR4.4 & Chấm điểm \& Nhận xét & Giảng viên xem bài trực tiếp, chấm điểm theo thang điểm đã định, để lại nhận xét góp ý (Feedback). \\ \hline
+FR4.5 & Trả bài (Return) & Giảng viên công bố kết quả cho sinh viên; sinh viên nhận thông báo và xem chi tiết điểm kèm nhận xét. \\ \hline
+
+\multicolumn{3}{|l|}{\textbf{5. Phân hệ Sổ điểm Động \& Tự động tính toán (Dynamic Gradebook)}} \\ \hline
+FR5.1 & Quản lý Cột điểm & Giảng viên tự do tạo mới, chỉnh sửa, sắp xếp các cột điểm: Chuyên cần, Bài tập, Thảo luận, Giữa kỳ, Cuối kỳ. \\ \hline
+FR5.2 & Cấu hình Trọng số & Cài đặt tỷ lệ phần trăm (\%) hoặc công thức tính điểm tổng kết quá trình: $\text{Điểm QT} = \sum (\text{Cột}_i \times w_i)$. \\ \hline
+FR5.3 & Liên kết dữ liệu tự động & Cột chuyên cần tự động lấy từ module Điểm danh; cột bài tập tự động lấy điểm trung bình từ module Assignment. \\ \hline
+FR5.4 & Nhập điểm thủ công & Cho phép giảng viên nhập/sửa điểm trực tiếp trên giao diện bảng tương tự Excel. \\ \hline
+FR5.5 & Xuất Báo cáo Bảng điểm & Trích xuất bảng điểm tổng hợp đầy đủ ra tệp Excel (.xlsx) chuẩn mẫu phòng Đào tạo. \\ \hline
+
+\multicolumn{3}{|l|}{\textbf{6. Phân hệ Tài liệu \& Kênh Thông tin (Resources \& Announcements)}} \\ \hline
+FR6.1 & Phân phối Tài liệu & Giảng viên đăng tải bài giảng, slide, tài liệu học tập theo từng tuần/chủ đề. \\ \hline
+FR6.2 & Thông báo Lớp học & Đăng bảng tin thông báo các việc quan trọng (dời lịch, chuẩn bị bài kiểm tra). \\ \hline
+\end{longtable}
+
+\subsection{Yêu cầu phi chức năng (Non-Functional Requirements - NFR)}
+
+\begin{itemize}[label=\textbf{\arabic*.}]
+    \item \textbf{Lưu trữ Tệp và Bảo mật Dữ liệu (File Storage \& Security):}
+    Hệ thống lưu trữ tệp bài nộp và tài liệu an toàn (sử dụng dịch vụ lưu trữ Object Storage hoặc File Server chuyên biệt). Có cơ chế kiểm tra định dạng tệp, giới hạn dung lượng tải lên (tối đa 50MB/tệp) và quét mã độc cơ bản để đảm bảo an toàn cho máy chủ.
+
+    \item \textbf{Hiệu năng và Tính Chịu tải (Performance \& Scalability):}
+    Đảm bảo xử lý mượt mà vào thời điểm sát giờ hạn nộp (Deadline) khi có lượng lớn sinh viên cùng tải tệp bài làm lên hệ thống. Thời gian tải trang và phản hồi thao tác tra cứu, nhập điểm trên sổ điểm duy trì dưới $500\text{ms}$.
+
+    \item \textbf{Độ Chính xác và Toàn vẹn Dữ liệu (Data Integrity):}
+    Cơ sở dữ liệu quan hệ được thiết kế đạt chuẩn 3NF. Đảm bảo tính toán điểm số tổng hợp không bị sai lệch số học, hỗ trợ làm tròn chuẩn mực theo quy chế tín chỉ đại học (1 hoặc 2 chữ số thập phân).
+
+    \item \textbf{Tính Khả dụng và Tiện ích (Usability):}
+    Giao diện người dùng hiện đại, tối ưu trải nghiệm tương tự Microsoft Teams / Google Classroom. Tương thích hiển thị tốt trên cả máy tính và thiết bị di động (phục vụ sinh viên điểm danh nhanh và theo dõi hạn nộp bài tập).
+\end{itemize}
+
+\section{Mô hình Ca sử dụng (Use Case Model)}
+
+\subsection{Danh sách Tác nhân (Actors)}
+\begin{itemize}[noitemsep]
+    \item \textbf{Giảng viên (Lecturer):} Quản trị lớp học, tạo cấu trúc điểm, mở phiên điểm danh, giao bài tập, chấm điểm \& nhận xét bài nộp, nhập điểm và xuất file Excel.
+    \item \textbf{Sinh viên (Student):} Tham gia lớp, xem thời khóa biểu, điểm danh, nộp tệp bài làm, xem phản hồi/điểm số và tra cứu bảng điểm cá nhân.
+\end{itemize}
+
+\subsection{Danh mục Ca sử dụng theo Phân hệ}
+
+\begin{table}[h!]
+\centering
+\small
+\begin{tabular}{|l|l|l|}
+\hline
+\textbf{Phân hệ} & \textbf{Mã UC} & \textbf{Tên Ca sử dụng (Use Case)} \\ \hline
+Quản lý Lớp \& Lịch trình & UC\_01 & Quản lý Lớp học (Tạo, sửa thông tin, sinh mã lớp) \\ 
+                          & UC\_02 & Quản lý Danh sách Sinh viên \& Tra cứu hồ sơ \\ 
+                          & UC\_03 & Xem Thời khóa biểu Lớp học \\ 
+                          & UC\_04 & Tham gia Lớp học (qua mã tham gia) \\ \hline
+Điểm danh \& Chuyên cần   & UC\_05 & Mở phiên Điểm danh (Mã PIN / Thủ công) \\ 
+                          & UC\_06 & Xác nhận Điểm danh (Sinh viên nhập PIN) \\ 
+                          & UC\_07 & Tự động kết chuyển \& Tính điểm Chuyên cần \\ \hline
+Quản lý Bài tập           & UC\_08 & Giao Bài tập mới (Đính kèm tài liệu, đặt Deadline) \\ 
+(Teams Style)             & UC\_09 & Nộp bài tập (Đính kèm tệp, Turn in / Resubmit) \\ 
+                          & UC\_10 & Theo dõi Trạng thái nộp bài của sinh viên \\ 
+                          & UC\_11 & Chấm bài, Ghi nhận xét \& Trả bài (Grade \& Return) \\ \hline
+Sổ điểm Động              & UC\_12 & Cấu hình Cột điểm, Trọng số \& Công thức \\ 
+                          & UC\_13 & Nhập điểm đánh giá trực tiếp (GK, CK, Thảo luận) \\ 
+                          & UC\_14 & Tự động tổng hợp Điểm quá trình \\ 
+                          & UC\_15 & Xuất Báo cáo Bảng điểm ra Excel (.xlsx) \\ 
+                          & UC\_16 & Xem Bảng điểm cá nhân (Sinh viên) \\ \hline
+Tài liệu \& Thông báo     & UC\_17 & Đăng tải Tài liệu \& Thông báo lớp học \\ 
+                          & UC\_18 & Xem Thông báo \& Tải tài liệu môn học \\ \hline
+\end{tabular}
+\caption{Bảng tổng hợp danh mục Ca sử dụng của hệ thống}
+\end{table}
+
+\subsection{Mối quan hệ chính giữa các Ca sử dụng}
+\begin{itemize}[noitemsep]
+    \item Ca sử dụng \textit{UC\_09 (Nộp bài tập)} bao hàm (\texttt{<<include>>}) \textit{UC\_10 (Theo dõi trạng thái nộp bài)}: Hệ thống tự động ghi nhận mốc thời gian nộp so với Deadline để gắn nhãn \textit{Turned in} hoặc \textit{Turned in late}.
+    \item Ca sử dụng \textit{UC\_11 (Chấm bài \& Trả bài)} sau khi hoàn tất sẽ tự động đồng bộ điểm số vào \textit{UC\_14 (Tự động tổng hợp Điểm quá trình)}.
+    \item Ca sử dụng \textit{UC\_05 (Mở phiên điểm danh)} được mở rộng (\texttt{<<extend>>}) bởi \textit{UC\_07 (Tự động tính điểm chuyên cần)} khi kỳ học kết thúc hoặc khi giảng viên yêu cầu cập nhật sổ điểm.
+    \item Ca sử dụng \textit{UC\_14} liên kết dữ liệu tự động từ cả \textit{UC\_07 (Điểm chuyên cần)} và \textit{UC\_11 (Điểm bài tập)} để tính điểm tổng kết.
+\end{itemize}
+
+% ====================================================================
+% BẮT ĐẦU PHẦN CHÈN 5 SƠ ĐỒ USE CASE (MỖI ẢNH MỘT TRANG RIÊNG BIỆT)
+% ====================================================================
+
+% --- TRANG 1: SƠ ĐỒ TỔNG QUÁT ---
+\clearpage
+\subsection{Sơ đồ Ca sử dụng Tổng quát (Mức 0)}
+\noindent Sơ đồ thể hiện bức tranh tổng quan gồm các phân hệ chức năng chính của hệ thống và hai tác nhân tương tác trực tiếp là Giảng viên và Sinh viên:
+
+\vspace{0.5cm}
+\begin{figure}[htbp]
+    \centering
+    \includegraphics[width=0.9\textwidth, height=0.75\textheight, keepaspectratio]{ucd/tongquan.png}
+    \caption{Sơ đồ Ca sử dụng Tổng quát của Hệ thống}
+    \label{fig:uc_tong_quat}
+\end{figure}
+
+% --- TRANG 2: PHÂN HỆ LỚP HỌC & THỜI KHÓA BIỂU ---
+\clearpage
+\subsection{Sơ đồ Ca sử dụng: Phân hệ Lớp học \& Thời khóa biểu}
+\noindent Sơ đồ chi tiết các ca sử dụng liên quan đến việc khởi tạo lớp học, phân quyền mã lớp, nhập danh sách sinh viên và tra cứu thời khóa biểu:
+
+\vspace{0.5cm}
+\begin{figure}[htbp]
+    \centering
+    \includegraphics[width=0.85\textwidth, height=0.75\textheight, keepaspectratio]{ucd/quanlylophoc.png}
+    \caption{Sơ đồ Ca sử dụng Phân hệ Lớp học và Thời khóa biểu}
+    \label{fig:uc_lop_hoc}
+\end{figure}
+
+% --- TRANG 3: PHÂN HỆ ĐIỂM DANH & CHUYÊN CẦN ---
+\clearpage
+\subsection{Sơ đồ Ca sử dụng: Phân hệ Điểm danh \& Chuyên cần}
+\noindent Sơ đồ mô tả quy trình mở phiên điểm danh (qua mã PIN), xác nhận hiện diện và cơ chế tự động kết chuyển dữ liệu sang điểm chuyên cần:
+
+\vspace{0.5cm}
+\begin{figure}[htbp]
+    \centering
+    \includegraphics[width=0.95\textwidth, height=0.75\textheight, keepaspectratio]{ucd/diemdanh.png}
+    \caption{Sơ đồ Ca sử dụng Phân hệ Điểm danh và Chuyên cần}
+    \label{fig:uc_diem_danh}
+\end{figure}
+
+% --- TRANG 4: PHÂN HỆ QUẢN LÝ BÀI TẬP ---
+\clearpage
+\subsection{Sơ đồ Ca sử dụng: Phân hệ Quản lý Bài tập (Assignment)}
+\noindent Sơ đồ quy trình giao bài tập đa ngành (kiểu Microsoft Teams), quản lý trạng thái nộp bài, chấm điểm và phản hồi (Return) cho sinh viên:
+
+\vspace{0.5cm}
+\begin{figure}[htbp]
+    \centering
+    \includegraphics[width=0.95\textwidth, height=0.75\textheight, keepaspectratio]{ucd/baitap.png}
+    \caption{Sơ đồ Ca sử dụng Phân hệ Quản lý Bài tập}
+    \label{fig:uc_bai_tap}
+\end{figure}
+
+% --- TRANG 5: PHÂN HỆ SỔ ĐIỂM ĐỘNG ---
+\clearpage
+\subsection{Sơ đồ Ca sử dụng: Phân hệ Sổ điểm Động (Dynamic Gradebook)}
+\noindent Sơ đồ các chức năng thiết lập cấu trúc trọng số điểm, nhập điểm trực tiếp, tự động tổng hợp điểm quá trình và trích xuất bảng điểm:
+
+\vspace{0.5cm}
+\begin{figure}[htbp]
+    \centering
+    \includegraphics[width=0.95\textwidth, height=0.75\textheight, keepaspectratio]{ucd/sodiemdong.png}
+    \caption{Sơ đồ Ca sử dụng Phân hệ Sổ điểm Động}
+    \label{fig:uc_so_diem}
+\end{figure}
+
+\clearpage
+% ====================================================================
+% KẾT THÚC PHẦN CHÈN ẢNH - CHUYỂN SANG NỘI DUNG TIẾP THEO
+% ====================================================================
+
+
+\end{document}

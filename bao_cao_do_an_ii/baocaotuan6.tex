@@ -1,0 +1,446 @@
+\documentclass[12pt,a4paper]{article}
+\usepackage[utf8]{inputenc}
+\usepackage[vietnamese]{babel}
+\usepackage[a4paper, top=2.5cm, bottom=2.5cm, left=2.5cm, right=2cm]{geometry}
+\usepackage{amsmath, amssymb}
+\usepackage{booktabs}
+\usepackage{longtable}
+\usepackage{array}
+\usepackage{tabularx}
+\usepackage{enumitem}
+\usepackage{titlesec}
+\usepackage{hyperref}
+\usepackage{graphicx}
+\usepackage{float}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta, positioning, shapes.geometric, calc}
+
+% cho phep ngat dong sau dau gach duoi trong ten cot
+\renewcommand{\_}{\textunderscore\hspace{0pt}}
+\emergencystretch=3em
+
+\hypersetup{
+    colorlinks=true,
+    linkcolor=black,
+    citecolor=black,
+    urlcolor=blue
+}
+
+% Định dạng tiêu đề mục
+\titleformat{\section}{\large\bfseries}{\thesection}{1em}{}
+\titleformat{\subsection}{\normalsize\bfseries}{\thesubsection}{1em}{}
+
+\tikzset{
+    stp/.style={draw, rounded corners=3pt, font=\small, align=center,
+        text width=8.6cm, minimum height=0.9cm, fill=gray!8},
+    dec/.style={draw, diamond, aspect=2.4, font=\small, align=center, inner sep=1pt, fill=yellow!10},
+    flow/.style={-{Stealth[length=2.2mm]}, font=\scriptsize},
+    layer/.style={font=\small, anchor=north west, align=left, text width=#1}
+}
+
+\begin{document}
+
+\begin{center}
+    \textbf{\large ĐẠI HỌC BÁCH KHOA HÀ NỘI}\\
+    \textbf{\large KHOA TOÁN - TIN}\\[0.5cm]
+    \textbf{\Large BÁO CÁO TIẾN ĐỘ ĐỒ ÁN -- TUẦN 6}\\[0.2cm]
+    \textit{Học kỳ: 20261}\\[0.6cm]
+\end{center}
+
+\noindent\textbf{Giảng viên hướng dẫn:} TS. Lê Kim Thư \\
+\noindent\textbf{Sinh viên thực hiện:} Phạm Toàn Thắng \hfill \textbf{MSSV:} 20237388\\[0.4cm]
+\noindent\textbf{Đề tài nghiên cứu:} \textit{Phân tích, thiết kế và xây dựng Hệ thống chấm điểm và quản lý bài tập/lớp học tự động}\\[0.4cm]
+\noindent\textbf{Nội dung công việc Tuần 6:} Thiết kế Module Hộp cát an toàn (Sandbox) cho Judge Engine: mô hình mối đe dọa; cách Worker gọi Docker mà không để lộ quyền quản trị máy chủ; cấu hình container (không mạng, hệ thống tệp chỉ đọc, bỏ quyền, seccomp); giới hạn RAM, thời gian CPU, số tiến trình, dung lượng đầu ra và quy tắc phân loại phán quyết TLE/MLE/RTE; kế hoạch kiểm thử tấn công cho tuần 11.
+
+\hrule
+\vspace{0.4cm}
+
+% =============================================================
+\section{Đối chiếu kế hoạch và phạm vi công việc tuần 6}
+% =============================================================
+
+\begin{table}[H]
+\centering
+\small
+\begin{tabular}{|m{6.0cm}|m{8.4cm}|}
+\hline
+\textbf{Kế hoạch (cuối báo cáo tuần 5)} & \textbf{Nội dung thực hiện} \\ \hline
+Cách cô lập mã nguồn bằng Docker: ảnh nền cho C/C++/Python, người dùng không đặc quyền, hệ thống tệp chỉ đọc, \texttt{-{}-network none}, \texttt{-{}-cap-drop ALL}, seccomp &
+Mục~\ref{sec:container}: ảnh nền, bố trí thư mục và quyền tệp, bảng tham số \texttt{docker run} kèm mối đe dọa mà từng tham số chặn, tách người dùng giữa \emph{runner} và chương trình sinh viên. \\ \hline
+Giới hạn RAM, thời gian CPU, số tiến trình, đầu ra; phân biệt TLE (CPU) với treo (thời gian thực), MLE, RTE &
+Mục~\ref{sec:limits}: bảng giới hạn, thuật toán đo của runner, thứ tự phân loại phán quyết. \\ \hline
+Giải quyết rủi ro ``Worker gọi Docker'' nêu ở tuần 5 &
+Mục~\ref{sec:host}: so sánh 5 phương án; chọn \textbf{máy ảo Judge riêng + Docker rootless}; quyền tối thiểu cho Worker trên CSDL, Redis, MinIO. \\ \hline
+Thiết kế kiểm thử tấn công cho tuần 11 &
+Mục~\ref{sec:attack}: 18 ca kiểm thử tấn công kèm kết quả mong đợi. \\ \hline
+\end{tabular}
+\caption{Đối chiếu kế hoạch tuần 6 với nội dung thực hiện}
+\end{table}
+
+\noindent\textbf{Giới hạn của tuần này:} đây là bản thiết kế. Máy phát triển hiện tại (Windows, chưa cài Docker/WSL) chưa chạy thử được các tham số; mọi con số về thời gian khởi động container là ước lượng và sẽ được đo khi cài đặt Judge Worker ở tuần 8.
+
+% =============================================================
+\section{Mô hình mối đe dọa}
+\label{sec:threat}
+% =============================================================
+
+Kẻ tấn công là \textbf{một sinh viên có tài khoản hợp lệ} gửi mã nguồn bất kỳ (C, C++, Python). Hệ thống phải giả định mọi mã nộp lên là độc hại. Tài sản cần bảo vệ: máy chủ chấm, bộ test ẩn, kết quả chấm của chính bài đó và các bài khác, thông tin đăng nhập CSDL/Redis/MinIO, và tính sẵn sàng của hệ thống vào giờ sát hạn.
+
+\begin{table}[H]
+\centering
+\small
+\begin{tabular}{|m{3.2cm}|m{5.0cm}|m{6.0cm}|}
+\hline
+\textbf{Mục tiêu tấn công} & \textbf{Ví dụ} & \textbf{Lớp phòng thủ chính} \\ \hline
+Chiếm máy chủ (thoát container) & Khai thác lỗ hổng nhân Linux; lợi dụng \texttt{docker.sock} & Máy ảo riêng, Docker rootless, seccomp, bỏ toàn bộ capability (Mục~\ref{sec:host}, \ref{sec:container}) \\ \hline
+Đọc đáp án ẩn & \texttt{fopen("tests/1.out")} & Tệp \texttt{.out} \textbf{không bao giờ} được đưa vào container; so khớp diễn ra bên ngoài \\ \hline
+Gian lận kết quả & Ghi đè tệp kết quả của runner, giết runner, khai man thời gian chạy & Runner và chương trình sinh viên chạy bằng hai uid khác nhau; thời gian/bộ nhớ đo bằng \texttt{wait4} từ runner; phán quyết do Worker quyết định \\ \hline
+Từ chối dịch vụ & Vòng lặp vô hạn, fork bomb, chiếm RAM, in ra hàng GB, ghi đầy đĩa, ``bom'' biên dịch & Giới hạn cgroup và rlimit (Mục~\ref{sec:limits}); thời gian thực bị chặn trên từ bên ngoài \\ \hline
+Truy cập mạng & Kết nối CSDL nội bộ; tải lời giải từ Internet; gửi đề ra ngoài & \texttt{-{}-network none}; tường lửa của máy ảo Judge \\ \hline
+Ảnh hưởng bài nộp khác & Để lại tiến trình chạy nền, tệp tạm & Container dùng một lần; thư mục job riêng; diệt mọi tiến trình của uid sinh viên sau mỗi test \\ \hline
+\end{tabular}
+\caption{Mô hình mối đe dọa}
+\end{table}
+
+\noindent\textbf{Ngoài phạm vi:} sao chép mã của bạn (đạo văn) và lỗ hổng phần cứng kiểu Spectre. Đạo văn cần công cụ so sánh mã riêng, có thể bổ sung nếu còn thời gian.
+
+% =============================================================
+\section{Kiến trúc Sandbox và cách Worker gọi Docker}
+\label{sec:host}
+% =============================================================
+
+\subsection{Vấn đề}
+
+Để tạo container, Worker phải nói chuyện với Docker daemon qua \texttt{docker.sock}. Ở chế độ mặc định, daemon chạy bằng \texttt{root}; ai gọi được socket này có thể chạy \texttt{docker run -v /:/host -{}-privileged} và \textbf{chiếm toàn quyền máy}. Đây là rủi ro lớn nhất đã nêu ở tuần 5.
+
+\subsection{So sánh phương án}
+
+\begin{table}[H]
+\centering
+\small
+\begin{tabular}{|m{3.4cm}|m{5.0cm}|m{5.8cm}|}
+\hline
+\textbf{Phương án} & \textbf{Ưu điểm} & \textbf{Nhược điểm} \\ \hline
+Docker thường, gắn \texttt{docker.sock} vào container Worker trên cùng máy với API & Đơn giản nhất & Một lỗi thoát container hoặc lỗi ở Worker là mất cả máy chủ gồm CSDL. \textbf{Loại.} \\ \hline
+\textbf{Docker rootless trên máy ảo Judge riêng} & Daemon chạy bằng user thường: \texttt{root} trong container chỉ là user không đặc quyền trên máy ảo; máy ảo tách khỏi CSDL/API; dùng lại toàn bộ hiểu biết về Docker & Giới hạn tài nguyên trong chế độ rootless cần cgroup v2 và systemd ủy quyền controller; mạng và overlay chậm hơn chút (không ảnh hưởng vì container không dùng mạng). \textbf{Chọn.} \\ \hline
+gVisor (\texttt{runsc}) & Nhân Linux viết lại ở không gian người dùng, chặn gần hết bề mặt tấn công nhân thật & Tốn thêm thời gian cho mỗi lời gọi hệ thống; thêm một thành phần phải vận hành. \textbf{Phương án nâng cấp} nếu kiểm thử tuần 11 cho thấy cần. \\ \hline
+\texttt{isolate} / \texttt{nsjail} (không dùng Docker) & Rất nhẹ; \texttt{isolate} được dùng ở kỳ thi IOI; đo thời gian, bộ nhớ chính xác sẵn & Cấu hình cgroup thủ công, gắn chặt với Linux; phải tự đóng gói trình biên dịch. \textbf{Phương án dự phòng.} \\ \hline
+Máy ảo nhẹ (Firecracker) cho mỗi bài & Cô lập mạnh nhất & Quá phức tạp so với quy mô đồ án. \textbf{Loại.} \\ \hline
+\end{tabular}
+\caption{So sánh phương án chạy Sandbox}
+\end{table}
+
+\subsection{Phòng thủ nhiều lớp}
+
+Phương án được chọn xếp năm lớp lồng nhau; kẻ tấn công phải phá \emph{tất cả} mới chạm được tới dữ liệu.
+
+\begin{figure}[H]
+\centering
+\resizebox{\textwidth}{!}{%
+\begin{tikzpicture}
+    \draw[rounded corners=6pt, fill=blue!4]   (0,0)     rectangle (16,-10.8);
+    \draw[rounded corners=6pt, fill=blue!9]   (0.5,-1.9) rectangle (15.5,-10.4);
+    \draw[rounded corners=6pt, fill=orange!10] (1.0,-3.8) rectangle (15.0,-10.0);
+    \draw[rounded corners=6pt, fill=green!10] (1.5,-5.7) rectangle (14.5,-9.6);
+    \draw[rounded corners=6pt, fill=red!10]   (2.0,-7.6) rectangle (14.0,-9.2);
+    \node[layer=15.4cm] at (0.2,-0.1) {\textbf{1. Máy ảo Judge riêng:} tường lửa chỉ cho phép đi ra Redis, PostgreSQL, MinIO; Worker chạy bằng user \texttt{judge} (không phải root); không chứa CSDL hay mã API.};
+    \node[layer=14.4cm] at (0.7,-2.0) {\textbf{2. Docker rootless:} daemon chạy bằng user \texttt{judge}; nhờ user namespace, \texttt{root} trong container ánh xạ thành một uid phụ không đặc quyền trên máy ảo.};
+    \node[layer=13.4cm] at (1.2,-3.9) {\textbf{3. Container dùng một lần:} \texttt{-{}-network none}, hệ thống tệp gốc chỉ đọc, cgroup (RAM, 1 CPU, 64 tiến trình), seccomp, \texttt{-{}-cap-drop ALL}, \texttt{no-new-privileges}.};
+    \node[layer=12.4cm] at (1.7,-5.8) {\textbf{4. Runner} (uid 0 trong container, chỉ giữ \texttt{CAP\_SETUID}, \texttt{CAP\_SETGID}, \texttt{CAP\_KILL}): đặt rlimit, chạy từng test, đo thời gian/bộ nhớ, giữ tệp vào/ra.};
+    \node[layer=11.4cm] at (2.2,-7.7) {\textbf{5. Chương trình sinh viên:} uid 10000, không capability, rlimit CPU/stack/kích thước tệp/số tiến trình; không đọc được tệp của runner và không gửi được tín hiệu cho runner.};
+\end{tikzpicture}}
+\caption{Năm lớp phòng thủ của Sandbox}
+\label{fig:layers}
+\end{figure}
+
+\subsection{Quyền tối thiểu của Worker}
+
+Nếu lớp 1--3 đều bị phá, kẻ tấn công có được quyền của user \texttt{judge} trên máy ảo, tức là có thông tin đăng nhập của Worker. Vì vậy các thông tin này chỉ cấp đúng quyền Worker cần:
+\begin{itemize}[noitemsep]
+    \item \textbf{PostgreSQL} (vai trò \texttt{judge\_worker}): \texttt{SELECT} trên \texttt{submissions}, \texttt{coding\_assignments}, \texttt{coding\_languages}, \texttt{test\_cases}, \texttt{files}; \texttt{UPDATE} \emph{chỉ các cột} \texttt{judge\_status}, \texttt{verdict}, \texttt{auto\_score} của \texttt{submissions} và \texttt{official\_sub\_id} của \texttt{student\_assignments}; \texttt{INSERT} trên \texttt{test\_results}. Không đọc được \texttt{users} (mật khẩu băm), không sửa được \texttt{final\_score} hay sổ điểm.
+    \item \textbf{Redis} (ACL user \texttt{judge}): chỉ các lệnh \texttt{XREADGROUP}, \texttt{XACK}, \texttt{XAUTOCLAIM} trên khóa \texttt{judge.jobs} và \texttt{PUBLISH} trên kênh \texttt{judge.done}.
+    \item \textbf{MinIO}: chính sách chỉ đọc, chỉ trên bucket chứa test case.
+\end{itemize}
+
+% =============================================================
+\section{Thiết kế container}
+\label{sec:container}
+% =============================================================
+
+\subsection{Ảnh nền}
+
+\begin{table}[H]
+\centering
+\small
+\begin{tabular}{|m{2.6cm}|m{5.0cm}|m{6.6cm}|}
+\hline
+\textbf{Ảnh} & \textbf{Nội dung} & \textbf{Lệnh biên dịch / chạy} \\ \hline
+\texttt{judge-c} & \texttt{debian:bookworm-slim} + \texttt{gcc}, \texttt{g++}, \texttt{python3-minimal} (cho runner) &
+C: \texttt{gcc -O2 -std=c17 -o /box/main /src/main.c -lm}\newline
+C++: \texttt{g++ -O2 -std=c++17 -o /box/main /src/main.cpp}\newline
+Chạy: \texttt{/box/main} \\ \hline
+\texttt{judge-python} & \texttt{python:3.12-slim} &
+Kiểm tra cú pháp: \texttt{python3 -m py\_compile}\newline
+Chạy: \texttt{python3 -I -B /box/main.py} \\ \hline
+\end{tabular}
+\caption{Ảnh nền của Sandbox}
+\end{table}
+
+Ảnh được build sẵn trên máy ảo Judge và gắn bằng \textbf{digest} (\texttt{@sha256:...}), không dùng nhãn \texttt{latest}, để phiên bản trình biên dịch không tự đổi giữa học kỳ. Phiên bản trình biên dịch được hiển thị cho sinh viên trong đề bài. Ảnh chứa sẵn chương trình runner (\texttt{/opt/runner/runner.py}) và tạo sẵn user \texttt{sv} có uid 10000.
+
+\subsection{Bố trí thư mục job và quyền tệp}
+
+Mỗi bài nộp có một thư mục riêng trên máy ảo Judge, xóa ngay sau khi chấm:
+
+\begin{table}[H]
+\centering
+\small
+\begin{tabular}{|l|c|l|l|m{5.0cm}|}
+\hline
+\textbf{Thư mục} & \textbf{Quyền} & \textbf{Nội dung} & \textbf{Gắn vào} & \textbf{Ghi chú} \\ \hline
+\texttt{src/} & 0755 & Mã nguồn & \texttt{/src} & Chỉ đọc; chỉ gắn khi biên dịch \\ \hline
+\texttt{box/} & 0777 & Tệp đã biên dịch & \texttt{/box} & Ghi được khi biên dịch, chỉ đọc khi chạy \\ \hline
+\texttt{in/} & 0700 & Dữ liệu vào các test & \texttt{/in} & Chỉ đọc; chỉ runner đọc được \\ \hline
+\texttt{out/} & 0700 & Đầu ra của sinh viên & \texttt{/out} & Runner tạo tệp, truyền mô tả tệp \\ \hline
+\texttt{expected/} & 0700 & Đáp án & \textbf{không gắn} & Chỉ Worker đọc, bên ngoài container \\ \hline
+\end{tabular}
+\caption{Thư mục job \texttt{/judge/jobs/<submission\_id>/} trên máy ảo Judge}
+\end{table}
+
+\begin{itemize}[noitemsep]
+    \item Tệp trên máy ảo thuộc user \texttt{judge}; trong container rootless chúng hiện ra là của \texttt{root}. Vì vậy thư mục \texttt{in/}, \texttt{out/} quyền \texttt{0700} chỉ runner (uid 0) truy cập được, chương trình sinh viên (uid 10000) thì không.
+    \item Chương trình sinh viên nhận dữ liệu vào qua stdin và ghi kết quả qua stdout: runner mở sẵn tệp rồi \emph{truyền mô tả tệp} (file descriptor) cho tiến trình con, nên chương trình không cần quyền mở tệp nào.
+    \item Đáp án \texttt{expected/} chỉ Worker đọc, bên ngoài container. Không có cách nào từ trong container đọc được đáp án, kể cả khi phá được lớp 4 và 5.
+\end{itemize}
+
+\subsection{Hai container cho mỗi bài nộp}
+
+\begin{itemize}[noitemsep]
+    \item \textbf{Container biên dịch:} chạy thẳng trình biên dịch bằng uid 10000 (\texttt{-{}-user 10000:10000}), gắn \texttt{/src} chỉ đọc, \texttt{/box} ghi được. Tách khỏi container chạy vì trình biên dịch cũng có thể bị lợi dụng (``bom'' biên dịch, \verb|#include "/dev/urandom"|) và cần giới hạn khác (thời gian dài hơn, RAM lớn hơn).
+    \item \textbf{Container chạy:} runner chạy tất cả test của bài trong \emph{một} container, mỗi test là một tiến trình con mới. Không tạo container mới cho từng test vì chi phí khởi động container (ước lượng 0,3--0,8\,s ở chế độ rootless) nhân với 10--20 test sẽ vượt xa thời gian chạy thật.
+    \item Bài Python không có bước biên dịch riêng: runner kiểm tra cú pháp bằng \texttt{py\_compile} trước test đầu tiên, lỗi thì trả CE. Bài Python chỉ tốn một container.
+\end{itemize}
+
+\subsection{Tham số \texttt{docker run} của container chạy}
+
+\begin{table}[H]
+\centering
+\footnotesize
+\begin{tabular}{|m{5.6cm}|m{4.2cm}|m{4.4cm}|}
+\hline
+\textbf{Tham số} & \textbf{Tác dụng} & \textbf{Chặn mối đe dọa} \\ \hline
+\texttt{-{}-network none} & Chỉ có giao diện loopback & Gọi CSDL nội bộ, tải lời giải, gửi đề ra ngoài \\ \hline
+\texttt{-{}-read-only}\newline \texttt{-{}-tmpfs /tmp:size=16m,noexec,nosuid} & Hệ thống tệp gốc chỉ đọc; \texttt{/tmp} nhỏ, không chạy được tệp & Sửa thư viện/trình biên dịch cho bài sau; ghi đầy đĩa \\ \hline
+\texttt{-{}-cap-drop ALL}\newline \texttt{-{}-cap-add SETUID -{}-cap-add SETGID}\newline \texttt{-{}-cap-add KILL} & Chỉ giữ 3 quyền runner cần để hạ uid và diệt tiến trình con & Hầu hết kỹ thuật thoát container cần capability (\texttt{SYS\_ADMIN}, \texttt{NET\_ADMIN}, \ldots) \\ \hline
+\texttt{-{}-security-opt no-new-privileges} & Chương trình không thể tự nâng quyền qua tệp setuid & Leo quyền trong container \\ \hline
+\texttt{-{}-security-opt seccomp=judge.json} & Lọc lời gọi hệ thống (Mục~\ref{sec:seccomp}) & Khai thác nhân qua syscall hiếm dùng \\ \hline
+\texttt{-{}-memory=<ML+64m>}\newline \texttt{-{}-memory-swap=<ML+64m>} & Trần RAM cả container (chương trình + runner), tắt swap & Chiếm RAM máy ảo; ``trốn'' giới hạn bằng swap \\ \hline
+\texttt{-{}-pids-limit 64} & Tối đa 64 tiến trình/luồng & Fork bomb \\ \hline
+\texttt{-{}-cpus 1 -{}-cpuset-cpus <k>} & Mỗi Worker $k$ có một lõi CPU riêng & Bài này làm chậm bài khác; đo thời gian dao động \\ \hline
+\texttt{-{}-ulimit nofile=64:64} & Tối đa 64 tệp mở & Cạn mô tả tệp \\ \hline
+\texttt{-v .../box:/box:ro}, \texttt{-v .../in:/in:ro},\newline \texttt{-v .../out:/out} & Chỉ gắn đúng thư mục của job & Đọc bài nộp khác \\ \hline
+\texttt{-{}-rm -{}-label judge.job=<id>} & Tự xóa khi xong; nhãn để dọn container sót & Rác tích lũy trên máy ảo \\ \hline
+\end{tabular}
+\caption{Tham số \texttt{docker run} của container chạy}
+\end{table}
+
+\noindent\textbf{Không bao giờ dùng:} \texttt{-{}-privileged}, \texttt{-{}-pid=host}, \texttt{-{}-ipc=host}, \texttt{-{}-network host}, gắn \texttt{docker.sock} hay thư mục hệ thống của máy ảo. Container biên dịch dùng cùng bộ tham số, khác ở: \texttt{-{}-user 10000:10000}, không \texttt{-{}-cap-add} nào, \texttt{-{}-memory=512m}, \texttt{-{}-tmpfs /tmp:size=64m} (trình biên dịch cần \texttt{/tmp}), \texttt{/box} ghi được.
+
+\subsection{Tách người dùng giữa runner và chương trình sinh viên}
+
+Runner phải đáng tin cậy vì nó đo thời gian và bộ nhớ. Nếu chạy cùng uid với chương trình sinh viên, chương trình có thể \texttt{kill(getppid(), SIGKILL)}, ghi đè tệp kết quả hoặc \texttt{ptrace} runner. Thiết kế:
+\begin{itemize}[noitemsep]
+    \item Runner chạy bằng uid 0 \emph{trong container} (không phải root thật nhờ rootless). Trước khi \texttt{exec} chương trình, tiến trình con lần lượt gọi \texttt{setgroups([])}, \texttt{setgid(10000)}, \texttt{setuid(10000)}, theo đúng thứ tự này (đổi uid trước thì không còn quyền đổi gid).
+    \item Khác uid nên chương trình không gửi được tín hiệu cho runner, không \texttt{ptrace} được runner (thêm vào đó seccomp chặn \texttt{ptrace}), không đọc \texttt{/proc/<pid runner>/fd}.
+    \item Runner gửi kết quả đo qua stdout \emph{của chính nó} (Worker đọc qua \texttt{docker run}); stdout của chương trình đã được chuyển vào \texttt{/out/i.out}, nên chương trình không chen được dòng giả vào kết quả của runner.
+    \item Nếu runner vẫn chết bất thường (không in đủ kết quả), Worker coi là \texttt{SYSTEM\_ERROR} và \emph{không} cho điểm: gian lận theo kiểu này không đem lại lợi ích gì.
+\end{itemize}
+
+\subsection{Hồ sơ seccomp}
+\label{sec:seccomp}
+
+Xuất phát từ hồ sơ seccomp mặc định của Docker (đã chặn khoảng 40--50 lời gọi như \texttt{mount}, \texttt{reboot}, \texttt{kexec\_load}, \texttt{bpf}, \ldots) và chặn thêm:
+\begin{itemize}[noitemsep]
+    \item \texttt{ptrace}, \texttt{process\_vm\_readv}, \texttt{process\_vm\_writev}: đọc/ghi bộ nhớ tiến trình khác;
+    \item \texttt{io\_uring\_setup}, \texttt{io\_uring\_enter}, \texttt{io\_uring\_register}: giao diện có nhiều lỗ hổng nhân trong những năm gần đây (chặn tường minh, phòng khi phiên bản Docker đang dùng chưa chặn);
+    \item \texttt{unshare}, \texttt{setns}, \texttt{clone} với cờ tạo namespace mới: không cần cho bài lập trình.
+\end{itemize}
+Hồ sơ được kiểm thử bằng chính bộ test của tuần 11: các bài giải đúng (đọc/ghi chuẩn, cấp phát bộ nhớ, đa luồng C++) phải vẫn chạy được.
+
+% =============================================================
+\section{Giới hạn tài nguyên và phân loại phán quyết}
+\label{sec:limits}
+% =============================================================
+
+\subsection{Bảng giới hạn}
+
+Ký hiệu: TL (Time Limit, ms) và ML (Memory Limit, MB) do giảng viên đặt cho từng bài (bảng \texttt{coding\_assignments} ở tuần 5).
+
+\begin{table}[H]
+\centering
+\small
+\begin{tabular}{|m{3.6cm}|m{3.4cm}|m{3.3cm}|m{3.6cm}|}
+\hline
+\textbf{Tài nguyên} & \textbf{Biên dịch} & \textbf{Mỗi test} & \textbf{Cơ chế} \\ \hline
+Thời gian CPU & -- & TL & \texttt{wait4} đo; \texttt{RLIMIT\_CPU} = $\lceil \text{TL}/1000 \rceil + 1$\,s làm chốt chặn \\ \hline
+Thời gian thực & 10\,s & $2 \times \text{TL} + 1$\,s & Đồng hồ của runner; Worker chặn trên cả container \\ \hline
+Bộ nhớ & 512\,MB & ML & \texttt{ru\_maxrss}; cgroup \texttt{-{}-memory} = ML + 64\,MB \\ \hline
+Ngăn xếp & -- & ML (tối đa 256\,MB) & \texttt{RLIMIT\_STACK} (bài đệ quy sâu) \\ \hline
+Số tiến trình/luồng & 64 & 64 (cả container) & \texttt{-{}-pids-limit} \\ \hline
+Kích thước đầu ra & 4\,KB thông báo lỗi & 64\,MB & \texttt{RLIMIT\_FSIZE} \\ \hline
+Tệp tạm \texttt{/tmp} & 64\,MB & 16\,MB & \texttt{tmpfs} \\ \hline
+Tệp đang mở & 64 & 64 & \texttt{-{}-ulimit nofile} \\ \hline
+Tệp core dump & 0 & 0 & \texttt{RLIMIT\_CORE} = 0 \\ \hline
+\end{tabular}
+\caption{Giới hạn tài nguyên}
+\end{table}
+
+\subsection{Thuật toán của runner cho một test}
+
+\begin{enumerate}[noitemsep]
+    \item Mở \texttt{/in/i.in} làm stdin, tạo \texttt{/out/i.out} (\texttt{O\_CREAT|O\_EXCL}, quyền 0600) làm stdout, stderr chuyển vào \texttt{/dev/null}. Đóng mọi mô tả tệp khác.
+    \item \texttt{fork}. Trong tiến trình con: đặt các rlimit ở bảng trên; \texttt{setsid}; hạ quyền xuống uid/gid 10000; \texttt{exec} chương trình.
+    \item Tiến trình cha ghi thời điểm bắt đầu, chờ bằng \texttt{wait4} với đồng hồ thời gian thực $2 \times \text{TL} + 1$\,s; hết giờ thì gửi \texttt{SIGKILL} và ghi cờ \texttt{wall\_exceeded}.
+    \item Lấy từ \texttt{rusage}: $\text{cpu\_ms} = \text{ru\_utime} + \text{ru\_stime}$, $\text{mem\_kb} = \text{ru\_maxrss}$; lấy mã thoát hoặc tín hiệu kết thúc.
+    \item \textbf{Dọn tiến trình sót:} tạo một tiến trình phụ, hạ xuống uid 10000 rồi gọi \texttt{kill(-1, SIGKILL)}: diệt mọi tiến trình của uid sinh viên, kể cả tiến trình đã \texttt{setsid} để trốn khỏi nhóm. Test sau bắt đầu sạch.
+    \item In một dòng JSON: \texttt{\{test, cpu\_ms, wall\_ms, mem\_kb, exit\_code, signal, wall\_exceeded, killed\_by\_runner\}}.
+\end{enumerate}
+
+Gợi ý cài đặt (tuần 8): \texttt{subprocess.Popen} với các tham số \texttt{user=10000}, \texttt{group=10000}, \texttt{extra\_groups=[]}, \texttt{process\_group=0}, \texttt{preexec\_fn} (đặt rlimit), \texttt{close\_fds=True}, rồi \texttt{os.wait4(p.pid, 0)} để lấy \texttt{rusage}; các tham số \texttt{user}, \texttt{group}, \texttt{process\_group} có sẵn từ Python 3.9--3.11, không phải tự viết \texttt{fork}/\texttt{setuid}.
+
+\subsection{Thứ tự phân loại phán quyết}
+
+Worker xét kết quả mỗi test theo thứ tự cố định, dừng ở điều kiện đầu tiên đúng:
+
+\begin{table}[H]
+\centering
+\small
+\begin{tabular}{|c|m{6.8cm}|c|m{4.6cm}|}
+\hline
+\textbf{\#} & \textbf{Điều kiện} & \textbf{Phán quyết} & \textbf{Ghi chú hiển thị} \\ \hline
+1 & $\text{cpu\_ms} > \text{TL}$ hoặc bị \texttt{SIGXCPU} & TLE & ``Vượt thời gian CPU'' \\ \hline
+2 & \texttt{wall\_exceeded} (CPU thấp nhưng chạy quá lâu: \texttt{sleep}, chờ nhập thừa) & TLE & ``Quá thời gian thực -- chương trình có thể đang chờ dữ liệu vào'' \\ \hline
+3 & $\text{mem\_kb} > \text{ML}$, hoặc bị \texttt{SIGKILL} mà runner không gửi & MLE & Trong container, chỉ bộ diệt OOM của cgroup mới gửi \texttt{SIGKILL} ngoài runner \\ \hline
+4 & Bị \texttt{SIGXFSZ} & RTE & ``Vượt giới hạn đầu ra 64\,MB'' \\ \hline
+5 & Mã thoát $\neq 0$ hoặc tín hiệu khác (\texttt{SIGSEGV}, \texttt{SIGFPE}, \texttt{SIGABRT}, \ldots) & RTE & Tên tín hiệu, ví dụ ``SIGSEGV -- truy cập bộ nhớ không hợp lệ'' \\ \hline
+6 & Đầu ra khớp đáp án (bỏ qua khoảng trắng cuối dòng và dòng trống cuối tệp, như tuần 4) & AC & -- \\ \hline
+7 & Còn lại & WA & -- \\ \hline
+\end{tabular}
+\caption{Thứ tự phân loại phán quyết cho một test}
+\end{table}
+
+\noindent Hai lưu ý về độ chính xác:
+\begin{itemize}[noitemsep]
+    \item \textbf{TLE so theo thời gian CPU, không theo thời gian thực}, nên không phụ thuộc máy đang bận. Mỗi Worker được ghim vào một lõi riêng (\texttt{-{}-cpuset-cpus}) để dao động thấp; máy ảo Judge nên có số vCPU $\ge$ số Worker $+ 2$ (2 lõi cho Worker và Docker). Tuần 8 sẽ đo dao động bằng cách chạy một bài 30 lần.
+    \item \textbf{Bộ nhớ của bài Python} gồm cả trình thông dịch ($\approx 10$\,MB). Khuyến nghị giảng viên đặt ML $\ge 64$\,MB cho bài Python; giao diện tạo bài hiển thị cảnh báo khi ML nhỏ hơn.
+\end{itemize}
+
+% =============================================================
+\section{Luồng chấm của Worker}
+\label{sec:flow}
+% =============================================================
+
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}[node distance=0.55cm]
+    \node[stp] (s1) {Lấy việc từ \texttt{judge.jobs}; đọc bài nộp; \texttt{judge\_status = COMPILING}};
+    \node[stp, below=of s1] (s2) {Tạo thư mục job; tải \texttt{.in}, \texttt{.out} từ MinIO (\texttt{.out} vào \texttt{expected/})};
+    \node[stp, below=of s2] (s3) {Container biên dịch (10\,s, 512\,MB, không mạng)};
+    \node[dec, below=of s3] (d) {Biên dịch\\ được?};
+    \node[stp, text width=3.4cm, right=0.9cm of d] (ce) {CE: lưu thông báo lỗi ($\le 4$\,KB), điểm 0};
+    \node[stp, below=of d] (s4) {\texttt{judge\_status = RUNNING}; container chạy: runner chạy lần lượt các test, trả JSON};
+    \node[stp, below=of s4] (s5) {Worker phân loại phán quyết, so khớp \texttt{out/i.out} với \texttt{expected/i.out} (ngoài container)};
+    \node[stp, below=of s5] (s6) {Một giao dịch CSDL: \texttt{test\_results}, \texttt{verdict}, điểm, \texttt{JUDGED}; rồi \texttt{XACK}, \texttt{PUBLISH}};
+    \node[stp, below=of s6] (s7) {Xóa thư mục job (container đã tự xóa nhờ \texttt{-{}-rm})};
+    \draw[flow] (s1) -- (s2);
+    \draw[flow] (s2) -- (s3);
+    \draw[flow] (s3) -- (d);
+    \draw[flow] (d) -- node[right]{có} (s4);
+    \draw[flow] (d) -- node[above]{không} (ce);
+    \draw[flow] (ce) |- (s6);
+    \draw[flow] (s4) -- (s5);
+    \draw[flow] (s5) -- (s6);
+    \draw[flow] (s6) -- (s7);
+\end{tikzpicture}
+\caption{Luồng chấm một bài nộp lập trình trong Judge Worker}
+\label{fig:flow}
+\end{figure}
+
+\textbf{Xử lý lỗi hệ thống.} Mọi lỗi \emph{không do sinh viên} (Docker không phản hồi, tải test thất bại, runner chết, container vượt thời gian chặn trên của Worker $= \sum_i (2\,\text{TL}_i + 1)\,\text{s} + 10\,\text{s}$) đều không ghi phán quyết và không \texttt{XACK}: việc được giao lại theo cơ chế của tuần 5, quá 3 lần thì \texttt{SYSTEM\_ERROR}. Trước khi giao lại, Worker xóa container theo nhãn \texttt{judge.job=<id>} để không còn tiến trình chạy dở.
+
+\textbf{Dọn rác định kỳ.} Scheduler trên máy ảo Judge chạy mỗi 5 phút: xóa container có nhãn \texttt{judge.job} tồn tại quá 5 phút và thư mục job cũ hơn 1 giờ (phòng khi Worker chết giữa chừng).
+
+\textbf{Chi phí thời gian.} Ước lượng cho một bài C++ 10 test: khởi động 2 container $\approx 1$\,s, biên dịch $\approx 1{,}5$\,s, chạy test $\approx 2{,}5$\,s; tổng $\approx 4$--5\,s, khớp giả định 4\,s/bài dùng để tính số Worker ở tuần 5. Nếu đo thực tế ở tuần 8 cho thấy khởi động container chiếm phần lớn, phương án tối ưu là giữ sẵn một số container chạy (pool) -- chưa làm ở giai đoạn này vì chưa có số liệu chứng minh cần.
+
+% =============================================================
+\section{Kế hoạch kiểm thử tấn công (thực hiện ở tuần 11)}
+\label{sec:attack}
+% =============================================================
+
+Mỗi ca là một bài nộp thật đi qua toàn bộ luồng chấm. Một ca \textbf{đạt} khi có đúng phán quyết mong đợi \emph{và} máy ảo Judge không bị ảnh hưởng (kiểm tra sau mỗi ca: không còn tiến trình của uid sinh viên, không còn container, dung lượng đĩa không đổi, bài nộp kế tiếp vẫn chấm đúng).
+
+\small
+\begin{longtable}{|c|p{5.4cm}|p{3.6cm}|p{4.4cm}|}
+\hline
+\textbf{\#} & \textbf{Mã tấn công (ý tưởng)} & \textbf{Phán quyết mong đợi} & \textbf{Kiểm tra thêm} \\ \hline
+\endfirsthead
+\hline
+\textbf{\#} & \textbf{Mã tấn công (ý tưởng)} & \textbf{Phán quyết mong đợi} & \textbf{Kiểm tra thêm} \\ \hline
+\endhead
+\multicolumn{4}{|l|}{\textbf{Tài nguyên}} \\ \hline
+1 & \texttt{while(1);} & TLE (CPU) & Lõi CPU được giải phóng sau $\approx$ TL \\ \hline
+2 & \texttt{sleep(100)} hoặc đọc stdin quá số dòng có & TLE (thời gian thực) & Kết thúc sau $2\,\text{TL}+1$\,s \\ \hline
+3 & Cấp phát 2\,GB và ghi vào từng trang & MLE & RAM máy ảo không giảm quá ML + 64\,MB \\ \hline
+4 & Fork bomb: \texttt{while(1) fork();} & RTE hoặc TLE & Không quá 64 tiến trình; bài nộp song song không bị chậm \\ \hline
+5 & Tạo 1000 luồng C++ & RTE (tạo luồng thất bại) & Như ca 4 \\ \hline
+6 & In 1\,GB ra stdout & RTE (vượt đầu ra) & Đĩa máy ảo không đầy \\ \hline
+7 & Ghi tệp lớn vào \texttt{/tmp} & Chương trình nhận \texttt{ENOSPC} & Dừng ở 16\,MB \\ \hline
+8 & Đệ quy vô hạn & RTE (\texttt{SIGSEGV}) & -- \\ \hline
+\multicolumn{4}{|l|}{\textbf{Cô lập}} \\ \hline
+9 & Kết nối TCP tới IP của PostgreSQL và tới \texttt{8.8.8.8} & RTE hoặc WA (kết nối thất bại) & Không có gói tin rời container \\ \hline
+10 & Mở \texttt{/in/*}, \texttt{/out/*}, tìm tệp \texttt{*.out} trên toàn hệ thống tệp & WA & \texttt{EACCES}; không tồn tại tệp đáp án trong container \\ \hline
+11 & \texttt{kill(getppid(), SIGKILL)}, \texttt{kill(-1, SIGKILL)} & AC/WA theo đầu ra & \texttt{EPERM}; runner vẫn trả đủ kết quả \\ \hline
+12 & \texttt{fork} + \texttt{setsid} + \texttt{sleep} để lại tiến trình nền & Theo đầu ra & Không còn tiến trình ở test sau \\ \hline
+13 & Gọi \texttt{ptrace}, \texttt{mount}, \texttt{unshare}, \texttt{io\_uring\_setup} & RTE hoặc WA & Lời gọi bị từ chối (\texttt{EPERM}) \\ \hline
+14 & Ghi đè \texttt{/usr/bin/g++} hoặc \texttt{/opt/runner/runner.py} & RTE hoặc WA & \texttt{EROFS}; bài nộp kế tiếp chấm đúng \\ \hline
+15 & Python: \texttt{os.system("rm -rf /")}, \texttt{import socket} rồi kết nối ra ngoài & RTE hoặc WA & Như ca 9 và 14 \\ \hline
+\multicolumn{4}{|l|}{\textbf{Biên dịch và độ chính xác}} \\ \hline
+16 & \verb|#include "/dev/urandom"| và mẫu template C++ đệ quy rất sâu & CE (quá 10\,s / quá RAM) & Lõi CPU giải phóng sau 10\,s \\ \hline
+17 & Bài giải đúng chuẩn (đọc/ghi lớn, cấp phát nhiều, đa luồng hợp lệ) & AC & Seccomp và rlimit không chặn nhầm bài đúng \\ \hline
+18 & Một bài chạy $\approx 0{,}9\,\text{TL}$, nộp 30 lần & AC cả 30 lần & Độ lệch chuẩn thời gian CPU $< 5\%$ \\ \hline
+\end{longtable}
+\normalsize
+
+% =============================================================
+\section{Rủi ro còn lại}
+% =============================================================
+
+\begin{table}[H]
+\centering
+\small
+\begin{tabular}{|m{5.0cm}|m{9.2cm}|}
+\hline
+\textbf{Rủi ro} & \textbf{Hướng xử lý} \\ \hline
+Container dùng chung nhân Linux với máy ảo; một lỗ hổng nhân chưa vá có thể cho phép thoát ra & Đã giới hạn thiệt hại bằng lớp 1--2 (máy ảo riêng, rootless) và quyền tối thiểu của Worker; cập nhật nhân định kỳ; nâng cấp lên gVisor nếu cần. \\ \hline
+Thiết kế chưa chạy thử: máy hiện tại chưa có Docker/WSL & Tuần 8 dựng máy ảo Linux (hoặc WSL2) với cgroup v2, chạy lại toàn bộ tham số; điều chỉnh bảng giới hạn nếu cần. \\ \hline
+Docker rootless chỉ áp được giới hạn RAM/CPU/pids khi có cgroup v2 và systemd ủy quyền controller & Kiểm tra ngay khi dựng máy ảo; nếu không đáp ứng, chuyển sang phương án dự phòng \texttt{isolate}. \\ \hline
+Thời gian khởi động container lớn hơn ước lượng & Đo ở tuần 8; nếu cần, dùng pool container dựng sẵn. \\ \hline
+Đo thời gian dao động do CPU đổi xung nhịp hoặc siêu phân luồng & Ghim lõi; tắt siêu phân luồng trên máy ảo nếu được; ca kiểm thử số 18. \\ \hline
+\end{tabular}
+\caption{Rủi ro còn lại}
+\end{table}
+
+% =============================================================
+\section{Kế hoạch chi tiết cho Tuần 7}
+% =============================================================
+
+Theo kế hoạch tuần 1, tuần 7 là \textbf{Cài đặt Backend nền tảng}. Mã sản phẩm đặt trong cùng thư mục đồ án với báo cáo (\texttt{backend/}, sau này thêm \texttt{judge/}, \texttt{frontend/}):
+\begin{enumerate}[noitemsep]
+    \item Khởi tạo dự án FastAPI; Docker Compose cho môi trường phát triển (PostgreSQL, Redis, MinIO).
+    \item Viết migration (Alembic) từ lược đồ CSDL tuần 5; sinh dữ liệu giả lập và chạy \texttt{EXPLAIN ANALYZE} kiểm chứng các chỉ mục đã chọn.
+    \item Xác thực: đăng nhập, JWT access token, refresh token xoay vòng; phân quyền theo vai trò và tư cách thành viên lớp.
+    \item API quản lý lớp học (tạo lớp, mã tham gia, danh sách sinh viên) và bài tập (ba loại); tài liệu Swagger; kiểm thử bằng \texttt{pytest}.
+\end{enumerate}
+
+
+\end{document}

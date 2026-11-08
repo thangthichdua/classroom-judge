@@ -1,0 +1,118 @@
+
+===== #3 Lớp của tôi (sinh viên)
+Hash Join  (cost=8.31..9.95 rows=1 width=63) (actual time=0.012..0.015 rows=1 loops=1)
+  Hash Cond: (c.id = e.classroom_id)
+  Buffers: shared hit=4
+  ->  Seq Scan on classrooms c  (cost=0.00..1.50 rows=50 width=63) (actual time=0.003..0.005 rows=50 loops=1)
+        Buffers: shared hit=1
+  ->  Hash  (cost=8.30..8.30 rows=1 width=8) (actual time=0.005..0.005 rows=1 loops=1)
+        Buckets: 1024  Batches: 1  Memory Usage: 9kB
+        Buffers: shared hit=3
+        ->  Index Scan using ix_enrollments_student_id on enrollments e  (cost=0.28..8.30 rows=1 width=8) (actual time=0.004..0.004 rows=1 loops=1)
+              Index Cond: (student_id = '1245'::smallint)
+              Filter: ((status)::text = 'ACTIVE'::text)
+              Buffers: shared hit=3
+Planning:
+  Buffers: shared hit=4
+Planning Time: 0.090 ms
+Execution Time: 0.024 ms
+
+===== #4 Bài tập của lớp theo hạn nộp
+Sort  (cost=13.00..13.02 rows=10 width=78) (actual time=0.010..0.011 rows=10 loops=1)
+  Sort Key: due_at
+  Sort Method: quicksort  Memory: 26kB
+  Buffers: shared hit=3
+  ->  Bitmap Heap Scan on assignments  (cost=4.35..12.83 rows=10 width=78) (actual time=0.007..0.007 rows=10 loops=1)
+        Recheck Cond: (classroom_id = '21'::smallint)
+        Heap Blocks: exact=1
+        Buffers: shared hit=3
+        ->  Bitmap Index Scan on ix_assignments_classroom_id_due_at  (cost=0.00..4.35 rows=10 width=0) (actual time=0.005..0.005 rows=10 loops=1)
+              Index Cond: (classroom_id = '21'::smallint)
+              Buffers: shared hit=2
+Planning Time: 0.040 ms
+Execution Time: 0.021 ms
+
+===== #5 Việc cần làm của sinh viên
+Index Scan using ix_student_assignments_student_id_business_status on student_assignments  (cost=0.29..6.06 rows=1 width=8) (actual time=0.003..0.003 rows=0 loops=1)
+  Index Cond: ((student_id = '1245'::smallint) AND ((business_status)::text = 'NOT_TURNED_IN'::text))
+  Buffers: shared hit=2
+Planning Time: 0.025 ms
+Execution Time: 0.007 ms
+
+===== #6 Bài nộp của một bài tập, mới nhất trước
+Limit  (cost=0.29..88.04 rows=50 width=27) (actual time=0.008..0.016 rows=50 loops=1)
+  Buffers: shared hit=3
+  ->  Index Scan using ix_submissions_assignment_id_submitted_at on submissions  (cost=0.29..105.59 rows=60 width=27) (actual time=0.007..0.013 rows=50 loops=1)
+        Index Cond: (assignment_id = '201'::smallint)
+        Buffers: shared hit=3
+Planning Time: 0.046 ms
+Execution Time: 0.023 ms
+
+===== #8 Bài đang chờ chấm bị treo
+Bitmap Heap Scan on submissions  (cost=9.39..316.32 rows=160 width=8) (actual time=0.019..0.081 rows=160 loops=1)
+  Recheck Cond: ((submitted_at < (now() - '00:02:00'::interval)) AND ((judge_status)::text = ANY ('{PENDING,QUEUED,COMPILING,RUNNING}'::text[])))
+  Heap Blocks: exact=129
+  Buffers: shared hit=130
+  ->  Bitmap Index Scan on ix_submissions_pending  (cost=0.00..9.35 rows=160 width=0) (actual time=0.009..0.009 rows=160 loops=1)
+        Index Cond: (submitted_at < (now() - '00:02:00'::interval))
+        Buffers: shared hit=1
+Planning Time: 0.067 ms
+Execution Time: 0.093 ms
+
+===== #10 Mở sổ điểm của lớp
+Nested Loop  (cost=0.43..198.46 rows=240 width=33) (actual time=0.006..0.043 rows=240 loops=1)
+  Buffers: shared hit=17
+  ->  Index Scan using ix_grade_columns_classroom_id_position on grade_columns c  (cost=0.14..9.96 rows=4 width=10) (actual time=0.002..0.003 rows=4 loops=1)
+        Index Cond: (classroom_id = '21'::smallint)
+        Buffers: shared hit=2
+  ->  Index Scan using pk_grade_entries on grade_entries g  (cost=0.29..46.52 rows=60 width=31) (actual time=0.002..0.005 rows=60 loops=4)
+        Index Cond: (column_id = c.id)
+        Buffers: shared hit=15
+Planning:
+  Buffers: shared hit=10
+Planning Time: 0.120 ms
+Execution Time: 0.059 ms
+
+===== #11 Bảng điểm cá nhân
+Index Scan using ix_grade_entries_student_id on grade_entries  (cost=0.29..8.36 rows=4 width=31) (actual time=0.003..0.004 rows=4 loops=1)
+  Index Cond: (student_id = '1245'::smallint)
+  Buffers: shared hit=4
+Planning Time: 0.020 ms
+Execution Time: 0.008 ms
+
+===== #13 Đếm buổi vắng của sinh viên trong lớp
+Aggregate  (cost=17.93..17.94 rows=1 width=8) (actual time=0.011..0.011 rows=1 loops=1)
+  Buffers: shared hit=9
+  ->  Nested Loop  (cost=0.56..17.93 rows=1 width=0) (actual time=0.010..0.010 rows=0 loops=1)
+        Buffers: shared hit=9
+        ->  Index Scan using ix_attendance_records_student_id on attendance_records r  (cost=0.29..8.63 rows=1 width=8) (actual time=0.009..0.010 rows=0 loops=1)
+              Index Cond: (student_id = '1245'::smallint)
+              Filter: ((status)::text = 'ABSENT'::text)
+              Rows Removed by Filter: 15
+              Buffers: shared hit=9
+        ->  Index Scan using pk_attendance_sessions on attendance_sessions s  (cost=0.28..8.29 rows=1 width=8) (never executed)
+              Index Cond: (id = r.session_id)
+              Filter: (classroom_id = '21'::smallint)
+Planning:
+  Buffers: shared hit=12
+Planning Time: 0.124 ms
+Execution Time: 0.023 ms
+
+===== #14 Thông báo chưa đọc
+Index Scan using ix_notifications_unread on notifications  (cost=0.28..8.29 rows=1 width=34) (actual time=0.003..0.004 rows=1 loops=1)
+  Index Cond: (student_id = '1245'::smallint)
+  Buffers: shared hit=3
+Planning Time: 0.029 ms
+Execution Time: 0.008 ms
+
+===== Tóm tắt (ms: có chỉ mục / cấm dùng chỉ mục)
+  #  Truy vấn                                      ms  không CM  Chỉ mục dùng / quét tuần tự
+  3  Lớp của tôi (sinh viên)                    0.024     0.126  ix_enrollments_student_id  | Seq Scan: classrooms
+  4  Bài tập của lớp theo hạn nộp               0.021     0.038  ix_assignments_classroom_id_due_at
+  5  Việc cần làm của sinh viên                 0.007     1.019  ix_student_assignments_student_id_business_status
+  6  Bài nộp của một bài tập, mới nhất trước    0.023     1.220  ix_submissions_assignment_id_submitted_at
+  8  Bài đang chờ chấm bị treo                  0.093     3.066  ix_submissions_pending
+ 10  Mở sổ điểm của lớp                         0.059     1.130  ix_grade_columns_classroom_id_position, pk_grade_entries
+ 11  Bảng điểm cá nhân                          0.008     0.418  ix_grade_entries_student_id
+ 13  Đếm buổi vắng của sinh viên trong lớp      0.023     1.618  ix_attendance_records_student_id, pk_attendance_sessions
+ 14  Thông báo chưa đọc                         0.008     0.758  ix_notifications_unread

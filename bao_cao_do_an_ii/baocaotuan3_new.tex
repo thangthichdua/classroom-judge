@@ -1,0 +1,353 @@
+\documentclass[12pt,a4paper]{article}
+\usepackage[utf8]{inputenc}
+\usepackage[vietnamese]{babel}
+\usepackage[a4paper, top=2.5cm, bottom=2.5cm, left=2.5cm, right=2cm]{geometry}
+\usepackage{amsmath, amssymb}
+\usepackage{booktabs}
+\usepackage{longtable}
+\usepackage{array}
+\usepackage{tabularx}
+\usepackage{enumitem}
+\usepackage{titlesec}
+\usepackage{hyperref}
+\usepackage{graphicx}
+
+\hypersetup{
+    colorlinks=true,
+    linkcolor=black,
+    citecolor=black,
+    urlcolor=blue
+}
+
+% Định dạng tiêu đề mục
+\titleformat{\section}{\large\bfseries}{\thesection}{1em}{}
+\titleformat{\subsection}{\normalsize\bfseries}{\thesubsection}{1em}{}
+
+\begin{document}
+
+\begin{center}
+    \textbf{\large ĐẠI HỌC BÁCH KHOA HÀ NỘI}\\
+    \textbf{\large KHOA TOÁN - TIN}\\[0.5cm]
+    \textbf{\Large BÁO CÁO TIẾN ĐỘ ĐỒ ÁN -- TUẦN 3}\\[0.2cm]
+    \textit{Học kỳ: 20261}\\[0.6cm]
+\end{center}
+
+\noindent\textbf{Giảng viên hướng dẫn:} TS. Lê Kim Thư \\
+\noindent\textbf{Sinh viên thực hiện:} Phạm Toàn Thắng \hfill \textbf{MSSV:} 20237388\\[0.4cm]
+\noindent\textbf{Đề tài nghiên cứu:} \textit{Phân tích, thiết kế và xây dựng Hệ thống chấm điểm và quản lý bài tập/lớp học tự động}\\[0.4cm]
+\noindent\textbf{Nội dung công việc Tuần 3:} Cập nhật mô hình ca sử dụng theo phản hồi của giảng viên; phân tích chi tiết phân hệ Quản lý Bài tập (Assignment) và Phân hệ Lớp học; xây dựng đặc tả ca sử dụng chi tiết; xây dựng sơ đồ hoạt động (Activity Diagram) cho các luồng nghiệp vụ chính.
+
+\hrule
+\vspace{0.4cm}
+
+% =============================================================
+\section{Cập nhật mô hình ca sử dụng sau phản hồi của giảng viên}
+% =============================================================
+
+Sau khi bảo vệ báo cáo tuần 2 và trao đổi trực tiếp với giảng viên hướng dẫn, mô hình ca sử dụng tổng quát được bổ sung thêm ba nhóm yêu cầu mới. Các ca sử dụng gốc (UC\_01 -- UC\_18) giữ nguyên, hệ thống mở rộng thêm các ca sử dụng UC\_19 đến UC\_24 như mô tả dưới đây.
+
+\subsection{Nhóm bổ sung 1: Nhắc nhở cá nhân hóa (Personalized Reminder)}
+
+Hệ thống cần nhắc nhở đích danh từng sinh viên khi phát hiện các dấu hiệu bất thường về chuyên cần hoặc tiến độ học tập. Cơ chế hỗ trợ hai chế độ:
+
+\begin{itemize}[noitemsep]
+    \item \textbf{Tự động (Automatic Reminder):} Hệ thống định kỳ rà soát dữ liệu điểm danh và bài nộp; khi sinh viên vượt ngưỡng cảnh báo (ví dụ: vắng từ $n$ buổi trở lên, hoặc chưa nộp từ $m$ bài trở lên), thông báo được tự động tạo và phân phối mà không cần giảng viên can thiệp thủ công.
+    \item \textbf{Thủ công (Manual Reminder):} Giảng viên chủ động soạn và gửi thông báo riêng đến một hoặc một nhóm sinh viên được chọn đích danh, với nội dung tùy chỉnh linh hoạt.
+\end{itemize}
+
+Các ca sử dụng bổ sung:
+\begin{itemize}[noitemsep]
+    \item \textbf{UC\_19 -- Cấu hình quy tắc nhắc nhở tự động:} Giảng viên thiết lập ngưỡng kích hoạt (số buổi vắng, số bài chưa nộp) và nội dung thông báo mẫu cho từng lớp.
+    \item \textbf{UC\_20 -- Gửi nhắc nhở thủ công đến sinh viên:} Giảng viên chọn danh sách sinh viên cụ thể, soạn tiêu đề và nội dung thông báo, sau đó gửi.
+    \item \textbf{UC\_21 -- Nhận và xem thông báo nhắc nhở:} Sinh viên nhận thông báo (tự động hoặc thủ công) từ hệ thống/giảng viên và có thể đọc nội dung chi tiết.
+\end{itemize}
+
+\subsection{Nhóm bổ sung 2: Bài tập bù / Cải thiện điểm (Makeup Assignment)}
+
+Giảng viên cần có khả năng giao thêm bài tập bù cho những sinh viên cần cải thiện điểm thành phần. Khác với bài tập thông thường giao cho cả lớp, bài tập bù được giao đích danh đến từng cá nhân hoặc một nhóm sinh viên được chọn lọc.
+
+\begin{itemize}[noitemsep]
+    \item \textbf{UC\_22 -- Giao bài tập bù cho sinh viên cụ thể:} Giảng viên chọn sinh viên mục tiêu, tạo bài tập bù (thuộc bất kỳ loại nào), cấu hình điểm bù và hạn nộp riêng. Bài tập này chỉ hiển thị với sinh viên được chỉ định, không hiển thị trên bảng tin chung của lớp.
+\end{itemize}
+
+\subsection{Nhóm bổ sung 3: Mở rộng loại bài tập (Extended Assignment Types)}
+
+Phân hệ Quản lý Bài tập (UC\_08 -- UC\_11 trong mô hình tuần 2) được mở rộng để hỗ trợ hai loại bài tập chuyên biệt bên cạnh loại bài tập thông thường hiện có:
+
+\subsubsection*{a) Bài tập lập trình (Coding Assignment -- UC\_23)}
+
+Kết hợp cơ chế giao bài của phân hệ Assignment với bộ máy chấm mã nguồn tự động. Một bài tập lập trình gồm: đề bài mô tả bài toán (định dạng Markdown, kèm ràng buộc Input/Output), khu vực soạn thảo mã nguồn trực tiếp trên trình duyệt (Web Code Editor với hỗ trợ C/C++, Python), và bộ test case ẩn để chấm điểm. Khi sinh viên nộp bài, mã nguồn được đưa vào hàng đợi, biên dịch và thực thi trong môi trường Docker cô lập (Sandbox), trả về phán quyết (AC/WA/TLE/MLE/CE/RTE) theo thời gian thực.
+
+\subsubsection*{b) Bài tập đại số động (Dynamic Algebra Assignment -- UC\_24)}
+
+Được xây dựng kế thừa trực tiếp từ \textbf{Đồ án 1} (Ứng dụng Quản lý Ngân hàng Câu hỏi Toán Giải tích -- HUST Math Exam Generator). Thay vì soạn một đề bài tĩnh, giảng viên soạn thảo một \textit{mẫu câu hỏi động} (question template) có tham số biến đổi; hệ thống sẽ tự động sinh ra đề bài cá nhân hóa, khác nhau cho từng sinh viên.
+
+Quy trình soạn thảo bài tập đại số động gồm ba bước:
+\begin{enumerate}[noitemsep]
+    \item \textbf{Khai báo tham số biến đổi:} Giảng viên định nghĩa các biến sẽ xuất hiện trong đề bài. Có ba kiểu biến:
+    \begin{itemize}[noitemsep]
+        \item \textit{Biến số -- Khoảng (Range Variable):} Một số được lấy ngẫu nhiên trong khoảng $[\text{min}, \text{max}]$ với bước nhảy \texttt{step} tùy chỉnh. Ví dụ: \texttt{a} $\in$ $[2, 10]$, bước nhảy 1.
+        \item \textit{Biến số -- Tập hợp rời rạc (Discrete Set Variable):} Một số được chọn ngẫu nhiên từ danh sách giá trị cụ thể. Ví dụ: \texttt{b} $\in$ $\{5, 10, 15, 20\}$.
+        \item \textit{Biến hàm (Function Variable):} Một hàm toán học được chọn ngẫu nhiên từ tập hàm ký hiệu. Ví dụ: \texttt{f} $\in$ $\{\sin, \cos, \ln, \exp\}$.
+    \end{itemize}
+    \item \textbf{Soạn mẫu LaTeX động:} Giảng viên viết đề bài dưới dạng biểu thức LaTeX, nhúng các biến đã khai báo bằng cú pháp đặc biệt (ví dụ: \texttt{@a@}, \texttt{@f@}). Các tính toán đại số cũng có thể được nhúng trực tiếp dưới dạng biểu thức SymPy (ví dụ: \texttt{@lim((exp(a*x)-1)/x, x, 0).doit()@}). Hệ thống cung cấp khu vực Preview thời gian thực để kiểm tra trước khi lưu.
+    \item \textbf{Khai báo logic chấm điểm:} Giảng viên nhập biểu thức SymPy tính giá trị nghiệm đúng từ các tham số đã chọn. Khi sinh viên nộp bài, hệ thống tự động tính nghiệm và so sánh với đáp án sinh viên.
+\end{enumerate}
+
+Khi giảng viên giao bài tập loại này, hệ thống sinh ngẫu nhiên một bộ tham số riêng biệt (có kiểm tra ``bad seeds'' để loại bỏ trường hợp biểu thức không xác định) cho từng sinh viên trong danh sách.
+
+\subsection{Danh mục ca sử dụng cập nhật (UC\_01 -- UC\_24)}
+
+\begin{table}[h!]
+\centering
+\small
+\begin{tabular}{|l|l|l|}
+\hline
+\textbf{Phân hệ} & \textbf{Mã UC} & \textbf{Tên Ca sử dụng (Use Case)} \\ \hline
+Quản lý Lớp \& Lịch trình & UC\_01 & Quản lý Lớp học (Tạo, sửa thông tin, sinh mã lớp) \\
+                          & UC\_02 & Quản lý Danh sách Sinh viên \& Tra cứu hồ sơ \\
+                          & UC\_03 & Xem Thời khóa biểu Lớp học \\
+                          & UC\_04 & Tham gia Lớp học (qua mã tham gia) \\ \hline
+Điểm danh \& Chuyên cần   & UC\_05 & Mở phiên Điểm danh (Mã PIN / Thủ công) \\
+                          & UC\_06 & Xác nhận Điểm danh (Sinh viên nhập PIN) \\
+                          & UC\_07 & Tự động kết chuyển \& Tính điểm Chuyên cần \\ \hline
+Quản lý Bài tập           & UC\_08 & Giao Bài tập mới (Đính kèm tài liệu, đặt Deadline) \\
+(Teams Style)             & UC\_09 & Nộp bài tập (Đính kèm tệp, Turn in / Resubmit) \\
+                          & UC\_10 & Theo dõi Trạng thái nộp bài của sinh viên \\
+                          & UC\_11 & Chấm bài, Ghi nhận xét \& Trả bài (Grade \& Return) \\ \hline
+Sổ điểm Động              & UC\_12 & Cấu hình Cột điểm, Trọng số \& Công thức \\
+                          & UC\_13 & Nhập điểm đánh giá trực tiếp (GK, CK, Thảo luận) \\
+                          & UC\_14 & Tự động tổng hợp Điểm quá trình \\
+                          & UC\_15 & Xuất Báo cáo Bảng điểm ra Excel (.xlsx) \\
+                          & UC\_16 & Xem Bảng điểm cá nhân (Sinh viên) \\ \hline
+Tài liệu \& Thông báo     & UC\_17 & Đăng tải Tài liệu \& Thông báo lớp học \\
+                          & UC\_18 & Xem Thông báo \& Tải tài liệu môn học \\ \hline
+Nhắc nhở cá nhân hóa      & UC\_19 & Cấu hình quy tắc nhắc nhở tự động \textbf{[Mới]} \\
+(Personalized Reminder)   & UC\_20 & Gửi nhắc nhở thủ công đến sinh viên \textbf{[Mới]} \\
+                          & UC\_21 & Nhận và xem thông báo nhắc nhở \textbf{[Mới]} \\ \hline
+Bài tập bù                & UC\_22 & Giao bài tập bù cho sinh viên cụ thể \textbf{[Mới]} \\ \hline
+Loại bài tập mở rộng      & UC\_23 & Giao/Nộp/Chấm Bài tập Lập trình (Coding) \textbf{[Mới]} \\
+                          & UC\_24 & Giao/Nộp/Chấm Bài tập Đại số Động \textbf{[Mới]} \\ \hline
+\end{tabular}
+\caption{Bảng tổng hợp danh mục Ca sử dụng cập nhật (UC\_01--UC\_24)}
+\end{table}
+
+% =============================================================
+\section{Phân tích chi tiết phân hệ Quản lý Bài tập}
+% =============================================================
+
+Tuần này tập trung phân tích sâu phân hệ Quản lý Bài tập (UC\_08 -- UC\_11 và các ca sử dụng mở rộng UC\_22 -- UC\_24) vì đây là phân hệ cốt lõi, ảnh hưởng lớn nhất đến kiến trúc kỹ thuật của hệ thống.
+
+\subsection{Đặc tả ca sử dụng: UC\_08 -- Giao bài tập mới}
+
+\begin{longtable}{|p{3.8cm}|p{10.2cm}|}
+\hline
+\textbf{Thuộc tính} & \textbf{Nội dung} \\ \hline
+\endfirsthead
+\hline
+\textbf{Thuộc tính} & \textbf{Nội dung} \\ \hline
+\endhead
+Mã ca sử dụng & UC\_08 \\ \hline
+Tên & Giao bài tập mới \\ \hline
+Tác nhân chính & Giảng viên \\ \hline
+Điều kiện tiên quyết & Giảng viên đã đăng nhập. Lớp học đang hoạt động đã được tạo. \\ \hline
+Điều kiện hậu quyết (Thành công) & Bài tập được tạo, lưu vào CSDL và xuất hiện trong danh sách bài tập của lớp; thông báo giao bài được phân phối đến sinh viên. \\ \hline
+Điều kiện hậu quyết (Thất bại) & Bài tập không được tạo, hệ thống thông báo lý do. \\ \hline
+\textbf{Luồng cơ bản} &
+\begin{enumerate}[leftmargin=0.5cm, topsep=2pt, itemsep=1pt]
+    \item Giảng viên vào trang lớp học, chọn ``Tạo bài tập mới''.
+    \item Hệ thống hiển thị form và yêu cầu chọn \textbf{Loại bài tập}: (a) Thông thường, (b) Lập trình, (c) Đại số động.
+    \item Giảng viên điền thông tin cơ bản: tiêu đề, mô tả, thang điểm tối đa, hạn nộp (Due Date) và hạn đóng (Close Date).
+    \item Tùy theo loại bài tập, giảng viên cung cấp thêm thông tin chuyên biệt (xem luồng rẽ nhánh).
+    \item Giảng viên cấu hình đối tượng nhận bài: toàn bộ lớp hoặc sinh viên cụ thể.
+    \item Giảng viên bấm ``Giao bài''. Hệ thống lưu bài tập và gửi thông báo đến các sinh viên được chỉ định.
+\end{enumerate} \\ \hline
+Luồng rẽ nhánh theo loại &
+\textbf{[4a] Loại Thông thường:} Giảng viên soạn đề bài dạng văn bản phong phú (Richtext/Markdown), đính kèm tệp tài liệu tham khảo tùy chọn.
+
+\textbf{[4b] Loại Lập trình:} Giảng viên soạn đề bài Markdown (mô tả bài toán, ràng buộc Input/Output), nhập Time Limit (ms) và Memory Limit (MB), tải lên ít nhất một cặp tệp test case ẩn (file \texttt{.in} và \texttt{.out} tương ứng).
+
+\textbf{[4c] Loại Đại số động:} Giảng viên sử dụng giao diện Template Builder để khai báo tham số (Range/Discrete Set/Function Variable), soạn mẫu LaTeX, kiểm tra Preview và khai báo biểu thức SymPy tính nghiệm. Hệ thống sinh đề bài cá nhân hóa riêng cho từng sinh viên khi giao bài. \\ \hline
+Luồng ngoại lệ &
+\textbf{[4b -- Thiếu test case]:} Nếu không có test case ẩn nào, hệ thống hiển thị cảnh báo ``Bài tập lập trình cần ít nhất một test case'' và ngăn lưu bài.
+
+\textbf{[6 -- Hạn nộp không hợp lệ]:} Nếu Due Date nằm trong quá khứ, hệ thống cảnh báo và yêu cầu chỉnh lại. \\ \hline
+\end{longtable}
+
+\subsection{Đặc tả ca sử dụng: UC\_09 -- Nộp bài tập}
+
+\begin{longtable}{|p{3.8cm}|p{10.2cm}|}
+\hline
+\textbf{Thuộc tính} & \textbf{Nội dung} \\ \hline
+\endfirsthead
+\hline
+\textbf{Thuộc tính} & \textbf{Nội dung} \\ \hline
+\endhead
+Mã ca sử dụng & UC\_09 \\ \hline
+Tên & Nộp bài tập \\ \hline
+Tác nhân chính & Sinh viên \\ \hline
+Điều kiện tiên quyết & Sinh viên đã đăng nhập, là thành viên lớp học, và bài tập đang trong thời hạn nộp (chưa qua Close Date). \\ \hline
+Điều kiện hậu quyết (Thành công) & Bài nộp được ghi nhận; trạng thái bài tập của sinh viên chuyển sang \textit{Đã nộp (Turned in)} hoặc \textit{Nộp muộn (Turned in late)}. \\ \hline
+\textbf{Luồng cơ bản} &
+\begin{enumerate}[leftmargin=0.5cm, topsep=2pt, itemsep=1pt]
+    \item Sinh viên vào trang bài tập, đọc đề bài.
+    \item Tùy theo loại bài tập, sinh viên thực hiện thao tác nộp bài tương ứng (xem luồng rẽ nhánh).
+    \item Sinh viên xác nhận nộp bài (Turn in).
+    \item Hệ thống ghi nhận thời điểm nộp, so sánh với Due Date để gắn nhãn trạng thái và thông báo cho sinh viên.
+\end{enumerate} \\ \hline
+Luồng rẽ nhánh theo loại &
+\textbf{[2a] Loại Thông thường:} Sinh viên đính kèm một hoặc nhiều tệp bài làm (PDF, DOCX, ZIP, ảnh,...), nhấn Turn in.
+
+\textbf{[2b] Loại Lập trình:} Sinh viên viết/dán mã nguồn vào Web Code Editor, chọn ngôn ngữ lập trình, nhấn nộp. Hệ thống đưa bài vào hàng đợi chấm, trả về kết quả theo thời gian thực (include UC\_23).
+
+\textbf{[2c] Loại Đại số động:} Hệ thống hiển thị đề bài đã được cá nhân hóa (bộ tham số riêng của sinh viên đó). Sinh viên giải và nhập đáp án vào ô nhập. Hệ thống tự động so khớp với nghiệm đã tính và trả kết quả ngay lập tức (include UC\_24). \\ \hline
+Luồng thay thế &
+\textbf{[3a] Nộp lại (Resubmit):} Nếu sinh viên đã nộp trước đó và bài chưa bị trả (Return), hệ thống cho phép hủy bài nộp cũ và nộp lại. Trạng thái chuyển về \textit{Đã nộp lại (Resubmitted)}. \\ \hline
+Luồng ngoại lệ &
+\textbf{[Bài đã đóng]:} Nếu đã qua Close Date, nút nộp bị vô hiệu hóa; hệ thống hiển thị ``Bài tập đã đóng, không thể nộp''. \\ \hline
+\end{longtable}
+
+\subsection{Đặc tả ca sử dụng: UC\_11 -- Chấm bài, Ghi nhận xét \& Trả bài}
+
+\begin{longtable}{|p{3.8cm}|p{10.2cm}|}
+\hline
+\textbf{Thuộc tính} & \textbf{Nội dung} \\ \hline
+\endfirsthead
+\hline
+\textbf{Thuộc tính} & \textbf{Nội dung} \\ \hline
+\endhead
+Mã ca sử dụng & UC\_11 \\ \hline
+Tên & Chấm bài, Ghi nhận xét \& Trả bài (Grade \& Return) \\ \hline
+Tác nhân chính & Giảng viên \\ \hline
+Tác nhân phụ & Hệ thống (chấm tự động cho bài lập trình và đại số động) \\ \hline
+Điều kiện tiên quyết & Tồn tại ít nhất một bài nộp ở trạng thái \textit{Đã nộp}. \\ \hline
+Điều kiện hậu quyết (Thành công) & Điểm được lưu vào CSDL; bài tập chuyển trạng thái \textit{Đã trả (Returned)}; sinh viên nhận thông báo kết quả. Điểm này tự động liên kết đến UC\_14 (Tổng hợp điểm quá trình). \\ \hline
+\textbf{Luồng cơ bản} &
+\begin{enumerate}[leftmargin=0.5cm, topsep=2pt, itemsep=1pt]
+    \item Giảng viên vào trang tổng quan bài tập, chọn ``Xem danh sách bài nộp''.
+    \item Hệ thống hiển thị danh sách sinh viên kèm trạng thái nộp và điểm (nếu đã chấm).
+    \item Giảng viên chọn một bài nộp để xem.
+    \item Tùy theo loại bài, hệ thống hiển thị giao diện chấm phù hợp.
+    \item Giảng viên nhập điểm và (tùy chọn) ghi nhận xét/phản hồi.
+    \item Giảng viên bấm ``Trả bài (Return)''. Hệ thống lưu kết quả và gửi thông báo cho sinh viên.
+\end{enumerate} \\ \hline
+Luồng rẽ nhánh theo loại &
+\textbf{[4a] Loại Thông thường:} Giảng viên xem tệp bài nộp trực tiếp trên giao diện (inline preview cho PDF/ảnh), nhập điểm theo thang điểm đã cấu hình.
+
+\textbf{[4b] Loại Lập trình:} Điểm được tính tự động theo tỷ lệ test case vượt qua (ví dụ: $8/10$ test case AC $= 80\%$ điểm). Giảng viên có thể xem lại lịch sử nộp, chi tiết từng verdict và điều chỉnh điểm cuối nếu cần.
+
+\textbf{[4c] Loại Đại số động:} Điểm được chấm hoàn toàn tự động khi sinh viên nộp (so khớp đáp án với nghiệm SymPy). Giảng viên chỉ cần xem lại và Return. \\ \hline
+\end{longtable}
+
+\subsection{Đặc tả ca sử dụng: UC\_22 -- Giao bài tập bù}
+
+\begin{longtable}{|p{3.8cm}|p{10.2cm}|}
+\hline
+\textbf{Thuộc tính} & \textbf{Nội dung} \\ \hline
+\endfirsthead
+\hline
+\textbf{Thuộc tính} & \textbf{Nội dung} \\ \hline
+\endhead
+Mã ca sử dụng & UC\_22 \\ \hline
+Tên & Giao bài tập bù cho sinh viên cụ thể \\ \hline
+Tác nhân chính & Giảng viên \\ \hline
+Điều kiện tiên quyết & Giảng viên đã đăng nhập. Sinh viên cần bài bù đang là thành viên của lớp. \\ \hline
+Điều kiện hậu quyết (Thành công) & Bài tập bù được tạo, chỉ hiển thị với các sinh viên được chỉ định (không hiển thị trên bảng tin chung của lớp). Sinh viên nhận thông báo riêng. \\ \hline
+\textbf{Luồng cơ bản} &
+\begin{enumerate}[leftmargin=0.5cm, topsep=2pt, itemsep=1pt]
+    \item Giảng viên vào trang hồ sơ sinh viên (UC\_02) hoặc trang tổng quan lớp, chọn một hoặc nhiều sinh viên, bấm ``Giao bài bù''.
+    \item Hệ thống mở form tạo bài tập với trường ``Đối tượng giao'' đã được điền sẵn danh sách sinh viên vừa chọn.
+    \item Giảng viên chọn loại bài tập bù, soạn nội dung (tương tự UC\_08), cấu hình hạn nộp và chính sách cộng điểm bù.
+    \item Giảng viên xác nhận. Hệ thống lưu bài và gửi thông báo riêng tư đến sinh viên được chỉ định.
+\end{enumerate} \\ \hline
+Quan hệ & Ca sử dụng này là trường hợp đặc biệt của UC\_08 (Giao bài tập mới), với điều kiện đối tượng nhận bài bị giới hạn ở mức cá nhân hoặc nhóm nhỏ, và có thêm thuộc tính ``Loại: Bài bù'' được gắn nhãn. \\ \hline
+\end{longtable}
+
+\subsection{Đặc tả ca sử dụng: UC\_19 \& UC\_20 -- Nhắc nhở sinh viên}
+
+\begin{longtable}{|p{3.8cm}|p{10.2cm}|}
+\hline
+\textbf{Thuộc tính} & \textbf{Nội dung} \\ \hline
+\endfirsthead
+\hline
+\textbf{Thuộc tính} & \textbf{Nội dung} \\ \hline
+\endhead
+Mã ca sử dụng & UC\_19 (Tự động), UC\_20 (Thủ công) \\ \hline
+Tên & Cấu hình nhắc nhở tự động / Gửi nhắc nhở thủ công \\ \hline
+Tác nhân chính & Giảng viên (cả hai); Hệ thống -- Scheduler (UC\_19) \\ \hline
+\textbf{Luồng cơ bản -- UC\_19} &
+\begin{enumerate}[leftmargin=0.5cm, topsep=2pt, itemsep=1pt]
+    \item Giảng viên vào cài đặt lớp học, chọn tab ``Nhắc nhở tự động''.
+    \item Giảng viên bật/tắt tính năng và thiết lập ngưỡng: số buổi vắng ($n$), số bài chưa nộp ($m$).
+    \item Giảng viên soạn sẵn mẫu nội dung thông báo (cho phép dùng biến thay thế như \texttt{\{ho\_ten\}}, \texttt{\{so\_buoi\_vang\}}).
+    \item Hệ thống Scheduler định kỳ (hàng ngày) rà soát toàn bộ sinh viên trong lớp. Khi phát hiện vi phạm, tự động tạo thông báo từ mẫu và phân phối đến sinh viên tương ứng.
+\end{enumerate} \\ \hline
+\textbf{Luồng cơ bản -- UC\_20} &
+\begin{enumerate}[leftmargin=0.5cm, topsep=2pt, itemsep=1pt]
+    \item Giảng viên vào trang quản lý lớp, chọn tab ``Nhắc nhở thủ công''.
+    \item Giảng viên lọc và chọn sinh viên mục tiêu (có thể lọc theo trạng thái: chưa nộp bài X, vắng quá Y buổi).
+    \item Giảng viên soạn tiêu đề và nội dung thông báo tùy chỉnh.
+    \item Giảng viên bấm ``Gửi''. Hệ thống lưu log và phân phối thông báo ngay lập tức.
+\end{enumerate} \\ \hline
+\end{longtable}
+
+% =============================================================
+\section{Sơ đồ hoạt động (Activity Diagram)}
+% =============================================================
+
+\subsection{Activity Diagram 1: Luồng Giao bài tập và Nộp bài (UC\_08, UC\_09)}
+
+Sơ đồ thể hiện hai luồng song song: Giảng viên tạo và giao bài tập (chọn một trong ba loại bài tập), và Sinh viên nhận thông báo, đọc đề bài, thực hiện nộp bài theo đúng loại bài tập tương ứng.
+
+\vspace{0.3cm}
+\begin{figure}[htbp]
+    \centering
+    \includegraphics[width=0.92\textwidth, keepaspectratio]{UCD/ad_giao_nop_bai.jpg}
+    \caption{Activity Diagram -- Luồng Giao bài tập và Nộp bài (UC\_08, UC\_09)}
+    \label{fig:ad_giao_nop}
+\end{figure}
+
+\clearpage
+\subsection{Activity Diagram 2: Luồng Nhắc nhở sinh viên tự động (UC\_19, UC\_21)}
+
+Sơ đồ mô tả quy trình Scheduler định kỳ rà soát toàn bộ sinh viên trong lớp, kiểm tra song song hai điều kiện (số buổi vắng và số bài chưa nộp), tạo và phân phối thông báo cảnh báo đến từng sinh viên vi phạm ngưỡng đã cấu hình.
+
+\vspace{0.3cm}
+\begin{figure}[htbp]
+    \centering
+    \includegraphics[width=0.72\textwidth, keepaspectratio]{UCD/ad_nhac_nho_tu_dong.jpg}
+    \caption{Activity Diagram -- Luồng Nhắc nhở Sinh viên Tự động (UC\_19, UC\_21)}
+    \label{fig:ad_nhac_nho}
+\end{figure}
+
+\clearpage
+\subsection{Activity Diagram 3: Luồng Chấm bài và Trả bài (UC\_11)}
+
+Sơ đồ thể hiện quy trình giảng viên chấm bài theo từng loại (chấm thủ công cho bài thông thường, xem kết quả tự động cho bài lập trình và đại số động), sau đó bấm Return để hệ thống lưu điểm, cập nhật sổ điểm động và gửi thông báo cho sinh viên.
+
+\vspace{0.3cm}
+\begin{figure}[htbp]
+    \centering
+    \includegraphics[width=0.92\textwidth, keepaspectratio]{UCD/ad_cham_tra_bai.jpg}
+    \caption{Activity Diagram -- Luồng Chấm bài và Trả bài (UC\_11)}
+    \label{fig:ad_cham_tra}
+\end{figure}
+
+\clearpage
+
+% =============================================================
+\section{Kế hoạch chi tiết cho Tuần 4}
+% =============================================================
+
+Theo đề cương đồ án:
+\begin{itemize}[noitemsep]
+    \item \textbf{Mục tiêu Tuần 4:} Phân tích chi tiết \textbf{Phân hệ Sổ điểm Động (Dynamic Gradebook)} và phân hệ Điểm danh; xây dựng sơ đồ tuần tự (Sequence Diagram) cho các luồng xử lý bất đồng bộ.
+    \item \textbf{Các công việc cần triển khai:}
+    \begin{enumerate}[noitemsep]
+        \item Viết đặc tả ca sử dụng chi tiết cho: UC\_05 (Mở phiên điểm danh), UC\_12 (Cấu hình sổ điểm), UC\_14 (Tự động tổng hợp điểm), UC\_15 (Xuất Excel).
+        \item Xây dựng sơ đồ tuần tự (Sequence Diagram) cho luồng nộp bài lập trình $\rightarrow$ hàng đợi $\rightarrow$ Judge Engine chấm $\rightarrow$ trả kết quả về Frontend qua WebSocket.
+        \item Xây dựng sơ đồ lớp phân tích (Analysis Class Diagram) cho toàn bộ hệ thống, bao gồm các lớp: \texttt{Assignment}, \texttt{Submission}, \texttt{CodingAssignment}, \texttt{AlgebraAssignment}, \texttt{Gradebook}, \texttt{GradeColumn}, \texttt{AttendanceSession}.
+    \end{enumerate}
+\end{itemize}
+
+\end{document}

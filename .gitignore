@@ -1,0 +1,16 @@
+# Moi truong va bi mat
+.venv/
+.env
+.local/
+__pycache__/
+*.pyc
+.pytest_cache/
+
+# Tep sinh ra khi bien dich LaTeX
+*.aux
+*.fdb_latexmk
+*.fls
+*.log
+*.out
+*.synctex.gz
+*.toc

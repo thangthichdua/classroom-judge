@@ -1,0 +1,633 @@
+\documentclass[12pt,a4paper]{article}
+\usepackage[utf8]{inputenc}
+\usepackage[vietnamese]{babel}
+\usepackage[a4paper, top=2.5cm, bottom=2.5cm, left=2.5cm, right=2cm]{geometry}
+\usepackage{amsmath, amssymb}
+\usepackage{booktabs}
+\usepackage{longtable}
+\usepackage{array}
+\usepackage{tabularx}
+\usepackage{enumitem}
+\usepackage{titlesec}
+\usepackage{hyperref}
+\usepackage{graphicx}
+\usepackage{float}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta, positioning, shapes.multipart, calc, fit, backgrounds}
+
+% cho phep ngat dong sau dau gach duoi trong ten cot
+\renewcommand{\_}{\textunderscore\hspace{0pt}}
+
+\hypersetup{
+    colorlinks=true,
+    linkcolor=black,
+    citecolor=black,
+    urlcolor=blue
+}
+
+% Định dạng tiêu đề mục
+\titleformat{\section}{\large\bfseries}{\thesection}{1em}{}
+\titleformat{\subsection}{\normalsize\bfseries}{\thesubsection}{1em}{}
+
+% ---------- Kiểu vẽ sơ đồ thực thể quan hệ (ERD) ----------
+\tikzset{
+    ent/.style={rectangle split, rectangle split parts=2, draw, fill=white,
+        text width=3.1cm, font=\scriptsize, anchor=north,
+        rectangle split part align={center,left}, inner sep=3pt},
+    inh/.style={-{Triangle[open,length=2.6mm,width=2.6mm]}},
+    comp/.style={{Diamond[length=3mm,width=2mm]}-},
+    asc/.style={-},
+    mul/.style={font=\scriptsize, inner sep=1pt},
+    box/.style={draw, rounded corners=3pt, font=\small, align=center,
+        minimum height=1cm, fill=gray!8},
+    flow/.style={-{Stealth[length=2.2mm]}, font=\scriptsize}
+}
+% \ent{tên node}{(x,y)}{Tên bảng}{các cột}
+\newcommand{\ent}[4]{\node[ent] (#1) at #2 {\textbf{#3}\nodepart{second}#4};}
+\newcommand{\pk}[1]{\underline{#1}}
+\newcommand{\fk}[1]{\textit{#1}}
+\newcommand{\pkfk}[1]{\underline{\textit{#1}}}
+
+\begin{document}
+
+\begin{center}
+    \textbf{\large ĐẠI HỌC BÁCH KHOA HÀ NỘI}\\
+    \textbf{\large KHOA TOÁN - TIN}\\[0.5cm]
+    \textbf{\Large BÁO CÁO TIẾN ĐỘ ĐỒ ÁN -- TUẦN 5}\\[0.2cm]
+    \textit{Học kỳ: 20261}\\[0.6cm]
+\end{center}
+
+\noindent\textbf{Giảng viên hướng dẫn:} TS. Lê Kim Thư \\
+\noindent\textbf{Sinh viên thực hiện:} Phạm Toàn Thắng \hfill \textbf{MSSV:} 20237388\\[0.4cm]
+\noindent\textbf{Đề tài nghiên cứu:} \textit{Phân tích, thiết kế và xây dựng Hệ thống chấm điểm và quản lý bài tập/lớp học tự động}\\[0.4cm]
+\noindent\textbf{Nội dung công việc Tuần 5:} Thiết kế cơ sở dữ liệu và kiến trúc hệ thống: chuyển sơ đồ lớp phân tích (tuần 4) thành mô hình dữ liệu quan hệ đạt chuẩn 3NF, chọn cách ánh xạ kế thừa; thiết kế kiến trúc Client -- Server tích hợp hàng đợi xử lý bất đồng bộ (công nghệ hàng đợi, số lượng Judge Worker, kênh WebSocket, lưu trữ tệp); xác định chỉ mục cho các truy vấn tần suất cao.
+
+\hrule
+\vspace{0.4cm}
+
+% =============================================================
+\section{Đối chiếu kế hoạch và phạm vi công việc tuần 5}
+% =============================================================
+
+Tuần 4 kết thúc bằng hai sơ đồ lớp phân tích (Mục~5 của báo cáo tuần 4) và kế hoạch ba việc cho tuần 5. Bảng dưới đây đối chiếu từng việc với nội dung đã thực hiện.
+
+\begin{table}[H]
+\centering
+\small
+\begin{tabular}{|m{5.2cm}|m{9.2cm}|}
+\hline
+\textbf{Kế hoạch (cuối báo cáo tuần 4)} & \textbf{Nội dung thực hiện} \\ \hline
+Chuyển sơ đồ lớp thực thể thành ERD đạt chuẩn 3NF; chọn cách ánh xạ kế thừa &
+Mục~\ref{sec:db}: hai ERD (Hình~\ref{fig:erd_class}, \ref{fig:erd_assign}), từ điển dữ liệu 31 bảng, so sánh ba cách ánh xạ kế thừa và kiểm tra 3NF. Trong quá trình chuyển đổi phát hiện và sửa bốn điểm chưa chuẩn của sơ đồ lớp tuần 4 (Bảng~\ref{tab:diff}). \\ \hline
+Thiết kế kiến trúc Client -- Server tích hợp hàng đợi bất đồng bộ &
+Mục~\ref{sec:arch}: sơ đồ kiến trúc, so sánh công nghệ hàng đợi, ước lượng số Judge Worker, thiết kế kênh WebSocket, lưu trữ tệp, xác thực và triển khai. \\ \hline
+Xác định chỉ mục cho các truy vấn tần suất cao &
+Mục~\ref{sec:index}: 14 nhóm chỉ mục cho các truy vấn chính (bài nộp theo bài tập, sổ điểm, điểm danh, \ldots) kèm lý do và cách kiểm chứng. \\ \hline
+\end{tabular}
+\caption{Đối chiếu kế hoạch tuần 5 với nội dung thực hiện}
+\end{table}
+
+\noindent\textbf{Lưu ý về công nghệ:} các lựa chọn công nghệ trong báo cáo này (PostgreSQL, Redis, FastAPI, \ldots) là \textbf{đề xuất} dựa trên yêu cầu phi chức năng ở tuần 2; mỗi lựa chọn đi kèm phương án thay thế và lý do, để thống nhất với giảng viên hướng dẫn trước khi cài đặt ở tuần 7.
+
+% =============================================================
+\section{Thiết kế cơ sở dữ liệu}
+\label{sec:db}
+% =============================================================
+
+\subsection{Hệ quản trị và quy ước thiết kế}
+
+\textbf{Hệ quản trị: PostgreSQL 16.} Lý do chọn: (1) kiểu \texttt{NUMERIC} tính chính xác, cần cho yêu cầu ``không sai lệch số học khi tổng hợp điểm'' (NFR 3); (2) \emph{chỉ mục một phần} (partial index) dùng để tìm nhanh các bài đang chờ chấm (Mục~\ref{sec:index}); (3) ràng buộc \texttt{CHECK}, khóa ngoại phức hợp và \texttt{JSONB}; (4) \texttt{SELECT ... FOR UPDATE SKIP LOCKED} làm phương án dự phòng cho hàng đợi. MySQL 8 cũng đáp ứng phần lớn nhưng không có chỉ mục một phần.
+
+\begin{itemize}[noitemsep]
+    \item \textbf{Khóa chính:} \texttt{BIGINT GENERATED ALWAYS AS IDENTITY} cho bảng thực thể; khóa phức hợp cho bảng liên kết (ví dụ \texttt{enrollments}). Mã định danh nghiệp vụ (MSSV, mã lớp tham gia, email) là \texttt{UNIQUE}, không làm khóa chính.
+    \item \textbf{Thời gian:} \texttt{TIMESTAMPTZ}, lưu UTC, hiển thị theo múi giờ người dùng.
+    \item \textbf{Điểm:} \texttt{NUMERIC(5,2)}, không dùng số thực dấu phẩy động; làm tròn chỉ thực hiện khi hiển thị/xuất theo \texttt{classrooms.rounding\_digits}.
+    \item \textbf{Giá trị liệt kê} (loại bài tập, trạng thái, \ldots): \texttt{VARCHAR} kèm \texttt{CHECK}, dễ đổi hơn kiểu \texttt{ENUM} của PostgreSQL khi thêm giá trị mới.
+    \item \textbf{Đặt tên:} bảng số nhiều, chữ thường, \texttt{snake\_case}; khóa ngoại là \texttt{<bảng\_đơn>\_id}.
+\end{itemize}
+
+\subsection{Ánh xạ quan hệ kế thừa}
+
+Sơ đồ lớp tuần 4 có hai cây kế thừa: \texttt{User} $\leftarrow$ \{\texttt{Lecturer}, \texttt{Student}\} và \texttt{Assignment} $\leftarrow$ \{\texttt{RegularAssignment}, \texttt{CodingAssignment}, \texttt{AlgebraAssignment}\}. Có ba cách ánh xạ sang bảng quan hệ:
+
+\begin{table}[H]
+\centering
+\small
+\begin{tabular}{|m{3.2cm}|m{4.4cm}|m{6.6cm}|}
+\hline
+\textbf{Cách ánh xạ} & \textbf{Ưu điểm} & \textbf{Nhược điểm với đề tài} \\ \hline
+Một bảng cho cả cây (\emph{single table}) & Truy vấn đơn giản, không cần \texttt{JOIN}. & Nhiều cột \texttt{NULL}: một bài đại số luôn để trống \texttt{time\_limit\_ms}, \texttt{memory\_limit\_kb}; không đặt được \texttt{NOT NULL} cho cột riêng của từng loại; vi phạm tinh thần 3NF. \\ \hline
+Mỗi lớp cụ thể một bảng (\emph{concrete table}) & Không có cột thừa. & Khóa ngoại tới ``một bài tập bất kỳ'' (\texttt{submissions}, \texttt{student\_assignments}) không thể khai báo vì phải trỏ tới ba bảng khác nhau. \\ \hline
+Bảng cha + bảng con dùng chung khóa (\emph{class table}) & Cột chung nằm một chỗ; khóa ngoại trỏ về bảng cha; cột riêng \texttt{NOT NULL}. & Cần thêm một \texttt{JOIN} khi đọc cột riêng của một loại bài. \\ \hline
+\end{tabular}
+\caption{So sánh ba cách ánh xạ kế thừa}
+\end{table}
+
+\textbf{Quyết định: dùng \emph{class table} cho cả hai cây.} Chi phí một \texttt{JOIN} theo khóa chính là không đáng kể so với lợi ích về ràng buộc toàn vẹn. Chi tiết:
+\begin{itemize}[noitemsep]
+    \item \texttt{users} chứa cột chung (họ tên, email, mật khẩu băm, vai trò); \texttt{students.user\_id} và \texttt{lecturers.user\_id} vừa là khóa chính vừa là khóa ngoại trỏ về \texttt{users.id} (quan hệ 1--0..1). Cột \texttt{users.role} cho biết bảng con nào có dòng tương ứng.
+    \item \texttt{assignments} chứa cột chung và cột \texttt{type} $\in$ \{\texttt{REGULAR}, \texttt{CODING}, \texttt{ALGEBRA}\}. \texttt{coding\_assignments} và \texttt{algebra\_assignments} dùng chung khóa với \texttt{assignments}.
+    \item \textbf{Không tạo bảng cho \texttt{RegularAssignment}:} lớp này chỉ có nội dung rich-text và tệp hướng dẫn; nội dung nằm ở \texttt{assignments.description}, tệp hướng dẫn nằm ở bảng liên kết \texttt{assignment\_files} (dùng chung cho cả ba loại bài). Một bài là \texttt{REGULAR} khi không có dòng trong hai bảng con.
+\end{itemize}
+
+\subsection{Các điểm điều chỉnh so với sơ đồ lớp phân tích}
+
+Chuẩn hóa là bước đầu tiên làm lộ ra những chỗ sơ đồ lớp chưa tách đúng. Bốn điểm sau được sửa khi chuyển sang ERD:
+
+\begin{table}[H]
+\centering
+\small
+\begin{tabular}{|m{3.6cm}|m{5.4cm}|m{5.2cm}|}
+\hline
+\textbf{Sơ đồ lớp tuần 4} & \textbf{Vấn đề} & \textbf{Cách xử lý trong ERD} \\ \hline
+\texttt{Submission} giữ \texttt{trangThaiNghiepVu}, \texttt{diemCuoi}, \texttt{nhanXet} &
+Trạng thái nghiệp vụ (Turned in, Returned, \ldots), điểm cuối và nhận xét là thuộc tính của cặp (bài tập, sinh viên), không phải của từng lần nộp. Nộp 3 lần thì có 3 bản sao -- dư thừa và dễ mâu thuẫn (vi phạm 2NF/3NF). Ngoài ra không có chỗ ghi ``Not turned in'' vì chưa có bài nộp nào. &
+Tách bảng \texttt{student\_assignments} (khóa \texttt{assignment\_id, student\_id}) giữ trạng thái, điểm cuối, nhận xét; \texttt{submissions} chỉ giữ dữ liệu của từng lần nộp. Bảng này đồng thời thay thế thuộc tính \texttt{doiTuongNhan}: có dòng $\Leftrightarrow$ sinh viên được giao bài. \\ \hline
+\texttt{lichHoc} là thuộc tính của \texttt{Classroom} &
+Một lớp học nhiều buổi mỗi tuần (thứ, ca, phòng) là thuộc tính đa trị, vi phạm 1NF. &
+Tách bảng \texttt{class\_schedules}. Tương tự \texttt{ngonNguChoPhep} $\rightarrow$ \texttt{coding\_languages}. \\ \hline
+\texttt{maHocPhan}, \texttt{tenLop} cùng nằm trong \texttt{Classroom} &
+Mã học phần xác định tên và số tín chỉ học phần: phụ thuộc bắc cầu \texttt{id} $\rightarrow$ \texttt{maHocPhan} $\rightarrow$ \texttt{tenHocPhan} (vi phạm 3NF). &
+Tách bảng \texttt{courses}; \texttt{classrooms.course\_code} là khóa ngoại. \\ \hline
+\texttt{Gradebook} quan hệ 1--1 với \texttt{Classroom}, chỉ có thuộc tính \texttt{quyTacLamTron} &
+Bảng 1--1 chỉ có một cột không đáng tách. &
+Gộp: cột \texttt{classrooms.rounding\_digits}; \texttt{grade\_columns} tham chiếu thẳng \texttt{classrooms}. \\ \hline
+\end{tabular}
+\caption{Các điểm điều chỉnh khi chuyển sơ đồ lớp thành ERD}
+\label{tab:diff}
+\end{table}
+
+Ngoài ra, mã PIN điểm danh đổi mỗi 30 giây nên \textbf{không lưu từng mã vào CSDL}: bảng \texttt{attendance\_sessions} chỉ lưu \texttt{pin\_secret}; mã PIN là $\text{PIN}_t = \text{HMAC}(\text{pin\_secret}, \lfloor t/30 \rfloor) \bmod 10^6$ (cơ chế như TOTP), máy chủ chấp nhận cửa sổ $\pm 1$ bước để bù lệch đồng hồ. Cách này không phát sinh ghi CSDL mỗi 30 giây và không cần dọn mã cũ.
+
+\subsection{Sơ đồ thực thể quan hệ (ERD)}
+
+Ký hiệu: \underline{gạch chân} là khóa chính, \textit{chữ nghiêng} là khóa ngoại, \underline{\textit{gạch chân nghiêng}} vừa là khóa chính vừa là khóa ngoại; đường nối có nhãn bội số (1, 0..*, 0..1); hình thoi đặc là quan hệ thành phần (xóa bảng cha thì xóa bảng con); tam giác rỗng là kế thừa. Hai bảng liên kết tệp \texttt{assignment\_files}, \texttt{submission\_files} và các bảng phụ trợ (\texttt{refresh\_tokens}, \texttt{announcements}, \texttt{resources}, \texttt{export\_logs}, \texttt{coding\_languages}) không vẽ để hình khỏi rối; chúng có trong từ điển dữ liệu (Mục~\ref{sec:dict}).
+
+\begin{figure}[p]
+\centering
+\resizebox{\textwidth}{!}{%
+\begin{tikzpicture}
+    % Hàng 0
+    \ent{lec}{(0,0)}{lecturers}{\pkfk{user\_id}\\ staff\_code\\ department}
+    \ent{usr}{(4.2,0)}{users}{\pk{id}\\ full\_name\\ email\\ password\_hash\\ role}
+    \ent{stu}{(8.4,0)}{students}{\pkfk{user\_id}\\ mssv\\ admin\_class}
+    \ent{not}{(12.6,0)}{notifications}{\pk{id}\\ \fk{student\_id}\\ \fk{rule\_id}\\ \fk{sender\_id}\\ title, content\\ kind, is\_read\\ created\_at}
+    % Hàng 1
+    \ent{room}{(0,-3.6)}{classrooms}{\pk{id}\\ \fk{lecturer\_id}\\ \fk{course\_code}\\ name, semester\\ join\_code\\ status\\ rounding\_digits}
+    \ent{crs}{(4.2,-3.6)}{courses}{\pk{code}\\ name\\ credits}
+    \ent{enr}{(8.4,-3.6)}{enrollments}{\pkfk{classroom\_id}\\ \pkfk{student\_id}\\ joined\_at, status\\ process\_score\\ exam\_banned}
+    % Hàng 2
+    \ent{sch}{(0,-9)}{class\_schedules}{\pk{id}\\ \fk{classroom\_id}\\ weekday\\ period\_from, period\_to\\ room}
+    \ent{col}{(4.2,-9)}{grade\_columns}{\pk{id}\\ \fk{classroom\_id}\\ name, position\\ weight\\ source\\ makeup\_policy\\ archived\_at}
+    \ent{ase}{(8.4,-9)}{attendance\_sessions}{\pk{id}\\ \fk{classroom\_id}\\ session\_date\\ pin\_secret\\ duration\_min\\ late\_after\_min\\ status}
+    \ent{rul}{(12.6,-9)}{reminder\_rules}{\pk{id}\\ \fk{classroom\_id}\\ absence\_limit\\ missing\_limit\\ template\\ enabled}
+    % Hàng 3
+    \ent{his}{(0,-13.8)}{grade\_entry\_history}{\pk{id}\\ \fk{column\_id, student\_id}\\ old\_value, new\_value\\ source\\ \fk{changed\_by}\\ changed\_at}
+    \ent{ent}{(4.2,-13.8)}{grade\_entries}{\pkfk{column\_id}\\ \pkfk{student\_id}\\ value\\ is\_override\\ updated\_at}
+    \ent{arec}{(8.4,-13.8)}{attendance\_records}{\pkfk{session\_id}\\ \pkfk{student\_id}\\ status\\ checked\_at\\ failed\_attempts\\ \fk{modified\_by}}
+    \node[ent, rectangle split parts=1, text width=3.1cm, align=center] (stu2) at (6.3,-18.6) {\textbf{students}\\ \textit{(xem phía trên)}};
+
+    % Kế thừa
+    \draw[inh] (lec.east) -- (lec.east -| usr.west);
+    \draw[inh] (stu.west) -- (stu.west -| usr.east);
+    % students - notifications
+    \draw[asc] (stu.east) -- node[mul, pos=0.15, above]{1} node[mul, pos=0.85, below]{0..*} (stu.east -| not.west);
+    % lecturers - classrooms
+    \draw[asc] (lec.south) -- node[mul, pos=0.12, right]{1} node[mul, pos=0.88, right]{0..*} (room.north);
+    % classrooms - courses
+    \draw[asc] (room.east |- 0,-4.4) -- node[mul, pos=0.08, above]{0..*} node[mul, pos=0.92, above]{1} (crs.west |- 0,-4.4);
+    % classrooms - enrollments
+    \draw[comp] (room.east |- 0,-5.6) -- node[mul, pos=0.95, above]{0..*} (enr.west |- 0,-5.6);
+    % students - enrollments
+    \draw[asc] (stu.south) -- node[mul, pos=0.1, right]{1} node[mul, pos=0.9, right]{0..*} (enr.north);
+    % classrooms (thành phần) các bảng con
+    \draw[comp] (room.south) -- (room.south |- 0,-8.0) -- ([xshift=-0.8cm]rul.north |- 0,-8.0);
+    \foreach \c in {sch,col,ase}{\draw (\c.north |- 0,-8.0) -- (\c.north); \node[mul] at ([xshift=0.4cm,yshift=0.25cm]\c.north) {0..*};}
+    \draw ([xshift=-0.8cm]rul.north |- 0,-8.0) -- ([xshift=-0.8cm]rul.north);
+    \node[mul] at ([xshift=-0.4cm,yshift=0.25cm]rul.north) {0..*};
+    % reminder_rules - notifications
+    \draw[asc] ([xshift=0.8cm]not.south) -- node[mul, pos=0.06, right]{0..*} node[mul, pos=0.94, right]{0..1} ([xshift=0.8cm]rul.north);
+    % grade_columns - grade_entries, entries - history
+    \draw[comp] (col.south) -- node[mul, pos=0.85, right]{0..*} (ent.north);
+    \draw[asc] (ent.west) -- node[mul, pos=0.15, above]{1} node[mul, pos=0.85, above]{0..*} (ent.west -| his.east);
+    % attendance_sessions - attendance_records
+    \draw[comp] (ase.south) -- node[mul, pos=0.85, right]{1..*} (arec.north);
+    % students - entries / records (bản sao students phía dưới)
+    \draw[asc] ([xshift=-0.5cm]stu2.north) -- ++(0,0.8) -| node[mul, pos=0.08, left]{1} node[mul, pos=0.95, left]{0..*} (ent.south);
+    \draw[asc] ([xshift=0.5cm]stu2.north) -- ++(0,0.8) -| node[mul, pos=0.08, right]{1} node[mul, pos=0.95, right]{0..*} (arec.south);
+\end{tikzpicture}}
+\caption{ERD -- Người dùng, Lớp học, Điểm danh, Sổ điểm và Thông báo}
+\label{fig:erd_class}
+\end{figure}
+
+\begin{figure}[p]
+\centering
+\resizebox{\textwidth}{!}{%
+\begin{tikzpicture}
+    % Hàng 0
+    \node[ent, rectangle split parts=1, text width=3.1cm, align=center] (room) at (-1.4,0) {\textbf{classrooms}\\ \textit{(xem Hình~\ref{fig:erd_class})}};
+    \ent{asg}{(4.1,0)}{assignments}{\pk{id}\\ \fk{classroom\_id}\\ title\\ description\\ type\\ max\_score\\ due\_at, close\_at\\ is\_makeup\\ audience\\ score\_policy\\ \fk{grade\_column\_id}}
+    \ent{sa}{(10.2,0)}{student\_assignments}{\pkfk{assignment\_id}\\ \pkfk{student\_id}\\ business\_status\\ \fk{official\_sub\_id}\\ final\_score\\ feedback\\ \fk{graded\_by}\\ returned\_at}
+    \node[ent, rectangle split parts=1, text width=3.1cm, align=center] (stu) at (14.3,0) {\textbf{students}\\ \textit{(xem Hình~\ref{fig:erd_class})}};
+    % Hàng 1
+    \ent{alg}{(2.05,-6)}{algebra\_assignments}{\pkfk{assignment\_id}\\ latex\_template\\ solution\_expr\\ tolerance\\ max\_attempts}
+    \ent{cod}{(6.15,-6)}{coding\_assignments}{\pkfk{assignment\_id}\\ time\_limit\_ms\\ memory\_limit\_kb}
+    \ent{sub}{(10.2,-6)}{submissions}{\pk{id}\\ \fk{assignment\_id, student\_id}\\ attempt\_no\\ submitted\_at\\ judge\_status\\ verdict\\ auto\_score\\ language\\ source\_code\\ answer\_text}
+    % Hàng 2
+    \ent{var}{(0,-11.5)}{variable\_defs}{\pk{id}\\ \fk{assignment\_id}\\ name\\ kind\\ domain\_spec}
+    \ent{ins}{(4.1,-11.5)}{algebra\_instances}{\pk{id}\\ \fk{assignment\_id}\\ \fk{student\_id}\\ seed\\ params\\ correct\_answer}
+    \ent{tc}{(8.2,-11.5)}{test\_cases}{\pk{id}\\ \fk{assignment\_id}\\ ordinal\\ \fk{input\_file\_id}\\ \fk{output\_file\_id}\\ weight\\ is\_sample}
+    \ent{tres}{(12.7,-11.5)}{test\_results}{\pkfk{submission\_id}\\ \pkfk{test\_case\_id}\\ verdict\\ time\_ms\\ memory\_kb}
+    % Hàng 3
+    \node[ent, rectangle split parts=1, text width=3.1cm, align=center] (stu2) at (4.1,-16.4) {\textbf{students}\\ \textit{(xem Hình~\ref{fig:erd_class})}};
+    \ent{fil}{(8.2,-16.4)}{files}{\pk{id}\\ \fk{uploader\_id}\\ storage\_key\\ original\_name\\ mime\_type\\ size\_bytes\\ sha256\\ scan\_status}
+
+    % classrooms - assignments - student_assignments - students
+    \draw[asc] (room.east) -- node[mul, pos=0.08, above]{1} node[mul, pos=0.92, above]{0..*} (room.east -| asg.west);
+    \draw[asc] (asg.east |- 0,-0.6) -- node[mul, pos=0.06, above]{1} node[mul, pos=0.94, above]{0..*} (sa.west |- 0,-0.6);
+    \draw[asc] (sa.east |- 0,-0.6) -- node[mul, pos=0.06, above]{0..*} node[mul, pos=0.94, above]{1} (stu.west |- 0,-0.6);
+    % Kế thừa
+    \coordinate (bus) at (4.1,-5.0);
+    \draw (alg.north) -- (alg.north |- bus) -- (cod.north |- bus) -- (cod.north);
+    \draw[inh] (bus) -- (asg.south);
+    % student_assignments - submissions
+    \draw[comp] (sa.south) -- node[mul, pos=0.95, right]{1..*} (sub.north);
+    % coding - test_cases
+    \draw[comp] (cod.south) -- ++(0,-0.6) -| node[mul, pos=0.92, right]{1..*} (tc.north);
+    % submissions - test_results
+    \draw[comp] (sub.south) -- ++(0,-0.6) -| node[mul, pos=0.92, right]{0..*} (tres.north);
+    % test_cases - test_results
+    \draw[asc] (tc.east |- 0,-12.3) -- node[mul, pos=0.08, above]{1} node[mul, pos=0.92, above]{0..*} (tres.west |- 0,-12.3);
+    % algebra - variable_defs, algebra_instances
+    \draw[comp] (alg.south) -- (alg.south |- 0,-9.6) -- (var.north |- 0,-9.6) -- node[mul, pos=0.7, right]{1..*} (var.north);
+    \draw (alg.south |- 0,-9.6) -- (ins.north |- 0,-9.6) -- node[mul, pos=0.7, right]{0..*} (ins.north);
+    \node[mul] at ([xshift=0.2cm,yshift=-0.2cm]alg.south) {1};
+    % algebra_instances - students
+    \draw[asc] (ins.south) -- node[mul, pos=0.15, right]{0..*} node[mul, pos=0.85, right]{1} (stu2.north);
+    % test_cases - files
+    \draw[asc] (tc.south) -- node[mul, pos=0.15, right]{0..*} node[mul, pos=0.85, right]{1} (fil.north);
+\end{tikzpicture}}
+\caption{ERD -- Bài tập, Bài nộp và Chấm điểm}
+\label{fig:erd_assign}
+\end{figure}
+
+Hai điểm cần lưu ý trên Hình~\ref{fig:erd_assign}:
+\begin{itemize}[noitemsep]
+    \item \texttt{submissions} tham chiếu \textbf{khóa phức hợp} \texttt{(assignment\_id, student\_id)} của \texttt{student\_assignments}. Nhờ vậy CSDL từ chối bài nộp của sinh viên không được giao bài đó, không cần kiểm tra ở tầng ứng dụng.
+    \item \texttt{student\_assignments.official\_sub\_id} trỏ lại \texttt{submissions} (lần nộp được tính điểm theo \texttt{assignments.score\_policy}: cao nhất hoặc lần cuối). Đường này không vẽ để tránh vòng tròn trên hình.
+\end{itemize}
+
+\subsection{Từ điển dữ liệu}
+\label{sec:dict}
+
+Kiểu viết tắt: \texttt{B} = \texttt{BIGINT}, \texttt{I} = \texttt{INTEGER}, \texttt{SI} = \texttt{SMALLINT}, \texttt{V(n)} = \texttt{VARCHAR(n)}, \texttt{T} = \texttt{TEXT}, \texttt{TS} = \texttt{TIMESTAMPTZ}, \texttt{N(p,s)} = \texttt{NUMERIC}, \texttt{BOOL}, \texttt{J} = \texttt{JSONB}. Cột không ghi \texttt{NULL} là \texttt{NOT NULL}. Ký hiệu khóa như trong ERD.
+
+\small
+\begin{longtable}{|p{2.7cm}|p{7.6cm}|p{5.0cm}|}
+\hline
+\textbf{Bảng} & \textbf{Cột} & \textbf{Ràng buộc / ghi chú} \\ \hline
+\endfirsthead
+\hline
+\textbf{Bảng} & \textbf{Cột} & \textbf{Ràng buộc / ghi chú} \\ \hline
+\endhead
+\multicolumn{3}{|l|}{\textbf{Nhóm 1 -- Người dùng \& xác thực}} \\ \hline
+\texttt{users} & \pk{id} B; full\_name V(100); email V(120); password\_hash V(100); role V(10); created\_at TS & \texttt{email} UNIQUE; \texttt{role} $\in$ \{STUDENT, LECTURER\}. Bảng cha của kế thừa. \\ \hline
+\texttt{lecturers} & \pkfk{user\_id} B; staff\_code V(20); department V(100) & \texttt{staff\_code} UNIQUE. \\ \hline
+\texttt{students} & \pkfk{user\_id} B; mssv V(10); admin\_class V(20) & \texttt{mssv} UNIQUE. \\ \hline
+\texttt{refresh\_tokens} & \pk{id} B; \fk{user\_id} B; token\_hash CHAR(64); expires\_at TS; revoked BOOL & Chỉ lưu băm; xoay vòng mỗi lần làm mới. \\ \hline
+\multicolumn{3}{|l|}{\textbf{Nhóm 2 -- Lớp học}} \\ \hline
+\texttt{courses} & \pk{code} V(10); name V(150); credits SI & Danh mục học phần. \\ \hline
+\texttt{classrooms} & \pk{id} B; \fk{lecturer\_id} B; \fk{course\_code} V(10); name V(100); semester CHAR(5); join\_code CHAR(8); status V(10); rounding\_digits SI & \texttt{join\_code} UNIQUE; \texttt{rounding\_digits} $\in$ \{1,2\}; \texttt{status} $\in$ \{ACTIVE, ARCHIVED\}. \\ \hline
+\texttt{class\_schedules} & \pk{id} B; \fk{classroom\_id} B; weekday SI; period\_from SI; period\_to SI; room V(20) & \texttt{weekday} 2..8; \texttt{period\_from} $\le$ \texttt{period\_to}. \\ \hline
+\texttt{enrollments} & \pkfk{classroom\_id} B; \pkfk{student\_id} B; joined\_at TS; status V(10); process\_score N(4,2) NULL; exam\_banned BOOL & \texttt{process\_score}, \texttt{exam\_banned} là kết quả lưu sẵn của UC\_14 (Mục~\ref{sec:nf}). \\ \hline
+\texttt{announcements} & \pk{id} B; \fk{classroom\_id} B; \fk{author\_id} B; title V(200); content T; created\_at TS & UC\_17, UC\_18. \\ \hline
+\texttt{resources} & \pk{id} B; \fk{classroom\_id} B; \fk{file\_id} B; title V(200); week\_no SI NULL; created\_at TS & Tài liệu theo tuần/chủ đề. \\ \hline
+\multicolumn{3}{|l|}{\textbf{Nhóm 3 -- Tệp}} \\ \hline
+\texttt{files} & \pk{id} B; \fk{uploader\_id} B; storage\_key V(200); original\_name V(255); mime\_type V(100); size\_bytes B; sha256 CHAR(64); scan\_status V(10); created\_at TS & \texttt{storage\_key} UNIQUE; \texttt{size\_bytes} $\le$ 50\,MB (NFR 1); \texttt{scan\_status} $\in$ \{PENDING, CLEAN, INFECTED\}. Nội dung tệp nằm ở Object Storage. \\ \hline
+\texttt{assignment\_files} & \pkfk{assignment\_id} B; \pkfk{file\_id} B & Tệp hướng dẫn của bài tập. \\ \hline
+\texttt{submission\_files} & \pkfk{submission\_id} B; \pkfk{file\_id} B & Tệp bài nộp (bài thông thường). \\ \hline
+\multicolumn{3}{|l|}{\textbf{Nhóm 4 -- Bài tập}} \\ \hline
+\texttt{assignments} & \pk{id} B; \fk{classroom\_id} B; title V(200); description T; type V(10); max\_score N(5,2); due\_at TS; close\_at TS; is\_makeup BOOL; audience V(10); score\_policy V(5); \fk{grade\_column\_id} B NULL; created\_at TS & \texttt{type} $\in$ \{REGULAR, CODING, ALGEBRA\}; \texttt{due\_at} $\le$ \texttt{close\_at}; \texttt{audience} $\in$ \{ALL, SELECTED\}; \texttt{score\_policy} $\in$ \{BEST, LAST\}. Khóa ngoại phức hợp \texttt{(grade\_column\_id, classroom\_id)} (Mục~\ref{sec:ddl}). \\ \hline
+\texttt{coding\_assignments} & \pkfk{assignment\_id} B; time\_limit\_ms I; memory\_limit\_kb I & Chỉ khi \texttt{type}=CODING. \\ \hline
+\texttt{coding\_languages} & \pkfk{assignment\_id} B; \pk{language} V(10) & $\in$ \{C, CPP, PYTHON\}. \\ \hline
+\texttt{test\_cases} & \pk{id} B; \fk{assignment\_id} B; ordinal SI; \fk{input\_file\_id} B; \fk{output\_file\_id} B; weight N(5,2); is\_sample BOOL & \texttt{(assignment\_id, ordinal)} UNIQUE; \texttt{weight} $>0$; \texttt{is\_sample}=TRUE thì hiển thị cho sinh viên. \\ \hline
+\texttt{algebra\_assignments} & \pkfk{assignment\_id} B; latex\_template T; solution\_expr T; tolerance DOUBLE; max\_attempts SI & \texttt{tolerance} mặc định $10^{-6}$. \\ \hline
+\texttt{variable\_defs} & \pk{id} B; \fk{assignment\_id} B; name V(20); kind V(10); domain\_spec J & \texttt{(assignment\_id, name)} UNIQUE; \texttt{kind} $\in$ \{RANGE, SET, FUNCTION\}. \\ \hline
+\texttt{algebra\_instances} & \pk{id} B; \fk{assignment\_id} B; \fk{student\_id} B; seed B; params J; correct\_answer T & \texttt{(assignment\_id, student\_id)} UNIQUE: mỗi sinh viên đúng một đề. \\ \hline
+\multicolumn{3}{|l|}{\textbf{Nhóm 5 -- Bài nộp \& chấm điểm}} \\ \hline
+\texttt{student\_assignments} & \pkfk{assignment\_id} B; \pkfk{student\_id} B; business\_status V(16); \fk{official\_sub\_id} B NULL; final\_score N(5,2) NULL; feedback T NULL; \fk{graded\_by} B NULL; returned\_at TS NULL & \texttt{business\_status} $\in$ \{NOT\_TURNED\_IN, TURNED\_IN, TURNED\_IN\_LATE, RESUBMITTED, RETURNED\}. Tạo khi giao bài. \\ \hline
+\texttt{submissions} & \pk{id} B; \fk{assignment\_id, student\_id} B; attempt\_no SI; submitted\_at TS; judge\_status V(12) NULL; verdict V(4) NULL; auto\_score N(5,2) NULL; language V(10) NULL; source\_code T NULL; answer\_text T NULL & \texttt{(assignment\_id, student\_id, attempt\_no)} UNIQUE; \texttt{octet\_length(source\_code)} $\le$ 65536; \texttt{judge\_status} $\in$ \{PENDING, QUEUED, COMPILING, RUNNING, JUDGED, SYSTEM\_ERROR\}; NULL với bài thông thường. \\ \hline
+\texttt{test\_results} & \pkfk{submission\_id} B; \pkfk{test\_case\_id} B; verdict V(4); time\_ms I; memory\_kb I & \texttt{verdict} $\in$ \{AC, WA, TLE, MLE, RTE\}. CE không có dòng nào. \\ \hline
+\multicolumn{3}{|l|}{\textbf{Nhóm 6 -- Sổ điểm}} \\ \hline
+\texttt{grade\_columns} & \pk{id} B; \fk{classroom\_id} B; name V(100); position SI; weight N(5,2); source V(10); makeup\_policy V(15) NULL; archived\_at TS NULL & \texttt{(id, classroom\_id)} UNIQUE; \texttt{weight} 0..100; \texttt{source} $\in$ \{MANUAL, ATTENDANCE, ASSIGNMENT\}; \texttt{makeup\_policy} $\in$ \{REPLACE\_LOWEST, ADD\}. Xóa cột = đặt \texttt{archived\_at}. \\ \hline
+\texttt{grade\_entries} & \pkfk{column\_id} B; \pkfk{student\_id} B; value N(4,2) NULL; is\_override BOOL; updated\_at TS & \texttt{value} 0..10; \texttt{is\_override}=TRUE thì không bị tính tự động ghi đè. \\ \hline
+\texttt{grade\_entry\_history} & \pk{id} B; \fk{column\_id, student\_id} B; old\_value N(4,2) NULL; new\_value N(4,2) NULL; source V(12); \fk{changed\_by} B NULL; changed\_at TS & Chỉ thêm, không sửa/xóa. \texttt{changed\_by} NULL = hệ thống. \\ \hline
+\multicolumn{3}{|l|}{\textbf{Nhóm 7 -- Điểm danh}} \\ \hline
+\texttt{attendance\_sessions} & \pk{id} B; \fk{classroom\_id} B; session\_date DATE; pin\_secret V(32) NULL; opened\_at TS; duration\_min SI; late\_after\_min SI; status V(8) & \texttt{pin\_secret} NULL = điểm danh thủ công; \texttt{status} $\in$ \{OPEN, CLOSED\}. \\ \hline
+\texttt{attendance\_records} & \pkfk{session\_id} B; \pkfk{student\_id} B; status V(10); checked\_at TS NULL; failed\_attempts SI; \fk{modified\_by} B NULL & Tạo đủ mọi sinh viên khi mở phiên, mặc định ABSENT; \texttt{status} $\in$ \{PRESENT, LATE, EXCUSED, ABSENT\}; \texttt{failed\_attempts} $\ge 5$ thì khóa. \\ \hline
+\multicolumn{3}{|l|}{\textbf{Nhóm 8 -- Nhắc nhở \& thông báo}} \\ \hline
+\texttt{reminder\_rules} & \pk{id} B; \fk{classroom\_id} B; absence\_limit SI; missing\_limit SI; template T; enabled BOOL & Quy tắc nhắc nhở tự động theo ngưỡng vắng/nợ bài. \\ \hline
+\texttt{notifications} & \pk{id} B; \fk{student\_id} B; \fk{rule\_id} B NULL; \fk{sender\_id} B NULL; title V(200); content T; kind V(10); is\_read BOOL; created\_at TS & \texttt{kind} $\in$ \{AUTO, MANUAL\}; \texttt{rule\_id} NULL khi gửi thủ công. \\ \hline
+\texttt{export\_logs} & \pk{id} B; \fk{classroom\_id} B; \fk{lecturer\_id} B; template V(20); created\_at TS & Lịch sử xuất Excel (UC\_15). \\ \hline
+\end{longtable}
+\normalsize
+
+\subsection{Kiểm tra chuẩn hóa đến 3NF}
+\label{sec:nf}
+
+\begin{itemize}[noitemsep]
+    \item \textbf{1NF:} mọi cột đơn trị. Các thuộc tính đa trị đã tách: lịch học $\rightarrow$ \texttt{class\_schedules}; ngôn ngữ cho phép $\rightarrow$ \texttt{coding\_languages}; tệp đính kèm $\rightarrow$ \texttt{assignment\_files}, \texttt{submission\_files}.
+    \item \textbf{2NF:} với các bảng có khóa phức hợp (\texttt{enrollments}, \texttt{student\_assignments}, \texttt{grade\_entries}, \texttt{attendance\_records}, \texttt{test\_results}), mọi cột không khóa phụ thuộc vào \emph{toàn bộ} khóa. Ví dụ \texttt{business\_status} phụ thuộc cả \texttt{assignment\_id} lẫn \texttt{student\_id}, không chỉ một trong hai; nếu để ở \texttt{submissions} thì phụ thuộc không đầy đủ vào khóa \texttt{(assignment\_id, student\_id, attempt\_no)} -- đây chính là lý do tách bảng ở Bảng~\ref{tab:diff}.
+    \item \textbf{3NF:} không có phụ thuộc bắc cầu giữa cột không khóa. Đã xử lý ca điển hình \texttt{maHocPhan} $\rightarrow$ tên học phần (bảng \texttt{courses}). Thông tin giảng viên (họ tên, email) nằm ở \texttt{users}, \texttt{classrooms} chỉ giữ \texttt{lecturer\_id}; thông tin sinh viên chỉ ở \texttt{users}/\texttt{students}.
+\end{itemize}
+
+\textbf{Phi chuẩn hóa có kiểm soát} (chủ ý, có lý do và cơ chế giữ nhất quán):
+
+\begin{table}[H]
+\centering
+\small
+\begin{tabular}{|m{3.7cm}|m{4.6cm}|m{5.9cm}|}
+\hline
+\textbf{Cột} & \textbf{Dữ liệu gốc} & \textbf{Lý do giữ và cách đồng bộ} \\ \hline
+\texttt{submissions.verdict} & Tổng hợp từ \texttt{test\_results} & Bài CE không có dòng \texttt{test\_results}; danh sách bài nộp cần hiển thị phán quyết mà không \texttt{JOIN}. Worker ghi cùng giao dịch với \texttt{test\_results}. \\ \hline
+\texttt{student\_assignments.official\_sub\_id} & Lần nộp cao nhất/cuối trong \texttt{submissions} & Tránh tính \texttt{MAX} mỗi lần mở sổ điểm. Cập nhật trong giao dịch khi Worker lưu kết quả. \\ \hline
+\texttt{enrollments.process\_score}, \texttt{exam\_banned} & Tính từ \texttt{grade\_entries} (UC\_14) & Xuất Excel và danh sách lớp đọc rất nhiều, cần $<500$\,ms (NFR 2). \texttt{GradeSyncService} cập nhật mỗi lần có sự kiện UC\_14; có thể tính lại toàn bộ từ \texttt{grade\_entries}. \\ \hline
+\texttt{variable\_defs.domain\_spec}, \texttt{algebra\_instances.params} (\texttt{JSONB}) & -- & Miền giá trị và bộ tham số có cấu trúc khác nhau theo loại biến; chỉ đọc nguyên khối, không truy vấn theo từng phần tử. Ứng dụng kiểm tra lược đồ JSON. \\ \hline
+\end{tabular}
+\caption{Các chỗ phi chuẩn hóa có kiểm soát}
+\end{table}
+
+\subsection{Ràng buộc toàn vẹn quan trọng và đoạn DDL minh họa}
+\label{sec:ddl}
+
+Các ràng buộc sau do CSDL bảo đảm (không dựa vào ứng dụng), vì lỗi ở đây làm sai điểm của sinh viên:
+\begin{enumerate}[noitemsep]
+    \item Bài nộp chỉ hợp lệ khi sinh viên được giao bài: khóa ngoại phức hợp \texttt{submissions(assignment\_id, student\_id)} $\rightarrow$ \texttt{student\_assignments}.
+    \item Bài tập chỉ liên kết cột điểm \textbf{của cùng lớp}: \texttt{grade\_columns} có \texttt{UNIQUE (id, classroom\_id)}; \texttt{assignments} có khóa ngoại phức hợp \texttt{(grade\_column\_id, classroom\_id)} $\rightarrow$ \texttt{grade\_columns(id, classroom\_id)}.
+    \item Một sinh viên một đề đại số: \texttt{UNIQUE (assignment\_id, student\_id)} trên \texttt{algebra\_instances}; một lần nộp một số thứ tự: \texttt{UNIQUE (assignment\_id, student\_id, attempt\_no)}.
+    \item \texttt{CHECK (due\_at <= close\_at)}, \texttt{CHECK (weight BETWEEN 0 AND 100)}, \texttt{CHECK (value BETWEEN 0 AND 10)}, \texttt{CHECK (octet\_length(source\_code) <= 65536)}.
+\end{enumerate}
+Hai ràng buộc không biểu diễn được bằng \texttt{CHECK} một bảng và do tầng ứng dụng kiểm tra (có kiểm thử ở tuần 11): tổng trọng số các cột chưa lưu trữ của một lớp bằng 100\% (UC\_12, kiểm tra khi lưu cấu hình) và \texttt{final\_score} $\le$ \texttt{max\_score}.
+
+\begin{verbatim}
+CREATE TABLE student_assignments (
+  assignment_id   BIGINT NOT NULL REFERENCES assignments(id) ON DELETE CASCADE,
+  student_id      BIGINT NOT NULL REFERENCES students(user_id),
+  business_status VARCHAR(16) NOT NULL DEFAULT 'NOT_TURNED_IN'
+    CHECK (business_status IN ('NOT_TURNED_IN','TURNED_IN','TURNED_IN_LATE',
+                               'RESUBMITTED','RETURNED')),
+  official_sub_id BIGINT,   -- FK to submissions(id), added after submissions
+  final_score     NUMERIC(5,2) CHECK (final_score >= 0),
+  feedback        TEXT,
+  graded_by       BIGINT REFERENCES lecturers(user_id),
+  returned_at     TIMESTAMPTZ,
+  PRIMARY KEY (assignment_id, student_id)
+);
+
+CREATE TABLE submissions (
+  id            BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+  assignment_id BIGINT NOT NULL,
+  student_id    BIGINT NOT NULL,
+  attempt_no    SMALLINT NOT NULL,
+  submitted_at  TIMESTAMPTZ NOT NULL DEFAULT now(),
+  judge_status  VARCHAR(12),
+  verdict       VARCHAR(4),
+  auto_score    NUMERIC(5,2),
+  language      VARCHAR(10),
+  source_code   TEXT CHECK (octet_length(source_code) <= 65536),
+  answer_text   TEXT,
+  UNIQUE (assignment_id, student_id, attempt_no),
+  FOREIGN KEY (assignment_id, student_id)
+    REFERENCES student_assignments(assignment_id, student_id)
+);
+\end{verbatim}
+
+% =============================================================
+\section{Thiết kế kiến trúc hệ thống}
+\label{sec:arch}
+% =============================================================
+
+\subsection{Yêu cầu chi phối kiến trúc}
+
+\begin{table}[H]
+\centering
+\small
+\begin{tabular}{|m{4.4cm}|m{9.8cm}|}
+\hline
+\textbf{Yêu cầu} & \textbf{Quyết định kiến trúc} \\ \hline
+Chịu tải sát hạn nộp (NFR 2) & Bài lập trình chấm bất đồng bộ qua hàng đợi, API trả \texttt{202} ngay; tệp tải thẳng lên Object Storage bằng URL ký sẵn, không đi qua API; API không trạng thái nên chạy nhiều bản sau Nginx. \\ \hline
+Chấm mã không tin cậy (an toàn) & Judge Worker là tiến trình tách biệt khỏi API, mỗi bài chạy trong container Sandbox riêng (thiết kế chi tiết ở tuần 6). \\ \hline
+Trả kết quả không cần tải lại trang & Kênh WebSocket đẩy phán quyết; REST giữ vai trò dự phòng. \\ \hline
+Lưu tệp an toàn, $\le 50$\,MB (NFR 1) & Object Storage tương thích S3, kiểm tra loại tệp và quét mã độc trước khi cho tải về. \\ \hline
+Phản hồi $<500$\,ms (NFR 2) & Chỉ mục theo truy vấn (Mục~\ref{sec:index}); điểm quá trình lưu sẵn; hạn chế tần suất nộp bằng bộ đếm trong bộ nhớ. \\ \hline
+Toàn vẹn dữ liệu (NFR 3) & Một CSDL quan hệ duy nhất là nguồn sự thật; hàng đợi chỉ chứa mã bài nộp, không chứa dữ liệu. \\ \hline
+\end{tabular}
+\caption{Ánh xạ yêu cầu phi chức năng sang quyết định kiến trúc}
+\end{table}
+
+\subsection{Phong cách kiến trúc và lựa chọn công nghệ}
+
+Hệ thống theo kiến trúc \textbf{Client -- Server nhiều tầng}, trong đó phía máy chủ là một \textbf{khối API duy nhất chia module} (modular monolith) cộng với các tiến trình nền tách riêng cho việc chấm bài. Không chọn microservice: đồ án một sinh viên, một nhóm nghiệp vụ gắn chặt (lớp học -- bài tập -- sổ điểm), chi phí vận hành và truyền thông giữa dịch vụ không mang lại lợi ích tương xứng. Ranh giới \emph{duy nhất} tách riêng là Judge Worker, vì nó có yêu cầu bảo mật và co giãn khác hẳn.
+
+\begin{table}[H]
+\centering
+\small
+\begin{tabular}{|m{2.6cm}|m{3.6cm}|m{7.8cm}|}
+\hline
+\textbf{Thành phần} & \textbf{Đề xuất} & \textbf{Lý do; phương án thay thế} \\ \hline
+Backend API & Python 3.12, \textbf{FastAPI} & Bộ so khớp đại số (SymPy) và Docker SDK đều là thư viện Python nên \texttt{AlgebraGrader} và \texttt{JudgeWorker} dùng chung ngôn ngữ, không phải dựng thêm dịch vụ; sinh sẵn tài liệu OpenAPI/Swagger (yêu cầu tuần 7); hỗ trợ \texttt{async} và WebSocket. Thay thế: Node.js/NestJS hoặc Spring Boot -- phải gọi sang Python để chạy SymPy. \\ \hline
+Frontend & React + Vite, \textbf{Monaco Editor}, KaTeX & Monaco là bộ soạn mã của VS Code (tô màu cú pháp C/C++/Python); KaTeX hiển thị mẫu đề LaTeX của bài đại số. Giao diện đáp ứng (responsive) cho điểm danh trên điện thoại (NFR 4). \\ \hline
+CSDL & \textbf{PostgreSQL 16} & Xem Mục~\ref{sec:db}. \\ \hline
+Hàng đợi & \textbf{Redis 7 Streams} & So sánh bên dưới. \\ \hline
+Lưu trữ tệp & \textbf{MinIO} (tương thích S3) & Tự lưu trữ được trên một máy; về sau chuyển sang S3 thật mà không đổi mã. \\ \hline
+Quét tệp & ClamAV & Quét cơ bản theo NFR 1; chạy bất đồng bộ sau khi tải lên. \\ \hline
+Triển khai & Docker Compose, Nginx & Một lệnh dựng toàn bộ hệ thống cho buổi demo và kiểm thử tải ở tuần 11. \\ \hline
+\end{tabular}
+\caption{Lựa chọn công nghệ (đề xuất)}
+\end{table}
+
+\textbf{So sánh công nghệ hàng đợi.} Yêu cầu: giao việc cho đúng một Worker, ghi nhận hoàn thành (ack), \emph{giao lại} khi Worker chết giữa chừng (để thực hiện thử lại tối đa 3 lần ở tuần 4), và đơn giản để vận hành.
+
+\begin{table}[H]
+\centering
+\small
+\begin{tabular}{|m{3.0cm}|m{3.7cm}|m{3.6cm}|m{3.4cm}|}
+\hline
+\textbf{Phương án} & \textbf{Giao lại khi Worker chết} & \textbf{Chi phí vận hành} & \textbf{Nhận xét} \\ \hline
+\textbf{Redis Streams} + nhóm tiêu thụ & Có: \texttt{XACK}, \texttt{XAUTOCLAIM} lấy lại việc treo quá hạn, đếm số lần giao & Thấp; dùng chung Redis với Pub/Sub, bộ đếm giới hạn tần suất & \textbf{Chọn} \\ \hline
+RabbitMQ & Có (ack, requeue) & Thêm một dịch vụ riêng chỉ để làm hàng đợi & Mạnh hơn cần thiết \\ \hline
+Celery + Redis & Có, nhưng cấu hình ack muộn và \texttt{visibility\_timeout} dễ sai & Thêm tầng trừu tượng & Gánh nặng cấu hình, khó kiểm soát vòng đời trạng thái đã thiết kế \\ \hline
+Kafka & Có (offset) & Cao & Quá nặng cho vài trăm việc mỗi phút \\ \hline
+PostgreSQL \texttt{SKIP LOCKED} & Có, tự cài & Không thêm dịch vụ & Phương án dự phòng; đẩy thêm tải vào CSDL đúng lúc sát hạn \\ \hline
+\end{tabular}
+\caption{So sánh công nghệ hàng đợi}
+\end{table}
+
+\subsection{Sơ đồ kiến trúc}
+
+\begin{figure}[H]
+\centering
+\resizebox{\textwidth}{!}{%
+\begin{tikzpicture}
+    % Cột máy khách và proxy
+    \node[box, text width=2.8cm] (br) at (0,0) {\textbf{Trình duyệt}\\ React SPA\\ Monaco, KaTeX};
+    \node[box, text width=2.4cm] (ng) at (4.6,0) {\textbf{Nginx}\\ TLS, proxy,\\ tệp tĩnh};
+    \node[box, text width=3.6cm, minimum height=3.2cm] (api) at (9.5,0) {\textbf{API Server} (FastAPI)\\ $\times 2$ bản\\[2pt] REST $\cdot$ WebSocket Gateway\\ AlgebraGrader (SymPy)\\ GradeSyncService};
+    % Cột dữ liệu
+    \node[box, text width=3.2cm, fill=blue!6] (s3) at (15,3.6) {\textbf{MinIO}\\ tệp bài nộp, tài liệu,\\ test case};
+    \node[box, text width=3.2cm, fill=blue!6] (pg) at (15,1.2) {\textbf{PostgreSQL}\\ nguồn sự thật};
+    \node[box, text width=3.2cm, fill=blue!6] (rd) at (15,-1.6) {\textbf{Redis}\\ Stream \texttt{judge.jobs}\\ Pub/Sub \texttt{judge.done}\\ bộ đếm tần suất, PIN};
+    % Tiến trình nền
+    \node[box, text width=3.2cm] (wk) at (15,-5.6) {\textbf{Judge Worker} $\times 4$\\ 1 bài / Worker};
+    \node[box, text width=3.2cm] (sc) at (15,-7.9) {\textbf{Scheduler} $\times 1$\\ nhắc nhở, khôi phục bài treo};
+    \node[box, text width=3.4cm, fill=red!8] (sb) at (9.5,-5.6) {\textbf{Sandbox}\\ container dùng một lần: không mạng, giới hạn RAM/CPU/tiến trình};
+    \begin{scope}[on background layer]
+        \node[draw, dashed, rounded corners=4pt, fit=(wk)(sc), inner sep=0.3cm] (bg) {};
+    \end{scope}
+    \node[font=\scriptsize, text width=3.6cm, align=center, below=0.1cm of bg] {Tiến trình nền (cùng ảnh Docker với API, khác lệnh khởi chạy)};
+
+    \draw[flow, <->] (br) -- node[above]{HTTPS/WSS} (ng);
+    \draw[flow, <->] (ng) -- node[above]{HTTP/WS} (api);
+    \draw[flow, <->] (api.east |- pg.west) -- node[above]{SQL} (pg.west);
+    \draw[flow, <->] (api.east |- rd.west) -- node[above]{XADD, SUBSCRIBE} (rd.west);
+    \draw[flow] (api.north east) |- node[above, pos=0.8]{URL ký sẵn} (s3.west);
+    \draw[flow, dashed] (br.north) -- ++(0,3.6) -| node[above, pos=0.15]{PUT/GET tệp qua URL ký sẵn} ([xshift=-1cm]s3.north);
+    \draw[flow, <->] (rd.south) -- node[left, align=right]{XREADGROUP, XACK\\ PUBLISH} (wk.north);
+    \draw[flow] (wk.west) -- node[above]{\texttt{docker run}} (sb.east);
+    \draw[flow] (wk.east) -- ++(1.2,0) |- (pg.east);
+    \draw[flow] (wk.east) -- ++(1.2,0) |- (s3.east);
+    \node[font=\scriptsize, rotate=90, anchor=south] at (18.1,-1.2) {SQL; lấy test case};
+\end{tikzpicture}}
+\caption{Sơ đồ kiến trúc tổng thể}
+\label{fig:arch}
+\end{figure}
+
+\subsection{Hàng đợi chấm bài và số lượng Judge Worker}
+
+\textbf{Luồng dữ liệu.} (1) API ghi \texttt{submissions} với \texttt{judge\_status = PENDING} và \emph{commit}; (2) \emph{sau đó} \texttt{XADD} mã bài nộp vào stream \texttt{judge.jobs}, cập nhật \texttt{QUEUED}; (3) Worker lấy bằng \texttt{XREADGROUP}, chấm, ghi kết quả vào CSDL rồi \texttt{XACK}; (4) Worker \texttt{PUBLISH} sự kiện lên kênh \texttt{judge.done}. Thứ tự ``CSDL trước, hàng đợi sau'' bảo đảm không bao giờ có việc trong hàng đợi mà CSDL không biết.
+
+\textbf{Độ tin cậy.}
+\begin{itemize}[noitemsep]
+    \item \emph{Worker chết giữa chừng:} việc nằm trong danh sách chờ xác nhận (PEL) của nhóm tiêu thụ; Scheduler quét \texttt{XAUTOCLAIM} các việc treo quá 120 giây (lớn hơn thời gian biên dịch tối đa cộng $\sum$ Time Limit các test cộng dự phòng) và giao cho Worker khác. Việc có số lần giao quá 3 thì chuyển \texttt{SYSTEM\_ERROR} và thông báo giảng viên, đúng vòng đời trạng thái chấm ở Mục~2.3 của báo cáo tuần 4.
+    \item \emph{Mất dữ liệu Redis:} bật \texttt{appendonly yes} (\texttt{everysec}); ngoài ra Scheduler định kỳ tìm các bài \texttt{PENDING}/\texttt{QUEUED} quá 2 phút trong CSDL (nhờ chỉ mục một phần, Mục~\ref{sec:index}) và đưa lại hàng đợi. CSDL luôn là nguồn sự thật.
+    \item \emph{Chấm trùng:} có thể xảy ra khi việc bị giao lại trong lúc Worker cũ vẫn chạy. Ghi kết quả là \textbf{lũy đẳng}: \texttt{UPDATE ... WHERE id = ? AND judge\_status <> 'JUDGED'}; Worker nào ghi sau thấy 0 dòng thì bỏ kết quả.
+\end{itemize}
+
+\textbf{Số lượng Judge Worker.} Mỗi Worker chấm một bài tại một thời điểm, mỗi bài chiếm tối đa một lõi CPU (giới hạn ở Sandbox). Ước lượng theo các giả định sau, sẽ \emph{kiểm chứng bằng thử tải ở tuần 11}:
+\begin{itemize}[noitemsep]
+    \item Thời gian chấm trung bình một bài $\approx 4$ giây (biên dịch 1,5\,s; 10 test, mỗi test $\approx 0{,}25$\,s) $\Rightarrow$ một Worker $\approx 15$ bài/phút.
+    \item Cấu hình ban đầu \textbf{4 Worker} $\approx 60$ bài/phút, trên máy 4--8 lõi (chừa lõi cho API, CSDL).
+    \item Kịch bản xấu: 200 sinh viên cùng nộp trong phút cuối. Giới hạn 1 lần/30\,s/sinh viên nên tối đa 400 bài/phút lúc đỉnh; hàng đợi hấp thụ và xả hết sau khoảng 4--7 phút. Sinh viên thấy ``Đang chờ chấm'' (không bị lỗi), vì Due Date xét theo \texttt{submitted\_at} lúc nhận chứ không phải lúc chấm xong.
+    \item Có thể tăng lên \textbf{8 Worker} ($\approx 120$ bài/phút) bằng \texttt{docker compose up -{}-scale worker=8} mà không đổi mã.
+\end{itemize}
+
+\subsection{Kênh WebSocket}
+
+\begin{itemize}[noitemsep]
+    \item \textbf{Xác thực:} trình duyệt không gửi được tiêu đề tùy ý khi mở WebSocket, nên trước tiên gọi \texttt{POST /ws-ticket} (kèm JWT) để nhận một vé dùng một lần, hết hạn sau 30 giây, rồi mở \texttt{wss://.../ws?ticket=...}. Không đặt JWT vào URL vì URL bị ghi nhật ký.
+    \item \textbf{Đăng ký:} client gửi \texttt{subscribe(submission\_id)}; API chỉ chấp nhận nếu sinh viên là chủ bài nộp hoặc người dùng là giảng viên của lớp.
+    \item \textbf{Nhiều bản API:} mỗi bản API đăng ký (\texttt{SUBSCRIBE}) kênh Redis \texttt{judge.done} và chỉ chuyển tiếp sự kiện cho các socket đang nối vào chính nó. Worker không cần biết sinh viên đang nối vào bản API nào.
+    \item \textbf{Dự phòng:} WebSocket chỉ là tối ưu độ trễ. Khi mất kết nối hoặc mở lại trang, giao diện gọi \texttt{GET /submissions/\{id\}} lấy trạng thái hiện tại; kết quả không bao giờ chỉ tồn tại trên kênh đẩy.
+\end{itemize}
+
+\subsection{Lưu trữ tệp}
+
+\begin{enumerate}[noitemsep]
+    \item Giao diện xin API một \emph{URL ký sẵn} (\texttt{PUT}, hạn 5 phút, giới hạn kích thước 50\,MB bằng chính sách của MinIO) rồi tải thẳng lên MinIO: dung lượng tải không đi qua API, điều quan trọng khi cả lớp nộp cùng lúc.
+    \item Giao diện gọi \texttt{POST /submissions} kèm khóa tệp. API kiểm tra tệp tồn tại, đúng kích thước và phần mở rộng thuộc danh sách cho phép, rồi ghi bảng \texttt{files} với \texttt{scan\_status = PENDING}.
+    \item Tiến trình quét (ClamAV) cập nhật \texttt{CLEAN} hoặc \texttt{INFECTED}; chỉ tệp \texttt{CLEAN} mới được cấp URL tải về cho giảng viên.
+    \item Mã nguồn bài lập trình ($\le 64$\,KB) lưu thẳng trong \texttt{submissions.source\_code}, không qua Object Storage, để Worker chỉ cần đọc CSDL. Test case ẩn (\texttt{.in/.out}) lưu ở MinIO, \emph{không} có URL công khai; chỉ Worker truy cập.
+\end{enumerate}
+
+\subsection{Xác thực và phân quyền}
+
+\begin{itemize}[noitemsep]
+    \item \textbf{Đăng nhập:} mật khẩu băm bằng Argon2id (hoặc bcrypt). Sau đăng nhập API cấp \emph{access token} JWT sống 15 phút (giữ trong bộ nhớ trình duyệt) và \emph{refresh token} sống 7 ngày (cookie \texttt{HttpOnly}, \texttt{Secure}, \texttt{SameSite=Strict}); refresh token xoay vòng mỗi lần dùng, chỉ lưu băm ở \texttt{refresh\_tokens}, phát hiện dùng lại thì thu hồi cả chuỗi.
+    \item \textbf{Hai lớp kiểm tra quyền} cho mọi API gắn với một lớp: (1) vai trò (\texttt{role}) cho phép thao tác; (2) \emph{tư cách thành viên}: sinh viên phải có dòng trong \texttt{enrollments}, giảng viên phải là \texttt{classrooms.lecturer\_id}. Lớp (2) ngăn sinh viên đoán mã bài nộp của người khác (lỗi IDOR).
+    \item Kiểm tra quyền đặt ở một hàm phụ thuộc dùng chung của tầng API, không rải trong từng hàm xử lý.
+\end{itemize}
+
+\subsection{Triển khai}
+
+\begin{table}[H]
+\centering
+\small
+\begin{tabular}{|m{2.6cm}|m{1.6cm}|m{10cm}|}
+\hline
+\textbf{Dịch vụ} & \textbf{Số bản} & \textbf{Ghi chú} \\ \hline
+\texttt{nginx} & 1 & Chấm dứt TLS; chuyển \texttt{/api}, \texttt{/ws} về API; phục vụ tệp tĩnh của SPA. \\ \hline
+\texttt{api} & 2 & Không trạng thái; trạng thái nằm ở PostgreSQL và Redis. \\ \hline
+\texttt{worker} & 4 (tăng được) & \textbf{Duy nhất} dịch vụ được phép gọi Docker. \\ \hline
+\texttt{scheduler} & 1 & Nhắc nhở định kỳ (\texttt{ReminderScheduler}), khôi phục bài treo; chạy một bản để tránh gửi trùng. \\ \hline
+\texttt{postgres}, \texttt{redis}, \texttt{minio}, \texttt{clamav} & 1 & Có volume lưu trữ; sao lưu \texttt{pg\_dump} hằng ngày. \\ \hline
+\end{tabular}
+\caption{Các dịch vụ trong Docker Compose}
+\end{table}
+
+% =============================================================
+\section{Thiết kế chỉ mục}
+\label{sec:index}
+% =============================================================
+
+Nguyên tắc: khóa chính và \texttt{UNIQUE} đã tự có chỉ mục; chỉ thêm chỉ mục khi có truy vấn tần suất cao cụ thể, và hạn chế chỉ mục trên bảng ghi nhiều (\texttt{submissions}) vì mỗi chỉ mục làm chậm thao tác \texttt{INSERT} đúng lúc sát hạn.
+
+\begin{table}[H]
+\centering
+\footnotesize
+\begin{tabular}{|c|m{4.1cm}|m{4.9cm}|m{3.6cm}|}
+\hline
+\textbf{\#} & \textbf{Truy vấn tần suất cao} & \textbf{Chỉ mục} & \textbf{Lý do} \\ \hline
+1 & Đăng nhập theo email & \texttt{users(email)} UNIQUE & Có sẵn từ ràng buộc. \\ \hline
+2 & Tham gia lớp bằng mã; lớp của giảng viên & \texttt{classrooms(join\_code)} UNIQUE; \texttt{classrooms(lecturer\_id)} & Tra cứu một dòng; liệt kê lớp. \\ \hline
+3 & ``Lớp của tôi'' (sinh viên) & \texttt{enrollments(student\_id)} & Khóa chính \texttt{(classroom\_id, student\_id)} chỉ phục vụ chiều theo lớp. \\ \hline
+4 & Danh sách bài tập của lớp theo hạn nộp & \texttt{assignments(classroom\_id, due\_at)} & Lọc theo lớp, sắp theo hạn không cần sắp xếp thêm. \\ \hline
+5 & ``Việc cần làm'' của sinh viên & \texttt{student\_assignments(student\_id, business\_status)} & Khóa chính chỉ phục vụ chiều theo bài tập; đây là chiều theo sinh viên. \\ \hline
+6 & Giảng viên xem bài nộp của một bài tập, mới nhất trước & \texttt{submissions(assignment\_id, submitted\_at DESC)} & Trang chấm bài, phân trang. \\ \hline
+7 & Sinh viên xem lịch sử nộp; tính số lần đã nộp; chặn nộp quá nhanh & \texttt{UNIQUE (assignment\_id, student\_id, attempt\_no)} & Có sẵn; tiền tố \texttt{(assignment\_id, student\_id)} phục vụ cả ba truy vấn. \\ \hline
+8 & Tìm bài đang chờ chấm bị treo & \texttt{submissions(submitted\_at)}, chỉ các dòng có \texttt{judge\_status} khác \texttt{JUDGED} (một phần) & Chỉ chỉ mục các dòng chưa xong (vài chục), không phải hàng chục nghìn bài đã chấm. \\ \hline
+9 & Chi tiết kết quả các test của một bài nộp & \texttt{test\_results} khóa chính \texttt{(submission\_id, test\_case\_id)} & Có sẵn. \\ \hline
+10 & Mở sổ điểm của lớp: các cột, rồi ô điểm theo cột & \texttt{grade\_columns(classroom\_id, position)}; \texttt{grade\_entries} khóa chính \texttt{(column\_id, student\_id)} & Hai bước đều theo tiền tố khóa. \\ \hline
+11 & Sinh viên xem bảng điểm cá nhân & \texttt{grade\_entries(student\_id)} & Chiều theo sinh viên. \\ \hline
+12 & Lịch sử thay đổi một ô điểm & \texttt{grade\_entry\_history(column\_id, student\_id, changed\_at DESC)} & Hiển thị lịch sử mới nhất trước. \\ \hline
+13 & Phiên điểm danh của lớp; bản ghi theo sinh viên (đếm buổi vắng cho UC\_07) & \texttt{attendance\_sessions(classroom\_id, session\_date)}; \texttt{attendance\_records(student\_id)} & Bản ghi theo phiên đã có khóa chính \texttt{(session\_id, student\_id)}. \\ \hline
+14 & Thông báo chưa đọc của sinh viên & \texttt{notifications(student\_id, created\_at DESC) WHERE is\_read = FALSE} (một phần) & Số dòng chưa đọc nhỏ; huy hiệu ``chưa đọc'' truy vấn rất thường xuyên. \\ \hline
+\end{tabular}
+\caption{Danh sách chỉ mục}
+\end{table}
+
+\textbf{Kiểm chứng:} ở tuần 7 sinh dữ liệu giả lập (50 lớp, 60 sinh viên mỗi lớp, 10 bài mỗi lớp, khoảng 30\,000 bài nộp) và chạy \texttt{EXPLAIN (ANALYZE, BUFFERS)} cho các truy vấn số 3, 5, 6, 10, 13; chỉ mục nào không được trình lập kế hoạch dùng thì bỏ. Ở tuần 11, đo thời gian phản hồi dưới tải so với ngưỡng 500\,ms.
+
+% =============================================================
+\section{Rủi ro và vấn đề còn mở}
+\label{sec:risk}
+% =============================================================
+
+\begin{table}[H]
+\centering
+\small
+\begin{tabular}{|m{4.6cm}|m{9.6cm}|}
+\hline
+\textbf{Vấn đề} & \textbf{Hướng xử lý} \\ \hline
+Worker cần gọi Docker, nghĩa là có quyền rất cao trên máy chủ (một container thoát được sẽ chiếm máy) & Tuần 6: chạy Worker và Sandbox trên máy/VM riêng hoặc dùng Docker không đặc quyền (rootless); \emph{không} gắn \texttt{docker.sock} vào container API. Đây là rủi ro lớn nhất, quyết định thiết kế Sandbox. \\ \hline
+Số liệu ước lượng Worker dựa trên giả định thời gian chấm 4\,s & Đo thực tế ở tuần 8, thử tải ở tuần 11; thay đổi số Worker là cấu hình, không đổi thiết kế. \\ \hline
+Chọn công nghệ chưa được giảng viên xác nhận & Trao đổi ở buổi gặp tuần 5; điểm nhạy cảm nhất là PostgreSQL so với MySQL (máy đã cài MySQL 8) và Redis Streams so với dùng sẵn hàng đợi của một framework. \\ \hline
+Đồng bộ điểm quá trình có thể lệch khi lỗi giữa chừng & \texttt{GradeSyncService} cập nhật trong một giao dịch; có lệnh tính lại toàn lớp từ \texttt{grade\_entries} để sửa lệch. \\ \hline
+Chưa có dữ liệu đề thật cho bài đại số động & Sinh mẫu đề từ ngân hàng câu hỏi Giải tích của Đồ án 1 (tuần 7--8). \\ \hline
+\end{tabular}
+\caption{Rủi ro và hướng xử lý}
+\end{table}
+
+% =============================================================
+\section{Kế hoạch chi tiết cho Tuần 6}
+% =============================================================
+
+Theo kế hoạch tuần 1, tuần 6 là \textbf{Thiết kế Module Hộp cát an toàn (Sandbox)}:
+\begin{enumerate}[noitemsep]
+    \item Thiết kế cách cô lập mã nguồn bằng Docker: ảnh nền riêng cho C/C++/Python, người dùng không đặc quyền, hệ thống tệp chỉ đọc, \texttt{-{}-network none}, \texttt{-{}-cap-drop ALL}, seccomp.
+    \item Cấu hình giới hạn RAM, thời gian CPU, số tiến trình, dung lượng đầu ra; cách phân biệt TLE (thời gian CPU) với treo máy (thời gian thực), MLE, RTE.
+    \item Giải quyết rủi ro ở Mục~\ref{sec:risk}: cách Worker gọi Docker an toàn mà không để lộ quyền quản trị máy chủ.
+    \item Thiết kế kiểm thử tấn công Sandbox cho tuần 11: vòng lặp vô hạn, fork bomb, chiếm RAM, đọc tệp hệ thống, kết nối mạng, ghi đầy đĩa.
+\end{enumerate}
+
+
+\end{document}
