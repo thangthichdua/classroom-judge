@@ -3,14 +3,17 @@
 from pathlib import Path
 
 import pytest
+import redis
 from alembic import command
 from alembic.config import Config
 from fastapi.testclient import TestClient
 from sqlalchemy import create_engine, text
 from sqlalchemy.orm import sessionmaker
 
+from app import storage
 from app.config import settings
 from app.db import Base, get_db
+from app.jobs import get_redis
 from app.main import app
 from app.models import Lecturer, User
 from app.security import hash_password
@@ -19,6 +22,8 @@ BACKEND = Path(__file__).resolve().parents[1]
 engine = create_engine(settings.test_database_url)
 TestSession = sessionmaker(engine, expire_on_commit=False)
 PASSWORD = "matkhau-123"
+# Redis số 1: hàng đợi và bộ đếm tần suất của kiểm thử không lẫn với judge.jobs thật (số 0)
+test_redis = redis.Redis.from_url(settings.redis_url.rsplit("/", 1)[0] + "/1")
 
 
 @pytest.fixture(scope="session", autouse=True)
@@ -34,6 +39,11 @@ def schema():
 @pytest.fixture(autouse=True)
 def clean_tables():
     yield
+    with engine.connect() as conn:
+        for key in conn.execute(text("SELECT storage_key FROM files")).scalars():
+            storage.delete(key)
+    for key in test_redis.scan_iter():
+        test_redis.delete(key)
     names = ", ".join(t.name for t in Base.metadata.sorted_tables)
     with engine.begin() as conn:
         conn.execute(text(f"TRUNCATE {names} RESTART IDENTITY CASCADE"))
@@ -52,6 +62,7 @@ def client():
             yield session
 
     app.dependency_overrides[get_db] = override
+    app.dependency_overrides[get_redis] = lambda: test_redis
     with TestClient(app) as c:
         yield c
     app.dependency_overrides.clear()

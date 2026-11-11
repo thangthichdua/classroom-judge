@@ -41,7 +41,10 @@ def create_access_token(user_id: int, role: str) -> str:
 
 def decode_access_token(token: str) -> dict:
     """Ném jwt.InvalidTokenError nếu chữ ký sai, hết hạn hoặc không phải access token."""
-    payload = jwt.decode(token, settings.jwt_secret, algorithms=[ALGORITHM], options={"require": ["exp", "sub"]})
+    # leeway: đồng hồ máy (WSL2, nhiều máy chủ API) có thể bị chỉnh lùi vài giây làm iat "ở tương lai"
+    payload = jwt.decode(
+        token, settings.jwt_secret, algorithms=[ALGORITHM], options={"require": ["exp", "sub"]}, leeway=30
+    )
     if payload.get("type") != "access":
         raise jwt.InvalidTokenError("not an access token")
     return payload

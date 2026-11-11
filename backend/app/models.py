@@ -381,6 +381,7 @@ class Submission(Base):
         CheckConstraint(_in("verdict", "AC", "WA", "TLE", "MLE", "RTE", "CE"), name="verdict"),
         CheckConstraint(_in("language", "C", "CPP", "PYTHON"), name="language"),
         CheckConstraint(f"octet_length(source_code) <= {MAX_SOURCE_BYTES}", name="source_size"),
+        CheckConstraint("octet_length(judge_message) <= 4096", name="judge_message_size"),
         Index("ix_submissions_assignment_id_submitted_at", "assignment_id", text("submitted_at DESC")),  # #6
         # #8: chỉ mục một phần cho các bài chưa chấm xong (tìm bài treo)
         Index(
@@ -401,6 +402,7 @@ class Submission(Base):
     language: Mapped[str | None] = mapped_column(String(10))
     source_code: Mapped[str | None] = mapped_column(Text)
     answer_text: Mapped[str | None] = mapped_column(Text)
+    judge_message: Mapped[str | None] = mapped_column(Text)  # tuần 8: thông báo lỗi biên dịch (<= 4 KB)
 
 
 class TestResult(Base):

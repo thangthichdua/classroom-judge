@@ -228,3 +228,52 @@ class AssignmentOut(ORM):
     coding: CodingOut | None = None
     algebra: AlgebraOut | None = None
     business_status: str | None = None  # trạng thái nộp bài của sinh viên đang xem
+
+
+# ---------------------------------------------------------------- Bài nộp, test case (tuần 8)
+
+
+class SubmissionCreate(BaseModel):
+    assignment_id: int
+    language: Language | None = None  # bài CODING
+    source_code: str | None = None  # bài CODING, tối đa 64 KB (kiểm tra theo byte UTF-8)
+    answer_text: Annotated[str | None, Field(max_length=500)] = None  # bài ALGEBRA
+
+
+class TestResultOut(BaseModel):
+    ordinal: int
+    verdict: str
+    time_ms: int
+    memory_kb: int
+
+
+class SubmissionOut(ORM):
+    id: int
+    assignment_id: int
+    student_id: int
+    attempt_no: int
+    submitted_at: datetime
+    judge_status: str | None
+    verdict: str | None
+    auto_score: Decimal | None
+    language: str | None
+    source_code: str | None = None
+    answer_text: str | None = None
+    judge_message: str | None = None
+    tests: list[TestResultOut] = []
+    attempts_left: int | None = None  # bài ALGEBRA
+
+
+class AlgebraProblemOut(BaseModel):
+    statement: str  # mẫu LaTeX đã thế tham số của riêng sinh viên
+    attempts_left: int
+    solved: bool
+
+
+class TestCaseOut(BaseModel):
+    id: int
+    ordinal: int
+    weight: Decimal
+    is_sample: bool
+    input_bytes: int
+    output_bytes: int

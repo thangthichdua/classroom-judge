@@ -129,7 +129,7 @@ def list_assignments(classroom_id: int, user: CurrentUser, db: DB):
     return [_out(a, is_owner=False, business_status=s) for a, s in rows]
 
 
-def _visible_assignment(db: DB, assignment_id: int, user: User) -> tuple[Assignment, bool, str | None]:
+def visible_assignment(db: DB, assignment_id: int, user: User) -> tuple[Assignment, bool, str | None]:
     """(bài tập, người xem là giảng viên phụ trách?, trạng thái nộp nếu là sinh viên)."""
     a = db.get(Assignment, assignment_id)
     if a is not None:
@@ -144,13 +144,13 @@ def _visible_assignment(db: DB, assignment_id: int, user: User) -> tuple[Assignm
 
 @router.get("/assignments/{assignment_id}", response_model=AssignmentOut)
 def get_assignment(assignment_id: int, user: CurrentUser, db: DB):
-    a, is_owner, business_status = _visible_assignment(db, assignment_id, user)
+    a, is_owner, business_status = visible_assignment(db, assignment_id, user)
     return _out(a, is_owner=is_owner, business_status=business_status)
 
 
 @router.patch("/assignments/{assignment_id}", response_model=AssignmentOut)
 def update_assignment(assignment_id: int, body: AssignmentUpdate, user: Lecturer, db: DB):
-    a, is_owner, _ = _visible_assignment(db, assignment_id, user)
+    a, is_owner, _ = visible_assignment(db, assignment_id, user)
     if not is_owner:
         raise HTTPException(status.HTTP_404_NOT_FOUND, NOT_FOUND)
     if body.coding is not None and a.type != "CODING":
@@ -175,7 +175,7 @@ def update_assignment(assignment_id: int, body: AssignmentUpdate, user: Lecturer
 
 @router.delete("/assignments/{assignment_id}", status_code=status.HTTP_204_NO_CONTENT)
 def delete_assignment(assignment_id: int, user: Lecturer, db: DB):
-    a, is_owner, _ = _visible_assignment(db, assignment_id, user)
+    a, is_owner, _ = visible_assignment(db, assignment_id, user)
     if not is_owner:
         raise HTTPException(status.HTTP_404_NOT_FOUND, NOT_FOUND)
     if db.scalar(select(exists().where(Submission.assignment_id == a.id))):

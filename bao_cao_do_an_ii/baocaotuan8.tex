@@ -1,0 +1,326 @@
+\documentclass[12pt,a4paper]{article}
+\usepackage[utf8]{inputenc}
+\usepackage[vietnamese]{babel}
+\usepackage[a4paper, top=2.5cm, bottom=2.5cm, left=2.5cm, right=2cm]{geometry}
+\usepackage{amsmath, amssymb}
+\usepackage{booktabs}
+\usepackage{longtable}
+\usepackage{array}
+\usepackage{tabularx}
+\usepackage{enumitem}
+\usepackage{titlesec}
+\usepackage{hyperref}
+\usepackage{graphicx}
+\usepackage{float}
+
+% cho phep ngat dong sau dau gach duoi trong ten cot
+\renewcommand{\_}{\textunderscore\hspace{0pt}}
+\emergencystretch=3em
+
+\hypersetup{
+    colorlinks=true,
+    linkcolor=black,
+    citecolor=black,
+    urlcolor=blue
+}
+
+% Định dạng tiêu đề mục
+\titleformat{\section}{\large\bfseries}{\thesection}{1em}{}
+\titleformat{\subsection}{\normalsize\bfseries}{\thesubsection}{1em}{}
+
+\begin{document}
+
+\begin{center}
+    \textbf{\large ĐẠI HỌC BÁCH KHOA HÀ NỘI}\\
+    \textbf{\large KHOA TOÁN - TIN}\\[0.5cm]
+    \textbf{\Large BÁO CÁO TIẾN ĐỘ ĐỒ ÁN -- TUẦN 8}\\[0.2cm]
+    \textit{Học kỳ: 20261}\\[0.6cm]
+\end{center}
+
+\noindent\textbf{Giảng viên hướng dẫn:} TS. Lê Kim Thư \\
+\noindent\textbf{Sinh viên thực hiện:} Phạm Toàn Thắng \hfill \textbf{MSSV:} 20237388\\[0.4cm]
+\noindent\textbf{Đề tài nghiên cứu:} \textit{Phân tích, thiết kế và xây dựng Hệ thống chấm điểm và quản lý bài tập/lớp học tự động}\\[0.4cm]
+\noindent\textbf{Nội dung công việc Tuần 8:} Cài đặt Bộ máy chấm bài (Judge Engine): Sandbox Docker rootless theo thiết kế tuần 6 (ảnh nền, runner, hồ sơ seccomp); API nộp bài và tải test case lên kho S3; hàng đợi Redis Streams và Judge Worker với tài khoản quyền tối thiểu; bộ chấm bài đại số động (AlgebraGrader); kiểm thử tự động và đo đạc thời gian khởi động container, dao động thời gian CPU.
+
+\hrule
+\vspace{0.4cm}
+
+% =============================================================
+\section{Đối chiếu kế hoạch và kết quả}
+% =============================================================
+
+\begin{table}[H]
+\centering
+\small
+\begin{tabular}{|m{5.4cm}|m{8.4cm}|}
+\hline
+\textbf{Kế hoạch (cuối báo cáo tuần 7)} & \textbf{Kết quả} \\ \hline
+Chuyển Docker sang chế độ rootless &
+Docker Engine 29.9 rootless chạy song song với Docker thường; đủ 5 bộ điều khiển cgroup v2 (Mục~\ref{sec:env}). \\ \hline
+API nộp bài, giới hạn 1 lần/30\,s, ghi CSDL rồi đẩy vào Redis Stream; API tải test case lên S3; bật xác thực S3 &
+6 đường dẫn API mới (Mục~\ref{sec:api}); S3 và cả Redis đều bật xác thực, mỗi dịch vụ một tài khoản riêng (Mục~\ref{sec:privilege}). \\ \hline
+Judge Worker và runner; đo khởi động container, dao động CPU; điều chỉnh bảng giới hạn &
+Mục~\ref{sec:sandbox}, \ref{sec:worker}, \ref{sec:bench}. Chấm thật đầu-cuối: 1,0--1,7\,s cho một bài 10 test. Bảng giới hạn giữ nguyên, kèm hai ghi chú đo được. \\ \hline
+\texttt{AlgebraGrader}: sinh đề theo seed, loại bad seed, so khớp đáp án &
+Mục~\ref{sec:algebra}. Phát hiện \texttt{evalf} của SymPy bị treo với đầu vào độc hại nên đổi cách tính giá trị. \\ \hline
+\end{tabular}
+\caption{Đối chiếu kế hoạch tuần 8}
+\end{table}
+
+\noindent\textbf{Kiểm thử:} 96 ca (54 ca cũ của tuần 7 và 42 ca mới), \textbf{96/96 đạt} trên PostgreSQL, Redis, S3 và Docker rootless thật (Mục~\ref{sec:test}).
+
+% =============================================================
+\section{Mã nguồn và môi trường}
+\label{sec:env}
+% =============================================================
+
+\begin{table}[H]
+\centering
+\small
+\begin{tabular}{|l|m{9.4cm}|}
+\hline
+\textbf{Đường dẫn (mới ở tuần 8)} & \textbf{Nội dung} \\ \hline
+\texttt{judge/images/} & Hai Dockerfile: \texttt{judge-c} (C/C++), \texttt{judge-python} \\ \hline
+\texttt{judge/runner/runner.py} & Runner chạy trong container: hạ quyền, đặt rlimit, đo thời gian/bộ nhớ từng test \\ \hline
+\texttt{judge/seccomp/} & Hồ sơ \texttt{judge.json} và kịch bản sinh nó từ hồ sơ mặc định của Docker \\ \hline
+\texttt{judge/build.sh} & Build ảnh trên Docker rootless, sinh hồ sơ seccomp \\ \hline
+\texttt{backend/app/judge/sandbox.py} & Tạo thư mục job, gọi \texttt{docker run}, phân loại phán quyết, so khớp đầu ra \\ \hline
+\texttt{backend/app/judge/worker.py} & Judge Worker: đọc hàng đợi, chấm, ghi kết quả, giao lại việc treo \\ \hline
+\texttt{backend/app/routers/} & Thêm \texttt{submissions.py}, \texttt{testcases.py} \\ \hline
+\texttt{backend/app/algebra.py} & Thêm \texttt{AlgebraGrader}: tính giá trị an toàn, sinh đề, so khớp \\ \hline
+\texttt{backend/app/grading.py} & Quy tắc chung: nhãn nộp đúng hạn/muộn, chọn lần nộp được tính điểm \\ \hline
+\texttt{alembic/versions/0002\_...py} & Cột \texttt{judge\_message}; vai trò \texttt{judge\_worker} \\ \hline
+\texttt{scripts/dev\_secrets.py} & Sinh mật khẩu Redis, S3, \texttt{judge\_worker} cho môi trường phát triển \\ \hline
+\texttt{scripts/bench\_judge.py} & Đo khởi động container, dao động CPU, sàn bộ nhớ \\ \hline
+\end{tabular}
+\caption{Mã nguồn mới của tuần 8}
+\end{table}
+
+\textbf{Docker rootless.} Cài gói \texttt{uidmap} (cấp dải uid phụ 100000--165535 cho người dùng), bật \texttt{loginctl enable-linger} để daemon chạy cả khi không đăng nhập, và ủy quyền các bộ điều khiển cgroup \texttt{cpu cpuset io memory pids} cho \texttt{user@.service} của systemd; thiếu bước này thì \texttt{-{}-memory}, \texttt{-{}-cpus}, \texttt{-{}-pids-limit} không có tác dụng ở chế độ rootless. Kết quả: \texttt{docker info} báo \texttt{rootless}, cgroup v2, driver systemd.
+
+\textbf{Hai daemon trên cùng máy.} PostgreSQL, Redis, S3 vẫn chạy trên Docker thường (dịch vụ hạ tầng); chỉ Sandbox dùng daemon rootless (biến \texttt{DOCKER\_HOST} trỏ tới socket của daemon này). Trên môi trường phát triển, Ubuntu WSL2 đóng vai ``máy ảo Judge riêng'' của thiết kế tuần 6; khi triển khai, Worker và daemon rootless chuyển sang máy ảo riêng mà không phải sửa mã. Kiểm thử và Worker chạy ngay trong Ubuntu (môi trường Python riêng), không còn đi qua lớp mạng Windows--WSL: toàn bộ 96 ca chạy trong khoảng 1 phút.
+
+% =============================================================
+\section{Sandbox}
+\label{sec:sandbox}
+% =============================================================
+
+Hiện thực đúng thiết kế tuần 6: hai container cho mỗi bài C/C++ (biên dịch bằng uid 10000; chạy với runner), một container cho bài Python; đủ các tham số \texttt{-{}-network none}, \texttt{-{}-read-only}, \texttt{-{}-cap-drop ALL} (chỉ thêm \texttt{SETUID}, \texttt{SETGID}, \texttt{KILL} cho container chạy), \texttt{no-new-privileges}, seccomp, \texttt{-{}-memory} = ML + 64\,MB không swap, \texttt{-{}-pids-limit 64}, \texttt{-{}-cpus 1}, \texttt{-{}-ulimit nofile=64}. Thư mục đáp án \texttt{expected/} không bao giờ được gắn vào container; so khớp đầu ra diễn ra trong Worker.
+
+\textbf{Hồ sơ seccomp.} Lấy hồ sơ mặc định của Docker (danh sách cho phép, 62 luật) rồi bỏ 8 lời gọi hệ thống khỏi mọi luật cho phép: \texttt{ptrace}, \texttt{process\_vm\_readv}, \texttt{process\_vm\_writev}, ba lời gọi \texttt{io\_uring\_*}, \texttt{unshare}, \texttt{setns}. Kịch bản sinh hồ sơ tự kiểm tra rằng không lời gọi nào trong số này còn được cho phép.
+
+\subsection{Chạy thử 15 chương trình}
+
+Mỗi chương trình chạy với TL = 1\,s, ML = 64\,MB, 2 test:
+
+\begin{table}[H]
+\centering
+\small
+\begin{tabular}{|m{6.8cm}|c|m{5.4cm}|}
+\hline
+\textbf{Chương trình} & \textbf{Phán quyết} & \textbf{Ghi chú} \\ \hline
+Cộng hai số bằng C, C++, Python & AC & -- \\ \hline
+Python in sai; C lỗi cú pháp; Python lỗi cú pháp & WA; CE; CE & CE kèm thông báo của trình biên dịch \\ \hline
+\texttt{for(;;);} & TLE & CPU $\approx$ 1,9\,s: bị \texttt{RLIMIT\_CPU} chặn \\ \hline
+\texttt{sleep(100)} & TLE & ``Quá thời gian thực'', dừng sau $2\,\text{TL}+1$\,s \\ \hline
+Cấp phát và ghi bộ nhớ liên tục & MLE & -- \\ \hline
+Truy cập con trỏ rỗng & RTE & SIGSEGV \\ \hline
+Fork bomb \texttt{for(;;) fork();} & TLE & Không còn tiến trình sót sau khi chấm \\ \hline
+In vô hạn ra stdout & RTE & ``Vượt giới hạn đầu ra 64\,MB'' \\ \hline
+Kết nối TCP tới \texttt{8.8.8.8} & \textit{thất bại} & Không có mạng \\ \hline
+\texttt{ptrace(PTRACE\_TRACEME)} & \textit{thất bại} & Bị seccomp chặn \\ \hline
+\texttt{fopen("/in/1.in")} & \textit{thất bại} & Thư mục 0700 của runner, khác uid \\ \hline
+\end{tabular}
+\caption{Chạy thử Sandbox (\textit{thất bại}: hành vi tấn công không thành công)}
+\end{table}
+
+\subsection{Điều chỉnh so với thiết kế tuần 6 sau khi chạy thử}
+
+\begin{enumerate}[noitemsep]
+    \item \textbf{Runner là PID 1 phải thu hồi zombie.} Lần chạy fork bomb đầu tiên làm test thứ hai lỗi ``can't start new thread'': các tiến trình bị diệt trở thành mồ côi, được gán làm con của PID 1 (chính runner) và nằm lại dạng zombie, vẫn chiếm chỗ trong \texttt{-{}-pids-limit 64}. Sửa: sau bước \texttt{kill(-1, SIGKILL)}, runner gọi \texttt{waitpid(-1)} tới khi hết tiến trình con. Lỗi này không thể thấy khi chỉ đọc thiết kế.
+    \item \textbf{Ảnh \texttt{judge-c} dùng \texttt{python3} đầy đủ} thay vì \texttt{python3-minimal}: bản tối giản thiếu module \texttt{json} mà runner cần.
+    \item \textbf{Sàn bộ nhớ đo được.} \texttt{ru\_maxrss} là đỉnh RSS của tiến trình trong suốt đời nó, kể cả trước \texttt{exec}, tức gồm phần bộ nhớ sao chép từ runner lúc \texttt{fork}. Vì vậy chương trình rỗng đo được 8,4\,MB (C), 8,5\,MB (C++), 12,2\,MB (Python). Chương trình dùng nhiều hơn mức này thì số đo chính xác. \textbf{Phán quyết MLE không bị ảnh hưởng} vì ML nhỏ nhất là 16\,MB, lớn hơn sàn. Cách bỏ được sàn là viết runner bằng C hoặc đọc \texttt{memory.peak} của cgroup; chưa làm vì không ảnh hưởng tính đúng của điểm.
+\end{enumerate}
+
+% =============================================================
+\section{Hàng đợi và Judge Worker}
+\label{sec:worker}
+% =============================================================
+
+\begin{enumerate}[noitemsep]
+    \item API ghi \texttt{submissions} với \texttt{PENDING} và \emph{commit}; sau đó \texttt{XADD} vào stream \texttt{judge.jobs} rồi chuyển \texttt{QUEUED}; trả \texttt{202 Accepted} ngay.
+    \item Worker đọc bằng \texttt{XREADGROUP} (nhóm \texttt{judges}), chuyển \texttt{COMPILING}, tải \texttt{.in}/\texttt{.out} từ S3 bằng khóa chỉ-đọc, gọi Sandbox; biên dịch xong chuyển \texttt{RUNNING}.
+    \item Trong \textbf{một giao dịch}: ghi \texttt{test\_results}, phán quyết, điểm, \texttt{JUDGED}, cập nhật \texttt{official\_sub\_id}; rồi \texttt{XACK} và \texttt{PUBLISH} sự kiện lên kênh \texttt{judge.done} (tuần 10 dùng để đẩy kết quả qua WebSocket).
+\end{enumerate}
+
+\textbf{Điểm và phán quyết tổng.} Điểm $= S_{\max} \times \sum_{\text{test AC}} w_i / \sum_i w_i$ (làm tròn 2 chữ số); phán quyết tổng là AC nếu mọi test AC, nếu không là phán quyết của test sai đầu tiên; ghi chú của test đó (ví dụ ``Test 3: SIGSEGV'') lưu vào cột mới \texttt{judge\_message}, cùng cột với thông báo lỗi biên dịch ($\le 4$\,KB).
+
+\textbf{Xử lý lỗi hệ thống} (đúng tuần 5--6). Mọi lỗi không do sinh viên (Docker, S3, runner chết hoặc in thiếu kết quả, container vượt thời gian chặn trên) đều không ghi phán quyết và không \texttt{XACK}. Mỗi phút, Worker lấy lại việc treo quá 120\,s bằng \texttt{XPENDING}/\texttt{XCLAIM}; việc đã giao 3 lần thì chuyển \texttt{SYSTEM\_ERROR}. Worker cũng đưa lại vào hàng đợi các bài \texttt{PENDING} quá 2 phút (API đã ghi CSDL nhưng \texttt{XADD} thất bại), dùng chỉ mục một phần \#8 của tuần 5. Bài đã \texttt{JUDGED} bị giao lại thì bỏ qua, không chấm hai lần.
+
+\textbf{Lỗi phát hiện khi chạy thật:} Worker dừng sau vài giây khi hàng đợi rỗng vì \texttt{XREADGROUP} chờ 5\,s, đúng bằng thời gian chờ socket mặc định của thư viện redis-py; đã đặt thời gian chờ socket 30\,s.
+
+\subsection{Quyền tối thiểu}
+\label{sec:privilege}
+
+\begin{table}[H]
+\centering
+\small
+\begin{tabular}{|m{2.4cm}|m{5.6cm}|m{5.8cm}|}
+\hline
+\textbf{Dịch vụ} & \textbf{Tài khoản của Worker} & \textbf{Kiểm chứng} \\ \hline
+PostgreSQL & Vai trò \texttt{judge\_worker} (migration 0002): \texttt{SELECT} 6 bảng cần đọc; \texttt{UPDATE} chỉ cột \texttt{judge\_status}, \texttt{verdict}, \texttt{auto\_score}, \texttt{judge\_message} và \texttt{official\_sub\_id}; \texttt{INSERT} \texttt{test\_results} & Kiểm thử tự động: đọc \texttt{users.password\_hash}, sửa \texttt{final\_score}, sửa mã nguồn, xóa \texttt{test\_results} đều bị từ chối; mọi ca chấm đầu-cuối chạy bằng vai trò này \\ \hline
+Redis & ACL \texttt{judge}: chỉ khóa \texttt{judge.jobs}, kênh \texttt{judge.done}, 10 lệnh cần thiết. Tài khoản \texttt{default} bị tắt & \texttt{GET}, \texttt{FLUSHALL} bị từ chối; kết nối không mật khẩu bị từ chối \\ \hline
+S3 & Khóa \texttt{judge} chỉ \texttt{Read} trên bucket \texttt{judge-tests}; khóa \texttt{api} đọc/ghi & Ghi, xóa bằng khóa \texttt{judge} bị từ chối; khóa lạ bị từ chối \\ \hline
+\end{tabular}
+\caption{Tài khoản quyền tối thiểu của Judge Worker}
+\end{table}
+
+Vai trò PostgreSQL được tạo ở dạng \texttt{NOLOGIN} trong migration; mật khẩu do \texttt{scripts/dev\_secrets.py} đặt riêng để không nằm trong mã. Các tệp mật khẩu của Redis và S3 bị loại khỏi git.
+
+% =============================================================
+\section{API mới}
+\label{sec:api}
+% =============================================================
+
+\begin{table}[H]
+\centering
+\footnotesize
+\begin{tabular}{|>{\raggedright\arraybackslash}m{1.5cm}|>{\raggedright\arraybackslash}m{4.8cm}|>{\raggedright\arraybackslash}m{2.4cm}|m{5.3cm}|}
+\hline
+\textbf{Phương thức} & \textbf{Đường dẫn} & \textbf{Ai được gọi} & \textbf{Chức năng} \\ \hline
+POST, GET & \texttt{/assignments/\{id\}/}\newline\texttt{test-cases} & Chủ lớp & Tải lên cặp \texttt{.in}/\texttt{.out} (multipart, trọng số, test mẫu) lên S3; danh sách \\ \hline
+DELETE & \texttt{/test-cases/\{id\}} & Chủ lớp & Xóa test (chặn khi đã có bài nộp) \\ \hline
+POST & \texttt{/submissions} & Sinh viên được giao & Nộp bài lập trình (202) hoặc đáp án đại số (201, có kết quả ngay) \\ \hline
+GET & \texttt{/submissions/\{id\}} & Người nộp / chủ lớp & Trạng thái, phán quyết, điểm, kết quả từng test \\ \hline
+GET & \texttt{/assignments/\{id\}/}\newline\texttt{submissions} & Chủ lớp / sinh viên & Mọi bài nộp / bài nộp của mình, mới nhất trước \\ \hline
+GET & \texttt{/assignments/\{id\}/problem} & Sinh viên được giao & Đề đại số cá nhân hóa, số lượt còn lại \\ \hline
+\end{tabular}
+\caption{Các API của tuần 8}
+\end{table}
+
+\textbf{Quy tắc nộp bài} (mỗi quy tắc có ca kiểm thử): chỉ sinh viên được giao và đang học mới nộp được (người ngoài nhận 404); quá Close Date thì từ chối; nộp sau Due Date được gắn \textit{Turned in late}; ngôn ngữ phải thuộc danh sách cho phép; mã nguồn tối đa 64\,KB \textbf{tính theo byte UTF-8} (40\,000 chữ ``ư'' là 80\,000 byte, bị từ chối dù chỉ 40\,000 ký tự); bài chưa có test case chưa nhận bài nộp; \textbf{giới hạn 1 lần/30\,s} bằng khóa Redis có hạn sống, kiểm tra \emph{sau} mọi bước kiểm tra dữ liệu nên lần nộp sai định dạng không làm sinh viên phải chờ; trả \texttt{429} kèm \texttt{Retry-After}. Dòng \texttt{student\_assignments} được khóa (\texttt{SELECT ... FOR UPDATE}) để hai lần nộp đồng thời không vượt số lượt. Lần nộp được tính điểm (\texttt{official\_sub\_id}) chọn theo \texttt{score\_policy}: điểm cao nhất (lấy lần sớm hơn nếu bằng) hoặc lần cuối.
+
+% =============================================================
+\section{AlgebraGrader}
+\label{sec:algebra}
+% =============================================================
+
+\begin{enumerate}[noitemsep]
+    \item \textbf{Seed:} 62 bit đầu của SHA-256(\texttt{mã bài:mã sinh viên}), nên đề luôn tái lập được và mỗi sinh viên một đề.
+    \item \textbf{Sinh tham số:} \texttt{RANGE} lấy $\min + k \cdot \text{step}$ với $k$ ngẫu nhiên; \texttt{SET} chọn một phần tử; \texttt{FUNCTION} tính từ các biến khai báo trước. Nghiệm được tính ngay.
+    \item \textbf{Loại bad seed:} nghiệm không xác định (chia cho 0, \texttt{log(0)}, số phức, tràn số) thì thử seed tiếp theo, tối đa $K = 20$ lần; hết lượt thì báo lỗi 409 ``cần sửa miền giá trị của biến'' (luồng [2a] của UC\_24). Đề cùng seed, tham số, nghiệm được lưu vào \texttt{algebra\_instances} ở lần mở đầu tiên.
+    \item \textbf{Hiển thị:} thế tham số vào mẫu LaTeX, giữ dấu ngoặc: \verb|\int_0^{a} x^{n}| $\rightarrow$ \verb|\int_0^{3} x^{2}| (giữ ngoặc để \verb|\frac{1}{b}| với $b = 12$ vẫn đúng).
+    \item \textbf{So khớp:} đúng nếu $|\text{đáp án} - \text{nghiệm}| \le \varepsilon \cdot \max(1, |\text{nghiệm}|)$. Đáp án sai cú pháp hoặc không xác định trả 422 và \textbf{không} trừ lượt; đã đúng hoặc hết lượt thì không nhận thêm.
+\end{enumerate}
+
+\subsection{Phát hiện: \texttt{evalf} của SymPy bị treo với đầu vào độc hại}
+
+Bộ phân tích của tuần 7 dựng biểu thức với \texttt{evaluate=False} nên \emph{phân tích} luôn nhanh. Nhưng để so khớp vẫn phải \emph{tính giá trị}. Đo thử \texttt{evalf(30)} trên các đầu vào sinh viên có thể gõ (mỗi đầu vào chạy trong tiến trình riêng, giới hạn 5\,s):
+
+\begin{table}[H]
+\centering
+\small
+\begin{tabular}{|l|l|}
+\hline
+\textbf{Đầu vào} & \textbf{\texttt{evalf} của SymPy} \\ \hline
+\texttt{9**9**9}, \texttt{2**(2**64)}, \texttt{exp(1000000)} & 0,002\,s (số rất lớn nhưng tính được) \\ \hline
+\texttt{9**9**9**9}, \texttt{10**10**10**10} & \textbf{treo $>$ 5\,s} \\ \hline
+\texttt{exp(exp(exp(100)))} & \textbf{treo $>$ 5\,s} \\ \hline
+\texttt{2*2*2*...*1} (200 thừa số, 401 ký tự) & \textbf{treo $>$ 5\,s} \\ \hline
+\end{tabular}
+\caption{Thời gian \texttt{evalf} trên đầu vào độc hại}
+\end{table}
+
+Một sinh viên gửi vài đáp án như vậy là chiếm hết luồng xử lý của API. \texttt{simplify} như thiết kế tuần 4 còn chậm hơn \texttt{evalf}. Giải pháp: tự duyệt cây biểu thức (đã qua danh sách trắng) và tính bằng số thực dấu phẩy động của Python. Phép tính tràn báo \texttt{OverflowError} ngay, kết quả phức hoặc vô hạn bị coi là không xác định. Cả 5 đầu vào trên đều bị từ chối trong dưới 0,5\,s (có ca kiểm thử). Vì đáp án là một \emph{số}, so khớp số với sai số tương đối đã bao gồm trường hợp hai biểu thức bằng nhau chính xác, nên bỏ bước \texttt{simplify} không làm mất khả năng chấm. Độ chính xác của số thực 64 bit ($\approx 10^{-16}$) dư cho sai số mặc định $10^{-6}$. SymPy vẫn được dùng để phân tích và kiểm tra biểu thức khi giao bài.
+
+% =============================================================
+\section{Kiểm thử}
+\label{sec:test}
+% =============================================================
+
+\begin{table}[H]
+\centering
+\small
+\begin{tabular}{|l|c|m{10.0cm}|}
+\hline
+\textbf{Tệp} & \textbf{Số ca} & \textbf{Nội dung chính} \\ \hline
+4 tệp của tuần 7 & 54 & Xác thực, lớp học, bài tập, bộ phân tích biểu thức (không đổi) \\ \hline
+\texttt{test\_grader.py} & 17 & 5 đầu vào khổng lồ bị từ chối dưới 0,5\,s; 6 dạng giá trị không xác định; đề tái lập được và đúng miền; loại bad seed; biến \texttt{FUNCTION}; hết $K$ lần; thế tham số vào mẫu; so khớp có sai số \\ \hline
+\texttt{test\_submissions.py} & 16 & Tải test lên S3 và đọc lại; sinh viên không xem/tải được test; chặn xóa test khi đã có bài nộp; xếp hàng đợi; giới hạn 30\,s theo từng sinh viên; 4 dạng bài nộp sai không tốn lượt chờ; quá hạn đóng, nộp muộn; quyền xem bài nộp; đề đại số cá nhân và ổn định; sai rồi đúng, sai cú pháp không trừ lượt; hết lượt; đề cấu hình hỏng \\ \hline
+\texttt{test\_judge.py} & 9 & Chấm thật trong Docker rootless bằng vai trò \texttt{judge\_worker}: AC (C, Python); điểm theo trọng số khi tràn \texttt{int} ở test 3 (5/10 điểm); CE kèm thông báo; TLE, RTE, MLE; chọn lần nộp theo BEST; không chấm hai lần; 4 thao tác vượt quyền bị từ chối \\ \hline
+\multicolumn{1}{|r|}{\textbf{Tổng}} & \textbf{96} & \textbf{96/96 đạt} (khoảng 60 giây, chạy trong Ubuntu) \\ \hline
+\end{tabular}
+\caption{Bộ kiểm thử tự động}
+\end{table}
+
+Kiểm thử dùng CSDL Redis số 1 (hàng đợi thật ở số 0) để bài nộp giả của kiểm thử không bao giờ lọt vào Worker đang chạy. Khi chạy kiểm thử còn phát hiện và sửa hai lỗi ngoài phạm vi tuần này:
+\begin{itemize}[noitemsep]
+    \item \textbf{JWT bị từ chối ngẫu nhiên (401).} Đồng hồ của máy ảo WSL2 thỉnh thoảng được chỉnh lùi theo Windows, làm thời điểm phát token (\texttt{iat}) nằm ``ở tương lai'' và PyJWT từ chối token. Sửa: cho phép lệch 30\,s khi kiểm token, vốn cũng cần khi có nhiều máy chủ API.
+    \item \textbf{Kịch bản sinh mật khẩu đọc thiếu biến} có chữ số trong tên (\texttt{S3\_SECRET\_KEY}) nên mỗi lần chạy lại sinh khóa S3 mới, lệch với khóa SeaweedFS đang dùng.
+\end{itemize}
+
+% =============================================================
+\section{Đo đạc}
+\label{sec:bench}
+% =============================================================
+
+Máy đo: Ubuntu 24.04 trong WSL2, 16 vCPU, 7,6\,GB RAM; kịch bản \texttt{scripts/bench\_judge.py}.
+
+\begin{table}[H]
+\centering
+\small
+\begin{tabular}{|m{6.4cm}|r|r|r|r|}
+\hline
+\textbf{Phép đo} & \textbf{TB} & \textbf{ĐLC} & \textbf{Min} & \textbf{Max} \\ \hline
+\multicolumn{5}{|l|}{\textit{Khởi động container rỗng, 20 lần (ms)}} \\ \hline
+Rootless, đủ tham số bảo mật & 1036 & 568 & 656 & 3017 \\ \hline
+Rootless, tham số mặc định & 1021 & 230 & 691 & 1841 \\ \hline
+Docker thường (root) & 952 & 146 & 682 & 1139 \\ \hline
+\multicolumn{5}{|l|}{\textit{Bài C bận CPU, 30 lần: thời gian CPU (ms)}} \\ \hline
+Không ghim lõi & 211,4 & 4,7 & 205 & 230 \\ \hline
+Ghim một lõi (\texttt{-{}-cpuset-cpus}) & 210,8 & 3,3 & 206 & 220 \\ \hline
+\multicolumn{5}{|l|}{\textit{Chấm đầu-cuối qua API, Redis, Worker: một bài 10 test (s)}} \\ \hline
+C++ / C / Python (mỗi loại 2 bài) & 1,51 / 1,31 / 1,05 & & 0,94 & 1,65 \\ \hline
+\end{tabular}
+\caption{Kết quả đo}
+\end{table}
+
+\textbf{Nhận xét:}
+\begin{itemize}[noitemsep]
+    \item \textbf{Khởi động container} mất 0,65--1\,s, cao hơn ước lượng 0,3--0,8\,s của tuần 6. Chế độ rootless và các tham số bảo mật chỉ thêm khoảng 8\% so với Docker thường, nên cái giá của bảo mật là nhỏ. Các giá trị lớn nhất (2--3\,s) do máy phát triển đang chạy các việc khác cùng lúc.
+    \item \textbf{Chấm một bài 10 test mất 1,0--1,7\,s đầu-cuối}, thấp hơn giả định 4\,s/bài dùng để tính số Worker ở tuần 5. Phần lớn là khởi động container; chạy 10 test chỉ mất vài chục mili giây. Vì vậy \textbf{chưa cần pool container} như phương án dự phòng của tuần 6.
+    \item \textbf{Dao động thời gian CPU nhỏ:} hệ số biến thiên 2,2\% khi không ghim lõi, 1,6\% khi ghim; chênh lệch lớn nhất so với trung bình 9\%. Phán quyết TLE so theo thời gian CPU nên ổn định. Khuyến nghị giảng viên đặt TL $\ge$ 2 lần thời gian lời giải mẫu để không có bài đúng bị TLE oan.
+    \item \textbf{Bảng giới hạn của tuần 6 giữ nguyên.} Hai ghi chú cho giảng viên: bộ nhớ hiển thị có sàn 8\,MB (C/C++) và 12\,MB (Python); khuyến nghị ML $\ge$ 64\,MB cho bài Python vẫn phù hợp.
+\end{itemize}
+
+% =============================================================
+\section{Hạn chế và việc chuyển sang tuần sau}
+% =============================================================
+
+\begin{itemize}[noitemsep]
+    \item Chưa có chấm lại (rejudge) khi giảng viên đổi bộ test; tạm thời chặn sửa test khi đã có bài nộp.
+    \item Sinh viên chưa xem được nội dung test mẫu qua API; chưa có thông báo cho giảng viên khi bài rơi vào \texttt{SYSTEM\_ERROR}.
+    \item Bài tập thông thường (nộp tệp) chưa có API nộp.
+    \item Worker và daemon rootless đang chạy cùng máy với CSDL (môi trường phát triển); 18 ca kiểm thử tấn công đầy đủ của tuần 6 thực hiện ở tuần 11.
+\end{itemize}
+
+\noindent\textbf{Hai hướng mở rộng ghi nhận sau buổi báo cáo trực tiếp:}
+\begin{enumerate}[noitemsep]
+    \item \textbf{So sánh mã nguồn giữa hai bài nộp} để phát hiện sao chép (tuần 6 đã xếp đạo văn ngoài phạm vi Sandbox). Dữ liệu cần thiết đã có: mã nguồn mọi lần nộp nằm trong \texttt{submissions}.
+    \item \textbf{Cá nhân hóa đề bài lập trình:} mỗi sinh viên một biến thể đề, kéo theo đáp án test case khác nhau, tương tự cách bài đại số động sinh đề theo seed. Hướng khả thi: giảng viên cung cấp chương trình sinh dữ liệu và lời giải mẫu; hệ thống sinh bộ test theo seed của từng sinh viên và chạy lời giải mẫu trong chính Sandbox để có đáp án.
+\end{enumerate}
+
+% =============================================================
+\section{Kế hoạch chi tiết cho Tuần 9}
+% =============================================================
+
+Theo kế hoạch tuần 1, tuần 9 là \textbf{Xây dựng Giao diện Web (Frontend 1)}:
+\begin{enumerate}[noitemsep]
+    \item Khởi tạo dự án React + Vite (thư mục \texttt{frontend/} ngang hàng \texttt{backend/}); đăng nhập, tự làm mới access token bằng cookie refresh.
+    \item Màn hình danh sách lớp, vào lớp bằng mã, danh sách bài tập, chi tiết bài tập.
+    \item Web Code Editor (Monaco) cho bài lập trình: chọn ngôn ngữ, nộp bài, hiển thị trạng thái và kết quả từng test (tạm hỏi lại theo chu kỳ; WebSocket làm ở tuần 10).
+    \item Màn hình bài đại số: hiển thị đề bằng KaTeX, nhập đáp án, số lượt còn lại.
+    \item Màn hình giảng viên: tạo bài lập trình và tải test case.
+\end{enumerate}
+
+\end{document}

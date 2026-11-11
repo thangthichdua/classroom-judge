@@ -51,3 +51,22 @@ cd ../.local
 .venv/Scripts/python -m scripts.seed_fake
 .venv/Scripts/python -m scripts.explain_indexes
 ```
+
+## Judge Engine (tuần 8)
+
+Chạy trong Ubuntu (WSL2) hoặc máy ảo Judge; cần Docker **rootless** (`dockerd-rootless-setuptool.sh install`,
+gói `uidmap`, ủy quyền cgroup `Delegate=cpu cpuset io memory pids` cho `user@.service`).
+
+```bash
+python3 -m venv ~/.venvs/do_an_2 && ~/.venvs/do_an_2/bin/pip install -r requirements.txt
+python -m scripts.dev_secrets      # sinh mật khẩu Redis/S3/judge_worker vào .env, docker/redis-users.acl, docker/s3.json
+docker compose up -d               # Docker thường: PostgreSQL, Redis (ACL), S3 (có xác thực)
+alembic upgrade head               # 0002: cột judge_message, vai trò judge_worker quyền tối thiểu
+python -m scripts.dev_secrets      # lần 2: đặt mật khẩu cho judge_worker
+sh ../judge/build.sh               # ảnh judge-c, judge-python và hồ sơ seccomp trên Docker rootless
+export DOCKER_HOST=unix:///run/user/$(id -u)/docker.sock
+python -m app.judge.worker         # Worker; thêm JUDGE_CPUSET=2 để ghim một lõi
+python -m scripts.bench_judge      # đo khởi động container, dao động thời gian CPU, sàn bộ nhớ
+```
+
+Kiểm thử nên chạy trong Ubuntu (`pytest`): `tests/test_judge.py` cần Docker rootless và hai ảnh, thiếu thì tự bỏ qua.

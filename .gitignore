@@ -14,3 +14,7 @@ __pycache__/
 *.out
 *.synctex.gz
 *.toc
+
+# Mat khau dich vu sinh boi scripts/dev_secrets.py
+backend/docker/redis-users.acl
+backend/docker/s3.json
