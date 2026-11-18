@@ -405,6 +405,31 @@ class Submission(Base):
     judge_message: Mapped[str | None] = mapped_column(Text)  # tuần 8: thông báo lỗi biên dịch (<= 4 KB)
 
 
+class SimilarityAlert(Base):
+    """Cảnh báo hai sinh viên nộp mã giống nhau (tuần 9); giảng viên xác nhận gian lận hoặc bỏ qua."""
+
+    __tablename__ = "similarity_alerts"
+    __table_args__ = (
+        UniqueConstraint("assignment_id", "student_a", "student_b"),
+        CheckConstraint("student_a < student_b", name="pair_order"),
+        CheckConstraint("similarity BETWEEN 0 AND 1", name="similarity"),
+        CheckConstraint(_in("status", "PENDING", "CONFIRMED", "DISMISSED"), name="status"),
+    )
+
+    id: Mapped[int] = pk_id()
+    assignment_id: Mapped[int] = mapped_column(ForeignKey("assignments.id", ondelete="CASCADE"))
+    student_a: Mapped[int] = mapped_column(ForeignKey("students.user_id"))
+    student_b: Mapped[int] = mapped_column(ForeignKey("students.user_id"))
+    sub_a_id: Mapped[int] = mapped_column(ForeignKey("submissions.id", ondelete="CASCADE"))
+    sub_b_id: Mapped[int] = mapped_column(ForeignKey("submissions.id", ondelete="CASCADE"))
+    similarity: Mapped[Decimal] = mapped_column(Numeric(4, 3))
+    status: Mapped[str] = mapped_column(String(10), server_default="PENDING")
+    note: Mapped[str | None] = mapped_column(Text)
+    reviewed_by: Mapped[int | None] = mapped_column(ForeignKey("lecturers.user_id"))
+    reviewed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    created_at: Mapped[datetime] = created_at()
+
+
 class TestResult(Base):
     __tablename__ = "test_results"
     __test__ = False

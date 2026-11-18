@@ -264,6 +264,32 @@ class SubmissionOut(ORM):
     attempts_left: int | None = None  # bài ALGEBRA
 
 
+class SimilarityStudent(BaseModel):
+    student_id: int
+    mssv: str
+    full_name: str
+    submission_id: int
+
+
+class SimilarityAlertOut(BaseModel):
+    id: int
+    assignment_id: int
+    similarity: Decimal  # 0..1
+    status: str
+    students: list[SimilarityStudent]  # hai sinh viên; xem mã qua GET /submissions/{submission_id}
+    note: str | None
+    reviewed_at: datetime | None
+    created_at: datetime
+
+
+class SimilarityReview(BaseModel):
+    """Quyết định cuối cùng của giảng viên; scores (tùy chọn) ghi điểm cuối cho từng sinh viên trong cặp."""
+
+    status: Literal["CONFIRMED", "DISMISSED"]
+    note: Annotated[str | None, Field(max_length=2000)] = None
+    scores: dict[int, Annotated[Decimal, Field(ge=0, max_digits=5, decimal_places=2)]] = {}
+
+
 class AlgebraProblemOut(BaseModel):
     statement: str  # mẫu LaTeX đã thế tham số của riêng sinh viên
     attempts_left: int

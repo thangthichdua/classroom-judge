@@ -28,6 +28,7 @@ from app.models import (
     User,
 )
 from app.routers.assignments import visible_assignment
+from app.similarity import check_submission
 from app.schemas import AlgebraProblemOut, SubmissionCreate, SubmissionOut, TestResultOut
 
 router = APIRouter(tags=["Bài nộp"])
@@ -141,6 +142,8 @@ def _submit_code(body, a, sa, user, db, r, now) -> SubmissionOut:
     db.add(s)
     mark_turned_in(sa, a, now)
     try:
+        db.flush()
+        check_submission(db, s, now)  # cùng giao dịch: bài nộp và cảnh báo sao chép ghi cùng lúc
         db.commit()  # CSDL trước, hàng đợi sau (tuần 5): không có việc trong hàng đợi mà CSDL không biết
     except IntegrityError:
         raise HTTPException(status.HTTP_409_CONFLICT, "Lần nộp trùng, thử lại") from None
