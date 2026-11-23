@@ -1292,7 +1292,8 @@ code, pre, kbd, .mono {
 .group-facts dd { margin: 0; font-weight: var(--fw-semibold); }
 
 /* ---------------------------------------------------------------- Điểm danh, bảng điểm */
-.form-grid--max { grid-template-columns: repeat(auto-fill, minmax(130px, 1fr)); gap: var(--s-3); }
+/* nhãn dài xuống hai dòng: ô nhập vẫn thẳng hàng ở đáy */
+.form-grid--max { grid-template-columns: repeat(auto-fill, minmax(130px, 1fr)); gap: var(--s-3); align-items: end; }
 .segmented--sm .segmented__btn { min-height: 28px; padding: 0 var(--s-3); font-size: var(--fs-12); }
 .segmented__btn.att-late[aria-pressed='true'] { background: var(--c-st-late); }
 .segmented__btn.att-excused[aria-pressed='true'] { background: var(--c-st-none); }
