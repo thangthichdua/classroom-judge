@@ -8,7 +8,9 @@ import {
   useToast,
 } from '../components/ui.jsx'
 import { classColor, formatShort, store } from '../lib/format.js'
+import Attendance from '../components/Attendance.jsx'
 import ClassFeed from '../components/ClassFeed.jsx'
+import GradePanel from '../components/GradePanel.jsx'
 import { ScheduleCard } from '../components/Schedule.jsx'
 import { ClassCodes, GroupRow } from './Home.jsx'
 
@@ -93,44 +95,51 @@ function StudentClass({ room, groups }) {
   return (
     <div className="page">
       <ClassHeader room={room} />
-      <ScheduleCard room={room} />
-      {party && (
-        <Celebrate
-          onDone={() => {
-            store.set(key, true)
-            setParty(false)
-          }}
-        />
-      )}
-      {allDone && (
-        <div className="notice notice--success" style={{ marginBottom: 'var(--s-4)' }}>
-          <PartyPopper size={ICON} aria-hidden="true" />
-          <span>
-            Bạn đã nộp đủ <strong className="num">{done}/{assignments.length}</strong> bài của lớp này. Làm tốt lắm!
-          </span>
-        </div>
-      )}
-      <Tabs
-        label="Nội dung lớp"
-        value={tab}
-        onChange={setTab}
-        tabs={[
-          { value: 'feed', label: 'Bảng tin' },
-          { value: 'assignments', label: `Bài tập (${groups.length})` },
-        ]}
-      />
-      <div style={{ marginTop: 'var(--s-4)' }} role="tabpanel">
-        {tab === 'feed' ? (
-          <ClassFeed room={room} />
-        ) : groups.length === 0 ? (
-          <EmptyState title="Lớp chưa có bài tập nào" text="Khi giảng viên giao assignment, assignment sẽ hiện ở đây kèm hạn nộp." />
-        ) : (
-          <div className="task-list">
-            {groups.map((g) => (
-              <GroupRow key={g.id} g={g} />
-            ))}
+      <div className="two-col">
+        <div>
+          <ScheduleCard room={room} />
+          {party && (
+            <Celebrate
+              onDone={() => {
+                store.set(key, true)
+                setParty(false)
+              }}
+            />
+          )}
+          {allDone && (
+            <div className="notice notice--success" style={{ marginBottom: 'var(--s-4)' }}>
+              <PartyPopper size={ICON} aria-hidden="true" />
+              <span>
+                Bạn đã nộp đủ <strong className="num">{done}/{assignments.length}</strong> bài của lớp này. Làm tốt lắm!
+              </span>
+            </div>
+          )}
+          <Tabs
+            label="Nội dung lớp"
+            value={tab}
+            onChange={setTab}
+            tabs={[
+              { value: 'feed', label: 'Bảng tin' },
+              { value: 'assignments', label: `Bài tập (${groups.length})` },
+            ]}
+          />
+          <div style={{ marginTop: 'var(--s-4)' }} role="tabpanel">
+            {tab === 'feed' ? (
+              <ClassFeed room={room} />
+            ) : groups.length === 0 ? (
+              <EmptyState title="Lớp chưa có bài tập nào" text="Khi giảng viên giao assignment, assignment sẽ hiện ở đây kèm hạn nộp." />
+            ) : (
+              <div className="task-list">
+                {groups.map((g) => (
+                  <GroupRow key={g.id} g={g} />
+                ))}
+              </div>
+            )}
           </div>
-        )}
+        </div>
+        <aside aria-label="Bảng điểm của bạn">
+          <GradePanel room={room} />
+        </aside>
       </div>
     </div>
   )
@@ -186,12 +195,15 @@ function LecturerClass({ room, groups, setRoom }) {
         tabs={[
           { value: 'feed', label: 'Bảng tin' },
           { value: 'assignments', label: `Bài tập (${groups.length})` },
+          { value: 'attendance', label: 'Điểm danh' },
           { value: 'students', label: 'Sinh viên' },
         ]}
       />
       <div style={{ marginTop: 'var(--s-4)' }} role="tabpanel">
         {tab === 'feed' ? (
           <ClassFeed room={room} />
+        ) : tab === 'attendance' ? (
+          <Attendance room={room} />
         ) : tab === 'assignments' ? (
           groups.length === 0 ? (
             <EmptyState

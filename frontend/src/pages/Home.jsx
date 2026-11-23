@@ -10,6 +10,7 @@ import {
   SkeletonRows, StatusBadge, Tabs, useAsync, useForm, useToast,
 } from '../components/ui.jsx'
 import { classColor, store, submissionStatus, TYPE_LABEL } from '../lib/format.js'
+import { defaultMaxes, GRADE_ITEMS, parseScore } from '../lib/grades.js'
 import { formatDate, isoDate, sessionsOn, slotTime } from '../lib/schedule.js'
 
 /** Mã học phần và mã lớp (phòng đào tạo cấp) đặt cạnh nhau, ví dụ "MI3310 · Mã lớp 147235". */
@@ -392,11 +393,13 @@ function CreateClassDialog({ open, onClose, onCreated }) {
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
   const [slots, setSlots] = useState(() => [blankWeekly()])
+  const [maxes, setMaxes] = useState(defaultMaxes)
+  const maxError = GRADE_ITEMS.find((i) => !(+parseScore(maxes[`max_${i.k}`]) > 0))
   const [slotErrors, setSlotErrors] = useState(false)
   const submit = async () => {
     setError('')
     setSlotErrors(true)
-    if (!form.validate() || !weeklyValid(slots)) return
+    if (!form.validate() || !weeklyValid(slots) || maxError) return
     setBusy(true)
     const v = form.values
     try {
@@ -404,10 +407,12 @@ function CreateClassDialog({ open, onClose, onCreated }) {
         course_code: v.course_code.trim().toUpperCase(), class_code: v.class_code.trim(),
         course_name: v.course_name.trim(), credits: +v.credits,
         name: v.name.trim(), semester: v.semester, schedules: weeklyToApi(slots),
+        grade_max: Object.fromEntries(Object.entries(maxes).map(([k, x]) => [k, parseScore(x)])),
       })
       toast({ message: `Đã tạo lớp ${room.name}. Mở lớp để xem mã tham gia.` })
       form.setValues(blank)
       setSlots([blankWeekly()])
+      setMaxes(defaultMaxes())
       setSlotErrors(false)
       onClose()
       onCreated()
@@ -466,6 +471,25 @@ function CreateClassDialog({ open, onClose, onCreated }) {
         <Input inputMode="numeric" {...form.bind('semester')} />
       </Field>
       <ScheduleEditor slots={slots} onChange={setSlots} showErrors={slotErrors} />
+      <fieldset className="fieldset">
+        <legend>Điểm tối đa từng mục</legend>
+        <div className="form-grid form-grid--max">
+          {GRADE_ITEMS.map((i) => (
+            <Field key={i.k} label={i.label}>
+              <Input
+                inputMode="decimal"
+                className="num"
+                value={maxes[`max_${i.k}`]}
+                onChange={(e) => setMaxes((m) => ({ ...m, [`max_${i.k}`]: e.target.value }))}
+              />
+            </Field>
+          ))}
+        </div>
+        {slotErrors && maxError && (
+          <span className="field__error" role="alert">Điểm tối đa của {maxError.label.toLowerCase()} phải là số lớn hơn 0</span>
+        )}
+        <span className="field__hint">Sửa được sau ở trang Thống kê điểm, cùng với công thức tính điểm quá trình và học phần.</span>
+      </fieldset>
     </Dialog>
   )
 }

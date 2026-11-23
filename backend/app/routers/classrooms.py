@@ -6,7 +6,8 @@ from sqlalchemy.orm import aliased, selectinload
 
 from app.deps import DB, CurrentUser, Lecturer, Student, member_classroom, owned_classroom
 from app.models import (
-    Assignment, ClassMakeup, ClassSchedule, Classroom, Course, Enrollment, StudentAssignment, Submission, User,
+    Assignment, ClassMakeup, ClassSchedule, Classroom, Course, Enrollment, GradeScheme, StudentAssignment, Submission,
+    User,
 )
 from app.models import Student as StudentProfile
 from app.schemas import (
@@ -68,6 +69,7 @@ def create_classroom(body: ClassroomCreate, user: Lecturer, db: DB):
     )
     db.add(room)
     _assign_unique_join_code(db, room)
+    db.add(GradeScheme(classroom_id=room.id, **body.grade_max.model_dump()))
     db.commit()
     return _out(room, user)
 

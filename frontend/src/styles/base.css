@@ -1290,3 +1290,44 @@ code, pre, kbd, .mono {
 }
 .group-facts dt { color: var(--c-text-2); font-size: var(--fs-12); }
 .group-facts dd { margin: 0; font-weight: var(--fw-semibold); }
+
+/* ---------------------------------------------------------------- Điểm danh, bảng điểm */
+.form-grid--max { grid-template-columns: repeat(auto-fill, minmax(130px, 1fr)); gap: var(--s-3); }
+.segmented--sm .segmented__btn { min-height: 28px; padding: 0 var(--s-3); font-size: var(--fs-12); }
+.segmented__btn.att-late[aria-pressed='true'] { background: var(--c-st-late); }
+.segmented__btn.att-excused[aria-pressed='true'] { background: var(--c-st-none); }
+.segmented__btn.att-absent[aria-pressed='true'] { background: var(--c-wa); }
+.att-days { display: flex; flex-wrap: wrap; gap: var(--s-1); }
+.att-day {
+  display: grid;
+  justify-items: center;
+  min-width: 56px;
+  padding: var(--s-1) var(--s-2);
+  border: 1px solid var(--c-border);
+  border-radius: var(--r-control);
+  background: var(--c-surface);
+  color: var(--c-text);
+  font: var(--fs-14) var(--font-ui);
+  cursor: pointer;
+}
+.att-day[aria-pressed='true'] { border-color: var(--c-primary); background: var(--c-primary-soft); }
+.gradebook th { white-space: nowrap; }
+.gradebook__max { display: block; color: var(--c-text-2); font-size: var(--fs-12); font-weight: var(--fw-regular); }
+.gradebook td { vertical-align: middle; }
+.gradebook__auto { color: var(--c-text-2); background: var(--c-surface-2); text-align: right; }
+.gradebook__final { color: var(--c-text); font-weight: var(--fw-bold); }
+.input--cell { width: 72px; min-height: 32px; padding: 0 var(--s-2); text-align: right; }
+.grade-panel { position: sticky; top: calc(var(--h-header) + var(--s-4)); }
+.grade-list { display: grid; gap: 0; margin: 0; padding: 0; list-style: none; }
+.grade-list__row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto auto;
+  align-items: center;
+  gap: var(--s-2);
+  padding: var(--s-2) 0;
+  border-bottom: 1px solid var(--c-border);
+}
+.grade-list__row:last-child { border-bottom: 0; }
+.grade-list__row--final .grade-list__label { font-weight: var(--fw-bold); }
+.grade-list__label { display: grid; font-size: var(--fs-14); }
+.grade-list__value { font-size: var(--fs-16); }

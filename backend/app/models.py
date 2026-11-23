@@ -580,6 +580,43 @@ class GradeEntryHistory(Base):
     changed_at: Mapped[datetime] = created_at()
 
 
+GRADE_ITEMS = ("tc", "bt", "dd", "gk", "ck", "qt", "hp")  # tích cực, bài tập, điểm danh, giữa kì, cuối kì, quá trình, học phần
+DEFAULT_FORMULA_QT = "=ROUND((TC + BT + DD + GK) / 4; 1)"
+DEFAULT_FORMULA_HP = "=ROUND(0,3*QT + 0,7*CK; 1)"
+
+
+class GradeScheme(Base):
+    """Bảng điểm của lớp: điểm tối đa từng mục và công thức tính điểm quá trình, điểm học phần."""
+
+    __tablename__ = "grade_schemes"
+    __table_args__ = tuple(CheckConstraint(f"max_{k} > 0", name=f"max_{k}") for k in GRADE_ITEMS)
+
+    classroom_id: Mapped[int] = mapped_column(ForeignKey("classrooms.id", ondelete="CASCADE"), primary_key=True)
+    max_tc: Mapped[Decimal] = mapped_column(Numeric(6, 2), server_default="10")
+    max_bt: Mapped[Decimal] = mapped_column(Numeric(6, 2), server_default="10")
+    max_dd: Mapped[Decimal] = mapped_column(Numeric(6, 2), server_default="10")
+    max_gk: Mapped[Decimal] = mapped_column(Numeric(6, 2), server_default="10")
+    max_ck: Mapped[Decimal] = mapped_column(Numeric(6, 2), server_default="10")
+    max_qt: Mapped[Decimal] = mapped_column(Numeric(6, 2), server_default="10")
+    max_hp: Mapped[Decimal] = mapped_column(Numeric(6, 2), server_default="10")
+    formula_qt: Mapped[str] = mapped_column(Text, server_default=DEFAULT_FORMULA_QT)
+    formula_hp: Mapped[str] = mapped_column(Text, server_default=DEFAULT_FORMULA_HP)
+
+
+class StudentGrade(Base):
+    """Điểm giảng viên nhập tay. NULL: điểm danh lấy tối đa, các mục khác là chưa có (tính như 0)."""
+
+    __tablename__ = "student_grades"
+
+    classroom_id: Mapped[int] = mapped_column(ForeignKey("classrooms.id", ondelete="CASCADE"), primary_key=True)
+    student_id: Mapped[int] = mapped_column(ForeignKey("students.user_id"), primary_key=True)
+    tc: Mapped[Decimal | None] = mapped_column(Numeric(6, 2))
+    dd: Mapped[Decimal | None] = mapped_column(Numeric(6, 2))
+    gk: Mapped[Decimal | None] = mapped_column(Numeric(6, 2))
+    ck: Mapped[Decimal | None] = mapped_column(Numeric(6, 2))
+    updated_at: Mapped[datetime] = created_at()
+
+
 # ---------------------------------------------------------------- Nhóm 7: Điểm danh
 
 

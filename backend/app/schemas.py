@@ -4,6 +4,7 @@ from typing import Annotated, Literal
 
 from pydantic import AwareDatetime, BaseModel, ConfigDict, EmailStr, Field, model_validator
 
+from app import formula
 from app.algebra import FUNCTION_NAMES, LETTERS, RESERVED, check_code, check_template, rule_answers
 
 Str = Annotated[str, Field(min_length=1)]
@@ -98,6 +99,115 @@ class MakeupOut(MakeupIn):
     id: int
 
 
+MaxScore = Annotated[Decimal, Field(gt=0, max_digits=6, decimal_places=2)]
+GradeValue = Annotated[Decimal, Field(ge=0, max_digits=6, decimal_places=2)]
+_TEN = Decimal(10)
+QT_NAMES = {"TC", "BT", "DD", "GK", "CK"}  # công thức điểm quá trình dùng được các mục này
+HP_NAMES = QT_NAMES | {"QT"}  # công thức điểm học phần dùng thêm điểm quá trình
+
+
+class GradeMaxes(ORM):
+    """Điểm tối đa từng mục: tích cực, bài tập, điểm danh, giữa kì, cuối kì, quá trình, học phần."""
+
+    max_tc: MaxScore = _TEN
+    max_bt: MaxScore = _TEN
+    max_dd: MaxScore = _TEN
+    max_gk: MaxScore = _TEN
+    max_ck: MaxScore = _TEN
+    max_qt: MaxScore = _TEN
+    max_hp: MaxScore = _TEN
+
+
+def check_formula(text: str, names: set[str]) -> str:
+    tree = formula.parse(text, names)
+    sample = {n: float(i + 1) for i, n in enumerate(sorted(names))}  # giá trị khác nhau để không vô tình chia 0
+    if formula.evaluate(tree, sample) is None:
+        raise ValueError("Công thức không tính được: kiểm tra số đối số của hàm và phép chia")
+    return text.strip()
+
+
+class SchemeIn(GradeMaxes):
+    formula_qt: Annotated[str, Field(min_length=1, max_length=500)]
+    formula_hp: Annotated[str, Field(min_length=1, max_length=500)]
+
+    @model_validator(mode="after")
+    def _formulas(self):
+        try:
+            self.formula_qt = check_formula(self.formula_qt, QT_NAMES)
+        except ValueError as e:
+            raise ValueError(f"Điểm quá trình: {e}") from None
+        try:
+            self.formula_hp = check_formula(self.formula_hp, HP_NAMES)
+        except ValueError as e:
+            raise ValueError(f"Điểm học phần: {e}") from None
+        return self
+
+
+class GradeIn(BaseModel):
+    """Điểm nhập tay của một sinh viên; gửi null để xóa (điểm danh xóa thì về điểm tối đa)."""
+
+    tc: GradeValue | None = None
+    dd: GradeValue | None = None
+    gk: GradeValue | None = None
+    ck: GradeValue | None = None
+
+
+class AttendanceCount(BaseModel):
+    present: int = 0
+    late: int = 0
+    excused: int = 0
+    absent: int = 0
+
+
+class GradeRow(BaseModel):
+    student_id: int
+    mssv: str
+    full_name: str
+    tc: float | None
+    bt: float | None  # tự tính từ điểm các bài tập đã giao
+    dd: float  # chưa nhập thì là điểm tối đa
+    gk: float | None
+    ck: float | None
+    qt: float | None  # theo công thức; None nếu công thức không tính được
+    hp: float | None
+    attendance: AttendanceCount
+
+
+class GradesOut(BaseModel):
+    scheme: SchemeIn
+    sessions: int  # số buổi đã điểm danh
+    rows: list[GradeRow]  # sinh viên chỉ thấy dòng của mình
+
+
+AttendanceStatus = Literal["PRESENT", "LATE", "EXCUSED", "ABSENT"]
+
+
+class AttendanceMark(BaseModel):
+    student_id: int
+    status: AttendanceStatus
+
+
+class AttendanceIn(BaseModel):
+    records: Annotated[list[AttendanceMark], Field(max_length=1000)]
+
+
+class AttendanceRow(BaseModel):
+    student_id: int
+    mssv: str
+    full_name: str
+    status: AttendanceStatus
+
+
+class AttendanceDayOut(BaseModel):
+    date: date
+    saved: bool  # False: chưa điểm danh ngày này, danh sách là mặc định "có mặt"
+    records: list[AttendanceRow]
+
+
+class AttendanceDaySummary(AttendanceCount):
+    date: date
+
+
 class ClassroomCreate(BaseModel):
     course_code: Annotated[str, Field(min_length=1, max_length=10)]
     class_code: Annotated[str, Field(pattern=r"^\d{6}$")]  # mã lớp phòng đào tạo cấp, ví dụ 147235
@@ -107,6 +217,7 @@ class ClassroomCreate(BaseModel):
     semester: Annotated[str, Field(pattern=r"^\d{5}$")]
     rounding_digits: Literal[1, 2] = 2
     schedules: Annotated[list[ScheduleIn], Field(min_length=1)]
+    grade_max: GradeMaxes = GradeMaxes()  # điểm tối đa từng mục, sửa được sau
 
 
 class SchedulesIn(BaseModel):

@@ -1,8 +1,9 @@
 import { BarChart3, CheckCircle2, Grid3x3, Timer, Users } from 'lucide-react'
-import { Fragment } from 'react'
+import { Fragment, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import { api } from '../api.js'
-import { Card, EmptyState, ErrorState, ICON, Skeleton, STATUS_ICON, useAsync, VerdictBadge } from '../components/ui.jsx'
+import Gradebook from '../components/Gradebook.jsx'
+import { Card, EmptyState, ErrorState, ICON, Skeleton, STATUS_ICON, Tabs, useAsync, VerdictBadge } from '../components/ui.jsx'
 import { submissionStatus, TYPE_LABEL } from '../lib/format.js'
 import { VERDICT_TEXT } from '../lib/judge.js'
 import { pct, summarize } from '../lib/stats.js'
@@ -12,6 +13,7 @@ const VERDICTS = ['AC', 'WA', 'TLE', 'MLE', 'RTE', 'CE']
 
 export default function Stats() {
   const { id } = useParams()
+  const [tab, setTab] = useState('grades')
   const q = useAsync(async () => {
     const [room, g] = await Promise.all([api.get(`/classrooms/${id}`), api.get(`/classrooms/${id}/gradebook`)])
     return { room, g }
@@ -38,16 +40,36 @@ export default function Stats() {
     )
   }
   const { room, g } = q.data
+  return (
+    <div className="page stack-lg">
+      <ClassHeader room={room} current="Thống kê điểm" />
+      <div>
+        <Tabs
+          label="Thống kê điểm"
+          value={tab}
+          onChange={setTab}
+          tabs={[
+            { value: 'grades', label: 'Bảng điểm' },
+            { value: 'assignments', label: 'Thống kê bài tập' },
+          ]}
+        />
+        <div style={{ marginTop: 'var(--s-4)' }} role="tabpanel">
+          {tab === 'grades' ? <Gradebook room={room} /> : <AssignmentStats room={room} g={g} />}
+        </div>
+      </div>
+    </div>
+  )
+}
+
+/** Thống kê theo bài tập: tỷ lệ nộp, phán quyết, phân bố điểm, ma trận sinh viên × bài. */
+function AssignmentStats({ room, g }) {
   if (!g.assignments.length || !g.students.length) {
     return (
-      <div className="page">
-        <ClassHeader room={room} current="Thống kê điểm" />
-        <EmptyState
-          title={g.students.length ? 'Lớp chưa có bài tập nào' : 'Lớp chưa có sinh viên nào'}
-          text="Thống kê sẽ có khi lớp có sinh viên và bài tập đã giao."
-          action={<Link className="btn btn--primary" to={`/lop/${room.id}`}>Về trang lớp</Link>}
-        />
-      </div>
+      <EmptyState
+        title={g.students.length ? 'Lớp chưa có bài tập nào' : 'Lớp chưa có sinh viên nào'}
+        text="Thống kê sẽ có khi lớp có sinh viên và bài tập đã giao."
+        action={<Link className="btn btn--primary" to={`/lop/${room.id}`}>Về trang lớp</Link>}
+      />
     )
   }
   const s = summarize(g)
@@ -56,8 +78,7 @@ export default function Stats() {
   const maxBin = Math.max(1, ...s.bins)
 
   return (
-    <div className="page stack-lg">
-      <ClassHeader room={room} current="Thống kê điểm" />
+    <div className="stack-lg">
       <div className="stat-tiles">
         <Tile icon={Users} value={g.students.length} label="sinh viên đang học" />
         <Tile icon={CheckCircle2} value={`${pct(s.submitted, totalCells)}%`} label={`lượt bài đã nộp (${s.submitted}/${totalCells})`} />
