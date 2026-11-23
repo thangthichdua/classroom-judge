@@ -1,0 +1,400 @@
+\part{Dữ liệu và bảo mật}
+
+% =====================================================================
+\chapter{Cơ sở dữ liệu và SQL}
+\label{ch:csdl}
+% =====================================================================
+
+\section{Vì sao không dùng Excel?}
+
+Một \textbf{cơ sở dữ liệu} (database, viết tắt CSDL) là nơi lưu dữ liệu lâu dài, có tổ chức. Nhìn qua thì nó giống một tệp Excel nhiều trang tính. Nhưng nó làm được những điều Excel không làm được:
+
+\begin{itemize}
+  \item Hàng trăm người đọc ghi \textbf{cùng lúc} mà dữ liệu không bị hỏng.
+  \item \textbf{Tự từ chối} dữ liệu sai, ví dụ điểm âm, hay bài nộp của người không được giao bài.
+  \item Tìm một dòng trong hàng triệu dòng chỉ trong vài phần nghìn giây.
+  \item Mất điện giữa chừng cũng không mất dữ liệu đã lưu.
+\end{itemize}
+
+Đồ án dùng \textbf{PostgreSQL}, một hệ quản trị CSDL miễn phí, rất phổ biến.
+
+\section{Bảng, dòng, cột}
+
+Dữ liệu nằm trong các \textbf{bảng}. Mỗi \textbf{dòng} là một đối tượng, mỗi \textbf{cột} là một thuộc tính. Đây là bảng \m{users} (rút gọn):
+
+\begin{center}
+\begin{tabular}{>{\ttfamily}r >{\ttfamily}l >{\ttfamily}l >{\ttfamily}l}
+\toprule
+\normalfont\textbf{id} & \normalfont\textbf{full\_name} & \normalfont\textbf{email} & \normalfont\textbf{role} \\
+\midrule
+1 & TS. Lê Văn A & gv@hust.edu.vn & LECTURER \\
+2 & Phạm Toàn Thắng & thang@sis.hust.edu.vn & STUDENT \\
+3 & Nguyễn Văn B & b@sis.hust.edu.vn & STUDENT \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+Đồ án có \textbf{31 bảng}. Mỗi bảng tương ứng một khái niệm: người dùng, lớp học, bài tập, bài nộp, test case, cột điểm, buổi điểm danh...
+
+\section{Khóa chính và khóa ngoại}
+
+\begin{itemize}
+  \item \textbf{Khóa chính} (primary key): cột định danh duy nhất mỗi dòng, thường là \m{id}. Không có hai dòng trùng \m{id}, giống MSSV không trùng nhau.
+  \item \textbf{Khóa ngoại} (foreign key): cột trỏ sang khóa chính của bảng khác, tạo mối liên kết.
+\end{itemize}
+
+\begin{center}
+\begin{tikzpicture}[node distance=2.2cm]
+  \node[o, text width=3.6cm, align=left] (u) {\textbf{users}\\\m{id} (khóa chính)\\\m{full\_name}\\\m{role}};
+  \node[ol, right=of u, text width=4.2cm, align=left] (s) {\textbf{submissions}\\\m{id} (khóa chính)\\\m{student\_id} $\rightarrow$ users\\\m{assignment\_id} $\rightarrow$ assignments\\\m{verdict}, \m{auto\_score}};
+  \draw[mui] (s.west) -- node[above,nhan]{student\_id trỏ tới} (u.east);
+\end{tikzpicture}
+\end{center}
+
+Nhờ khóa ngoại, CSDL \textbf{từ chối} một bài nộp có \m{student\_id} không tồn tại. Đồ án còn dùng khóa ngoại phức hợp để từ chối bài nộp của sinh viên \emph{không được giao} bài đó, ngay trong CSDL, kể cả khi mã Python có lỗi.
+
+\section{SQL: ngôn ngữ nói chuyện với CSDL}
+
+\textbf{SQL} là ngôn ngữ để hỏi và sửa dữ liệu. Câu lệnh SQL đọc gần như tiếng Anh.
+
+\begin{lenhx}{Bốn câu lệnh cơ bản}
+-- Xem: lấy tên và vai trò của mọi người dùng
+SELECT full_name, role FROM users;
+
+-- Thêm một dòng
+INSERT INTO courses (code, name, credits) VALUES ('MI9999', 'Thử', 3);
+
+-- Sửa
+UPDATE courses SET credits = 4 WHERE code = 'MI9999';
+
+-- Xóa
+DELETE FROM courses WHERE code = 'MI9999';
+\end{lenhx}
+
+\begin{canhbao}[UPDATE và DELETE luôn cần WHERE]
+\m{DELETE FROM courses;} không có \m{WHERE} sẽ xóa \textbf{toàn bộ} bảng. Luôn viết \m{WHERE} trước, đọc lại, rồi mới chạy.
+\end{canhbao}
+
+\subsection{Lọc, sắp xếp, đếm}
+
+\begin{lenhx}{SELECT nâng cao}
+-- Chỉ sinh viên, sắp theo tên
+SELECT full_name, email FROM users
+WHERE role = 'STUDENT'
+ORDER BY full_name;
+
+-- Đếm mỗi phán quyết xuất hiện bao nhiêu lần
+SELECT verdict, COUNT(*) FROM submissions
+GROUP BY verdict;
+
+-- 5 bài nộp mới nhất
+SELECT id, verdict, auto_score FROM submissions
+ORDER BY submitted_at DESC
+LIMIT 5;
+\end{lenhx}
+
+\subsection{JOIN: ghép hai bảng}
+
+Bảng \m{submissions} chỉ lưu \m{student\_id} (một con số). Muốn in \emph{tên} sinh viên, ta ghép với bảng \m{users}:
+
+\begin{lenhx}{JOIN}
+SELECT u.full_name, s.verdict, s.auto_score
+FROM submissions s
+JOIN users u ON u.id = s.student_id
+ORDER BY s.id;
+\end{lenhx}
+
+\m{s} và \m{u} là tên viết tắt của bảng. \m{ON u.id = s.student\_id} là điều kiện ghép: dòng nộp bài nào đi với dòng người dùng nào.
+
+\section{Chỉ mục: mục lục của sách}
+
+Tìm một từ trong cuốn sách 500 trang: đọc từng trang thì rất lâu, tra \textbf{mục lục} ở cuối sách thì nhanh. \textbf{Chỉ mục} (index) là mục lục của bảng.
+
+Tuần 5 thiết kế 18 chỉ mục cho các câu hỏi hay gặp, ví dụ "bài nộp của bài tập X, mới nhất trước". Tuần 7 đo bằng lệnh \m{EXPLAIN ANALYZE}: có chỉ mục, câu hỏi chạy nhanh hơn từ 2 tới 140 lần.
+
+\section{Mở PostgreSQL của project}
+
+PostgreSQL của đồ án chạy trong một container Docker tên \m{backend-postgres-1} (Chương~\ref{ch:docker}). Công cụ dòng lệnh để nói chuyện với nó tên là \textbf{psql}:
+
+\begin{lenh}
+docker exec -it backend-postgres-1 psql -U do_an -d do_an_2
+\end{lenh}
+
+Dấu nhắc đổi thành \m{do\_an\_2=\#}. Giờ bạn gõ SQL (nhớ dấu \m{;} cuối câu) hoặc các lệnh đặc biệt của psql bắt đầu bằng \m{\textbackslash}:
+
+\begin{center}
+\begin{tabular}{>{\ttfamily\color{cam!80!black}}l l}
+\toprule
+\normalfont\textbf{Lệnh psql} & \textbf{Ý nghĩa} \\
+\midrule
+\textbackslash dt & Liệt kê các bảng \\
+\textbackslash d submissions & Xem cấu trúc bảng \m{submissions} \\
+\textbackslash x & Bật/tắt hiển thị dọc (dễ đọc khi bảng nhiều cột) \\
+\textbackslash q & Thoát \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\begin{ychinh}[Hai CSDL]
+Có hai CSDL trong cùng PostgreSQL:
+\begin{itemize}
+  \item \m{do\_an\_2}: dữ liệu phát triển, dùng khi chạy máy chủ và demo.
+  \item \m{do\_an\_2\_test}: dành riêng cho kiểm thử, \textbf{bị xóa sạch} sau mỗi ca kiểm thử. Đừng để gì quan trọng ở đây.
+\end{itemize}
+\end{ychinh}
+
+\begin{baitap}{Khám phá CSDL thật}
+Mở psql vào CSDL \m{do\_an\_2} và trả lời:
+\begin{enumerate}
+  \item Có bao nhiêu bảng? (gợi ý: \m{\textbackslash dt})
+  \item Bảng \m{submissions} có cột nào lưu thông báo lỗi biên dịch?
+  \item Có bao nhiêu người dùng mỗi vai trò?
+\end{enumerate}
+\end{baitap}
+
+\begin{dapan}
+\begin{lenh}
+docker exec -it backend-postgres-1 psql -U do_an -d do_an_2
+\dt
+\d submissions
+SELECT role, COUNT(*) FROM users GROUP BY role;
+\q
+\end{lenh}
+\begin{enumerate}
+  \item \m{\textbackslash dt} liệt kê 32 dòng: 31 bảng của đồ án và bảng \m{alembic\_version} do công cụ Alembic tạo để ghi nhớ phiên bản lược đồ (Chương~\ref{ch:orm}).
+  \item Cột \m{judge\_message}, kiểu \m{text}, thêm vào ở tuần 8, kèm ràng buộc không quá 4096 byte.
+  \item Kết quả dạng hai dòng \m{LECTURER | ...} và \m{STUDENT | ...}. Con số tùy dữ liệu đang có trên máy bạn.
+\end{enumerate}
+\end{dapan}
+
+\begin{baitap}{Viết câu SQL}
+Viết câu SQL in ra: tên sinh viên, tiêu đề bài tập, phán quyết, điểm, của mọi bài nộp có phán quyết khác \m{AC}. (Gợi ý: ghép ba bảng \m{submissions}, \m{users}, \m{assignments}; bảng \m{assignments} có cột \m{title}.)
+\end{baitap}
+
+\begin{dapan}
+\begin{lenhx}{SQL}
+SELECT u.full_name, a.title, s.verdict, s.auto_score
+FROM submissions s
+JOIN users u       ON u.id = s.student_id
+JOIN assignments a ON a.id = s.assignment_id
+WHERE s.verdict <> 'AC'
+ORDER BY s.submitted_at DESC;
+\end{lenhx}
+\m{<>} nghĩa là "khác", tương đương \m{!=} trong C++. Bài nộp chưa chấm có \m{verdict} rỗng (\m{NULL}) và không hiện ra, vì \m{NULL <> 'AC'} không được coi là đúng. Muốn lấy cả chúng, thêm \m{OR s.verdict IS NULL}.
+\end{dapan}
+
+% =====================================================================
+\chapter{Từ bảng tới lớp Python: SQLAlchemy và Alembic}
+\label{ch:orm}
+% =====================================================================
+
+\section{ORM: mỗi bảng là một lớp}
+
+Viết SQL bằng chuỗi trong Python vừa dài vừa dễ sai. Thư viện \textbf{SQLAlchemy} cho phép làm việc với bảng như với \textbf{lớp Python}. Kỹ thuật này gọi là \textbf{ORM} (Object-Relational Mapping).
+
+\begin{lenhx}{backend/app/models.py (rút gọn)}
+class Submission(Base):
+    __tablename__ = "submissions"
+
+    id: Mapped[int] = pk_id()
+    assignment_id: Mapped[int] = mapped_column(BigInteger)
+    student_id: Mapped[int] = mapped_column(BigInteger)
+    attempt_no: Mapped[int] = mapped_column(SmallInteger)
+    judge_status: Mapped[str | None] = mapped_column(String(12))
+    verdict: Mapped[str | None] = mapped_column(String(4))
+    auto_score: Mapped[Decimal | None] = mapped_column(Numeric(5, 2))
+    source_code: Mapped[str | None] = mapped_column(Text)
+\end{lenhx}
+
+\begin{itemize}
+  \item \m{\_\_tablename\_\_}: tên bảng trong CSDL.
+  \item Mỗi dòng \m{tên: Mapped[...]} là một cột. \m{str | None} nghĩa là cột được phép rỗng.
+  \item \m{String(12)} là chuỗi tối đa 12 ký tự; \m{Numeric(5, 2)} là số có 5 chữ số, 2 chữ số sau dấu phẩy (như 10.00).
+\end{itemize}
+
+Toàn bộ 31 lớp như vậy nằm trong \m{backend/app/models.py}.
+
+\section{Đọc và ghi bằng phiên làm việc (Session)}
+
+\begin{lenhx}{Ví dụ dùng ORM}
+s = db.get(Submission, 42)          # SELECT ... WHERE id = 42
+print(s.verdict, s.auto_score)
+
+s.judge_status = "QUEUED"           # đổi giá trị trong Python
+db.commit()                         # UPDATE thật sự trong CSDL
+
+moi = Submission(assignment_id=7, student_id=2, attempt_no=1)
+db.add(moi)                         # INSERT
+db.commit()
+\end{lenhx}
+
+\begin{ychinh}[commit: chốt thay đổi]
+Mọi thay đổi chỉ là "nháp" cho tới khi gọi \m{db.commit()}. Nếu có lỗi giữa chừng, nháp bị hủy, CSDL không bị ghi dở. Đó là \textbf{giao dịch} (transaction). Judge Worker ghi phán quyết, điểm và kết quả từng test trong \emph{một} giao dịch: hoặc ghi đủ tất cả, hoặc không ghi gì.
+\end{ychinh}
+
+\section{Alembic: lịch sử sửa nhà}
+
+Lược đồ CSDL (gồm những bảng nào, cột nào) cũng thay đổi theo thời gian. Tuần 8 cần thêm cột \m{judge\_message} vào bảng \m{submissions}. Làm sao để mọi máy (máy bạn, máy kiểm thử, máy chủ thật) cùng được sửa giống nhau?
+
+\textbf{Alembic} lưu mỗi lần sửa lược đồ thành một tệp \textbf{migration}, đánh số thứ tự, giống sổ ghi "lần sửa nhà thứ 1: xây móng; lần thứ 2: thêm cửa sổ".
+
+\begin{center}
+\begin{tabularx}{\linewidth}{>{\ttfamily}l X}
+\toprule
+\normalfont\textbf{Tệp trong backend/alembic/versions/} & \textbf{Nội dung} \\
+\midrule
+0001\_initial\_schema\_... & Tạo toàn bộ 31 bảng theo thiết kế tuần 5. \\
+0002\_judge\_engine\_tuan\_8 & Thêm cột \m{judge\_message}; tạo vai trò \m{judge\_worker} quyền tối thiểu. \\
+\bottomrule
+\end{tabularx}
+\end{center}
+
+\begin{lenhx}{Các lệnh Alembic (chạy trong thư mục backend, đã bật môi trường ảo)}
+alembic current            # CSDL đang ở phiên bản nào
+alembic upgrade head       # nâng lên phiên bản mới nhất
+alembic downgrade 0001     # lùi về phiên bản 0001
+alembic check              # so mô hình Python với CSDL thật
+\end{lenhx}
+
+Mỗi migration có hai hàm: \m{upgrade()} (sửa tiến) và \m{downgrade()} (hoàn tác). Tuần 8 đã chạy thử cả hai chiều.
+
+\begin{baitap}{Phiên bản CSDL}
+Chạy \m{alembic current} trong thư mục backend. CSDL của bạn đang ở phiên bản nào? Mở tệp migration 0002 và tìm câu lệnh cấp quyền cho Worker được cập nhật cột \m{official\_sub\_id}.
+\end{baitap}
+
+\begin{dapan}
+\begin{lenh}
+cd /mnt/d/code/do_an_2/backend
+source ~/.venvs/do_an_2/bin/activate
+alembic current
+\end{lenh}
+\begin{ketqua}
+0002 (head)
+\end{ketqua}
+\m{(head)} nghĩa là đã ở phiên bản mới nhất. Trong tệp \m{alembic/versions/0002\_judge\_engine\_tuan\_8.py} có dòng:
+\begin{ketqua}
+GRANT UPDATE (official_sub_id) ON student_assignments TO judge_worker
+\end{ketqua}
+Câu này chỉ cho Worker sửa \emph{đúng một cột} của bảng, không sửa được điểm cuối cùng do giảng viên chấm.
+\end{dapan}
+
+\begin{baitap}{Đọc mô hình}
+Mở \m{backend/app/models.py}, tìm lớp \m{CodingAssignment}. Giới hạn thời gian chạy (\m{time\_limit\_ms}) nhỏ nhất và lớn nhất được phép là bao nhiêu? Ai đặt ra giới hạn đó: Python hay CSDL?
+\end{baitap}
+
+\begin{dapan}
+Ngay đầu lớp có dòng \m{CheckConstraint("time\_limit\_ms BETWEEN 100 AND 10000", ...)}: từ 100 ms đến 10 000 ms (10 giây).
+
+\m{CheckConstraint} là ràng buộc \textbf{của CSDL}: PostgreSQL tự từ chối giá trị ngoài khoảng, dù dữ liệu được ghi từ đâu. Ngoài ra lớp \m{CodingSpec} trong \m{schemas.py} cũng kiểm tra cùng khoảng này ở lớp API, để báo lỗi 422 dễ hiểu cho người dùng. Kiểm tra hai lớp như vậy là cố ý: lớp ngoài thân thiện, lớp trong chắc chắn.
+\end{dapan}
+
+% =====================================================================
+\chapter{Đăng nhập an toàn}
+\label{ch:baomat}
+% =====================================================================
+
+\section{Không bao giờ lưu mật khẩu thật}
+
+Nếu CSDL lưu mật khẩu nguyên văn, một lần lộ CSDL là lộ mật khẩu của mọi người (mà nhiều người dùng chung mật khẩu cho Facebook, email...).
+
+Thay vào đó, ta lưu \textbf{bản băm} (hash) của mật khẩu.
+
+\begin{vidu}[Hàm băm giống máy xay thịt]
+Cho thịt vào máy xay thì ra thịt xay. Từ thịt xay không thể ghép lại miếng thịt ban đầu. Nhưng cùng một miếng thịt thì luôn ra cùng một kiểu thịt xay.
+
+Đăng nhập: máy chủ "xay" mật khẩu bạn vừa gõ, so với "thịt xay" đã lưu. Giống nhau là đúng mật khẩu. Máy chủ không cần, và không thể, biết mật khẩu gốc.
+\end{vidu}
+
+Đồ án dùng thuật toán băm \textbf{Argon2id}: cố tình chậm và tốn bộ nhớ, để kẻ trộm thử hàng tỷ mật khẩu cũng mất rất lâu. Mã nằm trong \m{backend/app/security.py}.
+
+\begin{ychinh}[Không để lộ email nào đã có tài khoản]
+Đăng nhập sai mật khẩu, hay email không tồn tại, đồ án đều trả \textbf{cùng một thông báo} và mất \textbf{cùng một khoảng thời gian}. Nếu thông báo khác nhau, kẻ xấu dò được email nào là sinh viên của trường.
+\end{ychinh}
+
+\section{Vé vào cửa: JWT}
+
+Không lẽ mỗi lần bấm gì cũng gõ lại mật khẩu? Sau khi đăng nhập đúng, máy chủ phát cho bạn một \textbf{vé} gọi là \textbf{JWT} (JSON Web Token). Mỗi yêu cầu sau đó kèm vé trong header \m{Authorization: Bearer <vé>}.
+
+Một JWT có ba phần, ngăn bởi dấu chấm:
+
+\begin{center}
+\begin{tikzpicture}[node distance=0pt, every node/.style={font=\ttfamily\small,inner sep=5pt}]
+  \node[fill=xanhnhat] (a) {eyJhbGciOi...};
+  \node[right=of a] (d1) {.};
+  \node[fill=camnhat, right=of d1] (b) {eyJzdWIiOiIy...};
+  \node[right=of b] (d2) {.};
+  \node[fill=lucnhat, right=of d2] (c) {Kp3sN1xQ...};
+  \node[nhan,below=3pt of a,font=\footnotesize] {đầu: thuật toán};
+  \node[nhan,below=3pt of b,font=\footnotesize] {thân: ai, vai trò, hạn};
+  \node[nhan,below=3pt of c,font=\footnotesize] {chữ ký};
+\end{tikzpicture}
+\end{center}
+
+\begin{itemize}
+  \item \textbf{Thân} chứa mã người dùng (\m{sub}), vai trò (\m{role}), thời điểm hết hạn (\m{exp}). Thân \textbf{không} bị mã hóa, ai cũng đọc được.
+  \item \textbf{Chữ ký} được tạo từ đầu, thân và một \textbf{khóa bí mật} chỉ máy chủ biết (biến \m{JWT\_SECRET} trong tệp \m{.env}). Ai sửa thân, ví dụ đổi vai trò STUDENT thành LECTURER, thì chữ ký không còn khớp và vé bị từ chối.
+\end{itemize}
+
+\begin{vidu}[Giống vé xem phim có dấu giáp lai]
+Ai cũng đọc được trên vé ghi phim gì, ghế nào. Nhưng chỉ rạp có con dấu thật. Tự sửa số ghế thì dấu không khớp, soát vé phát hiện ngay.
+\end{vidu}
+
+\section{Hai loại vé}
+
+\begin{center}
+\begin{tabularx}{\linewidth}{l X X}
+\toprule
+& \textbf{Access token (JWT)} & \textbf{Refresh token} \\
+\midrule
+Sống bao lâu & 15 phút & 7 ngày \\
+Gửi ở đâu & Header \m{Authorization} & Cookie đặc biệt, JavaScript không đọc được \\
+CSDL lưu gì & Không lưu gì & Chỉ lưu bản băm \\
+Dùng để & Gọi mọi API & Xin access token mới khi cái cũ hết hạn \\
+\bottomrule
+\end{tabularx}
+\end{center}
+
+Vé ngắn hạn bị lộ thì chỉ dùng được 15 phút. Refresh token \textbf{xoay vòng}: mỗi lần dùng thì cái cũ bị hủy, cấp cái mới. Nếu một refresh token đã hủy bị gửi lại, nghĩa là có hai người cầm cùng vé (bị đánh cắp), hệ thống hủy \textbf{mọi} phiên của người đó.
+
+\section{Phân quyền hai lớp}
+
+\begin{enumerate}
+  \item \textbf{Vai trò}: sinh viên không được tạo lớp, giảng viên không được nộp bài (mã 403).
+  \item \textbf{Tư cách thành viên}: chỉ giảng viên phụ trách và sinh viên đang học mới thấy lớp đó. Người ngoài nhận 404, như thể lớp không tồn tại.
+\end{enumerate}
+
+Mã của hai lớp kiểm tra này nằm trong \m{backend/app/deps.py}: \m{require\_lecturer}, \m{require\_student}, \m{owned\_classroom}, \m{member\_classroom}.
+
+\begin{baitap}{Tự đọc thân JWT}
+Thân JWT chỉ là JSON được mã hóa \emph{base64} (một cách viết lại dữ liệu bằng chữ cái, không phải mật mã). Hãy tạo một JWT bằng chính mã của đồ án rồi đọc thân của nó bằng Python.
+\end{baitap}
+
+\begin{dapan}
+Chạy trong thư mục backend, môi trường ảo đã bật:
+\begin{lenhx}{python3}
+from app.security import create_access_token
+import base64, json
+
+ve = create_access_token(2, "STUDENT")
+than = ve.split(".")[1]
+than += "=" * (-len(than) % 4)        # base64 cần độ dài chia hết cho 4
+print(json.loads(base64.urlsafe_b64decode(than)))
+\end{lenhx}
+\begin{ketqua}
+{'sub': '2', 'role': 'STUDENT', 'type': 'access',
+ 'iat': 1794..., 'exp': 1794...}
+\end{ketqua}
+\m{exp} trừ \m{iat} đúng 900 giây, tức 15 phút. Bài học: \textbf{đừng bao giờ để bí mật trong thân JWT}, vì ai cũng đọc được.
+
+\textit{Lưu ý:} không dán JWT thật của bạn vào các trang giải mã trên mạng. Vé còn hạn thì ai có nó cũng đăng nhập được như bạn.
+\end{dapan}
+
+\begin{baitap}{Vì sao 404 chứ không phải 403?}
+Sinh viên A không học lớp số 9, nhưng thử gọi \m{GET /classrooms/9}. Đồ án trả 404. Nếu trả 403 thì có hại gì?
+\end{baitap}
+
+\begin{dapan}
+403 nghĩa là "có thứ này, nhưng bạn không được xem". Kẻ xấu chỉ cần thử lần lượt \m{/classrooms/1}, \m{/classrooms/2}... là biết được trường có bao nhiêu lớp, mã số nào tồn tại. Kiểu tấn công dò mã số này gọi là \textbf{IDOR}.
+
+Trả 404 cho cả "không có" lẫn "không được xem" làm hai trường hợp giống hệt nhau, kẻ xấu không phân biệt được.
+\end{dapan}

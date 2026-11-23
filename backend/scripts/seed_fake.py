@@ -66,7 +66,8 @@ def main() -> None:
         room_ids = bulk(
             Classroom,
             [
-                dict(lecturer_id=lec_ids[c % LECTURERS], course_code="MI3370", name=f"Lớp {c}", semester="20261", join_code=f"SEED{c:04d}")
+                dict(lecturer_id=lec_ids[c % LECTURERS], course_code="MI3370", class_code=f"{100000 + c}", name=f"Lớp {c}",
+                     semester="20261", join_code=f"SEED{c:04d}")
                 for c in range(CLASSES)
             ],
             Classroom.id,

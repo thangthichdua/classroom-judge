@@ -109,7 +109,7 @@ def test_invalid_assignment_rejected(client, setup, change):
 
 def test_grade_column_must_belong_to_same_class(client, setup, lecturer, db):
     gv, room, _ = setup
-    other = create_class(client, gv, name="Lớp khác")
+    other = create_class(client, gv, name="Lớp khác", class_code="160299")
     col = GradeColumn(classroom_id=other["id"], name="Bài tập", position=1, weight=30, source="ASSIGNMENT")
     db.add(col)
     db.commit()

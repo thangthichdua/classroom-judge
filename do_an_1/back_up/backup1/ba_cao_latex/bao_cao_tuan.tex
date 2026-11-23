@@ -1,0 +1,73 @@
+\documentclass[12pt, a4paper]{article}
+\usepackage[utf8]{inputenc}
+\usepackage[vietnamese]{babel}
+\usepackage{amsmath, amssymb, amsfonts}
+\usepackage[margin=2.5cm]{geometry}
+\usepackage{graphicx}
+\usepackage{hyperref}
+\usepackage{enumitem}
+\usepackage{graphicx}
+\usepackage{float}
+\usepackage{setspace}
+\setstretch{1.2}
+
+\begin{document}
+
+\begin{titlepage}
+    \begin{center}
+        \vspace*{2cm}
+        \Large \textbf{TRƯỜNG ĐẠI HỌC BÁCH KHOA HÀ NỘI}\\
+        \Large \textbf{KHOA TOÁN TIN}\\
+        \vspace{1.5cm}
+        \rule{\textwidth}{1pt} \\[0.4cm]
+        \huge \textbf{BÁO CÁO TIẾN ĐỘ ĐỒ ÁN I - TUẦN 1} \\[0.4cm]
+        \rule{\textwidth}{1pt}
+        \vspace{2cm}
+
+        \Large
+        \begin{tabular}{ll}
+            \textbf{Sinh viên thực hiện:} & Phạm Toàn Thắng \\
+            \textbf{Mã số sinh viên:} & 20237388 \\
+            \textbf{Lớp:} & MI1 - 03 - K68 \\
+            \textbf{Giảng viên hướng dẫn:} & Thầy Đoàn Công Định
+        \end{tabular}
+
+        \vfill
+        \large Hà Nội, Tháng 03/2026
+    \end{center}
+\end{titlepage}
+
+\vspace{10pt}
+
+\section{Công việc đã hoàn thành}
+\begin{itemize}
+    \item \textbf{Xây dựng Logic Toán học:} Hoàn thiện bộ sinh câu hỏi tự động bằng thư viện \texttt{SymPy}. Hệ thống có khả năng tính toán chính xác khai triển Maclaurin và tự động tạo 03 phương án nhiễu (distractors) dựa trên các biến thể đại số.
+    \item \textbf{Phát triển Giao diện (GUI):} Thiết kế cửa sổ điều khiển bằng \texttt{CustomTkinter}, hỗ trợ người dùng tùy chọn loại hàm số, số lượng câu hỏi và thiết lập mã đề thi (từ 001 đến 100).
+    \item \textbf{Tích hợp Xuất bản PDF:} Kết nối Python với trình biên dịch \texttt{pdflatex} thông qua module \texttt{subprocess} để xuất đề thi và đáp án chuẩn định dạng \LaTeX, hỗ trợ hiển thị tiếng Việt và công thức toán học hoàn chỉnh.
+    \item \textbf{Quản lý dữ liệu:} Thiết lập tệp \texttt{settings.ini} để lưu cấu hình đường dẫn và \texttt{question\_history.json} để kiểm soát lịch sử, tránh trùng lặp nội dung giữa các mã đề.
+\end{itemize}
+
+\section{Kết quả đạt được}
+\begin{itemize}
+    \item Phần mềm vận hành ổn định trên môi trường Windows với giao diện hiện đại (Modern UI).
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.5\linewidth]{anh/giao_dien_app.png}
+    \caption{Giao diện người dùng.}
+\end{figure}
+    \item Tốc độ xử lý tối ưu: Thời gian khởi tạo một mã đề thi (10--20 câu) hoàn thiện dưới 5 giây.
+    \item Sản phẩm đầu ra (PDF) có độ thẩm mỹ cao, trình bày đúng quy chuẩn trắc nghiệm toán học hiện hành.
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=1\linewidth]{anh/dethi_dapan.png}
+    \caption{2 file pdf câu hỏi và đáp án theo mã đề}
+\end{figure}
+\end{itemize}
+
+
+
+
+
+
+\vspace{20pt}
+\end{document}

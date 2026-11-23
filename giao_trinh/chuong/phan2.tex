@@ -1,0 +1,611 @@
+\part{Python và web}
+
+% =====================================================================
+\chapter{Python cho người đã biết C++}
+\label{ch:python}
+% =====================================================================
+
+Backend của đồ án viết bằng \textbf{Python}. Tin vui: bạn đã biết C++, nên Python sẽ rất dễ. Python là C++ đã bỏ bớt dấu chấm phẩy, dấu ngoặc nhọn và khai báo kiểu.
+
+\section{Chạy Python}
+
+Python \textbf{không cần biên dịch} trước. Trình thông dịch đọc và chạy từng dòng.
+
+\begin{lenhx}{xin\_chao.py}
+ten = "Thắng"
+print("Xin chào", ten)
+\end{lenhx}
+
+\begin{lenh}
+python3 xin_chao.py
+\end{lenh}
+\begin{ketqua}
+Xin chào Thắng
+\end{ketqua}
+
+Bạn cũng có thể gõ \m{python3} không kèm tệp để vào chế độ thử nhanh, gõ lệnh nào chạy lệnh đó. Thoát bằng \m{exit()}.
+
+\section{Bảng đối chiếu C++ và Python}
+
+\begin{center}
+\renewcommand{\arraystretch}{1.35}
+\begin{tabularx}{\linewidth}{X X}
+\toprule
+\textbf{C++} & \textbf{Python} \\
+\midrule
+\m{int x = 5;} & \m{x = 5} \\
+\m{string s = "abc";} & \m{s = "abc"} \\
+\m{// chú thích} & \m{\# chú thích} \\
+\m{if (x > 0 \&\& y > 0) \{ ... \}} & \m{if x > 0 and y > 0:} (rồi thụt lề) \\
+\m{else if} & \m{elif} \\
+\m{for (int i = 0; i < n; i++)} & \m{for i in range(n):} \\
+\m{while (x > 0)} & \m{while x > 0:} \\
+\m{vector<int> v = \{1, 2, 3\};} & \m{v = [1, 2, 3]} \\
+\m{v.push\_back(4);} & \m{v.append(4)} \\
+\m{v.size()} & \m{len(v)} \\
+\m{map<string,int> m;} & \m{m = \{\}} (gọi là \emph{dict}) \\
+\m{true}, \m{false}, \m{nullptr} & \m{True}, \m{False}, \m{None} \\
+\m{cout << x << endl;} & \m{print(x)} \\
+\m{cin >> x;} & \m{x = int(input())} \\
+\m{int tong(int a, int b) \{...\}} & \m{def tong(a, b):} \\
+\m{try \{...\} catch (...) \{...\}} & \m{try: ... except ...:} \\
+\m{\#include <cmath>} & \m{import math} \\
+\bottomrule
+\end{tabularx}
+\end{center}
+
+\section{Thụt lề thay cho dấu ngoặc nhọn}
+
+Đây là khác biệt quan trọng nhất. C++ dùng \m{\{ \}} để gom khối lệnh. Python dùng \textbf{thụt lề} (4 dấu cách). Thụt lề sai là chương trình chạy sai hoặc báo lỗi.
+
+\begin{lenhx}{So sánh: cùng một đoạn mã}
+// C++
+for (int i = 1; i <= 3; i++) {
+    if (i % 2 == 1) {
+        cout << i << " le\n";
+    }
+}
+
+# Python
+for i in range(1, 4):
+    if i % 2 == 1:
+        print(i, "le")
+\end{lenhx}
+
+\m{range(1, 4)} sinh ra 1, 2, 3: \textbf{có} số đầu, \textbf{không có} số cuối. Giống vòng \m{for (i = 1; i < 4; i++)}.
+
+\section{Không cần khai báo kiểu}
+
+Trong Python, biến không gắn với kiểu cố định. Kiểu đi theo \emph{giá trị}:
+
+\begin{lenhx}{Kiểu tự xác định}
+x = 5          # x là số nguyên (int)
+x = "năm"      # giờ x là chuỗi (str), Python không phàn nàn
+y = 2 ** 100   # số nguyên Python không bị tràn, kể cả rất lớn
+z = 7 / 2      # 3.5 : phép chia / luôn ra số thực
+w = 7 // 2     # 3   : muốn chia lấy phần nguyên thì dùng //
+\end{lenhx}
+
+\begin{vidu}[Gợi ý kiểu (type hint)]
+Mã của đồ án hay viết kiểu ngay sau tên biến, ví dụ \m{def tong(a: int, b: int) -> int:}. Đây chỉ là \textbf{ghi chú} cho người đọc và công cụ kiểm tra; Python không bắt buộc. Riêng thư viện FastAPI (Chương~\ref{ch:fastapi}) lại \emph{dùng} các ghi chú này để tự kiểm tra dữ liệu gửi lên.
+\end{vidu}
+
+\section{Danh sách (list) và từ điển (dict)}
+
+\begin{lenhx}{list: giống vector}
+diem = [7, 9, 10]
+diem.append(8)        # [7, 9, 10, 8]
+print(diem[0])        # 7
+print(diem[-1])       # 8 : chỉ số âm đếm từ cuối
+print(len(diem))      # 4
+print(sum(diem))      # 34
+for d in diem:        # duyệt từng phần tử, không cần chỉ số
+    print(d)
+\end{lenhx}
+
+\begin{lenhx}{dict: giống map, lưu cặp khóa -> giá trị}
+sv = {"mssv": "20237388", "ten": "Thắng", "diem": 9.5}
+print(sv["ten"])            # Thắng
+sv["lop"] = "MI2-01"        # thêm khóa mới
+for khoa, gia_tri in sv.items():
+    print(khoa, gia_tri)
+\end{lenhx}
+
+\begin{ychinh}
+Dict rất quan trọng vì dữ liệu gửi qua web (JSON, Chương~\ref{ch:web}) trông y hệt một dict Python.
+\end{ychinh}
+
+\section{Chuỗi định dạng (f-string)}
+
+Thay vì nối chuỗi bằng nhiều \m{<<}, Python cho phép chèn biến vào chuỗi bằng tiền tố \m{f}:
+
+\begin{lenhx}{f-string}
+ten, diem = "Thắng", 9.5
+print(f"Sinh viên {ten} được {diem} điểm")
+print(f"Còn {3 - 1} lượt")       # bên trong {} có thể tính toán
+\end{lenhx}
+
+\section{Hàm}
+
+\begin{lenhx}{Định nghĩa hàm bằng def}
+def diem_trung_binh(ds):
+    if len(ds) == 0:
+        return 0
+    return sum(ds) / len(ds)
+
+print(diem_trung_binh([8, 9, 10]))   # 9.0
+\end{lenhx}
+
+Tham số có thể có giá trị mặc định và được gọi theo tên:
+
+\begin{lenhx}{Tham số mặc định, gọi theo tên}
+def chao(ten, loi_chao="Xin chào"):
+    print(loi_chao, ten)
+
+chao("Thắng")                       # Xin chào Thắng
+chao("Thắng", loi_chao="Hello")     # Hello Thắng
+\end{lenhx}
+
+\section{Lớp (class)}
+
+\begin{lenhx}{class: giống struct/class của C++}
+class SinhVien:
+    def __init__(self, mssv, ten):   # hàm khởi tạo, như constructor
+        self.mssv = mssv             # self giống this trong C++
+        self.ten = ten
+
+    def chao(self):
+        return f"Em là {self.ten}"
+
+a = SinhVien("20237388", "Thắng")   # không cần từ khóa new
+print(a.chao())
+\end{lenhx}
+
+\section{Xử lý lỗi: try/except}
+
+\begin{lenhx}{Bắt lỗi}
+try:
+    x = int("abc")           # không đổi được chữ thành số
+except ValueError:
+    print("Không phải số")
+\end{lenhx}
+
+Ngược lại, \m{raise} dùng để \emph{ném} lỗi, giống \m{throw} trong C++. Mã của đồ án ném lỗi HTTP bằng \m{raise HTTPException(...)}.
+
+\section{import: dùng mã của người khác}
+
+\begin{lenhx}{import}
+import math
+print(math.sqrt(16))         # 4.0
+
+from datetime import datetime
+print(datetime.now())
+\end{lenhx}
+
+Trong project, các tệp gọi lẫn nhau bằng \m{import}. Ví dụ \m{from app.models import Submission} nghĩa là: lấy lớp \m{Submission} trong tệp \m{app/models.py}.
+
+\section{Thư viện ngoài: pip và môi trường ảo}
+
+Python có hàng trăm nghìn thư viện miễn phí. Công cụ tải thư viện là \textbf{pip}.
+
+Mỗi project nên có \textbf{môi trường ảo} (\emph{virtual environment}, viết tắt venv) riêng: một thư mục chứa đúng các thư viện project cần, với đúng phiên bản, không lẫn với project khác.
+
+\begin{vidu}[Môi trường ảo giống hộp bút riêng]
+Hai bạn cùng phòng mỗi người một hộp bút. Bạn A cần bút chì 2B, bạn B cần bút chì HB. Để chung một hộp sẽ lẫn lộn. Môi trường ảo là "hộp bút riêng" của mỗi project.
+\end{vidu}
+
+Danh sách thư viện của backend nằm trong tệp \m{backend/requirements.txt}, mỗi dòng một thư viện kèm phiên bản, ví dụ \m{fastapi==0.162.2}. Trên máy bạn, môi trường ảo của project đã được tạo sẵn trong Ubuntu tại \m{\textasciitilde/.venvs/do\_an\_2}.
+
+\begin{lenh}
+source ~/.venvs/do_an_2/bin/activate
+python --version
+pip list | head
+\end{lenh}
+
+Sau lệnh \m{source ... activate}, dấu nhắc có thêm \m{(do\_an\_2)} ở đầu: bạn đang dùng hộp bút của project. Muốn thoát, gõ \m{deactivate}.
+
+\begin{vidu}[Tạo môi trường ảo trên máy mới]
+\begin{lenh}
+sudo apt install -y python3-venv
+python3 -m venv ~/.venvs/do_an_2
+source ~/.venvs/do_an_2/bin/activate
+pip install -r /mnt/d/code/do_an_2/backend/requirements.txt
+\end{lenh}
+\end{vidu}
+
+\begin{baitap}{Dịch từ C++ sang Python}
+Viết lại bằng Python:
+\begin{lenhx}{C++}
+int n; cin >> n;
+long long s = 0;
+for (int i = 1; i <= n; i++)
+    if (i % 3 == 0 || i % 5 == 0) s += i;
+cout << s << endl;
+\end{lenhx}
+\end{baitap}
+
+\begin{dapan}
+\begin{lenhx}{tong35.py}
+n = int(input())
+s = 0
+for i in range(1, n + 1):
+    if i % 3 == 0 or i % 5 == 0:
+        s += i
+print(s)
+\end{lenhx}
+Ba điểm cần nhớ: \m{input()} trả về \emph{chuỗi} nên phải đổi bằng \m{int()}; \m{range(1, n + 1)} để có cả số \m{n}; \m{||} viết là \m{or}. Không cần \m{long long} vì số nguyên Python không bị tràn. Thử: nhập \m{10}, máy in \m{33}.
+
+Viết gọn hơn kiểu Python: \m{print(sum(i for i in range(1, n + 1) if i \% 3 == 0 or i \% 5 == 0))}.
+\end{dapan}
+
+\begin{baitap}{Dict đếm số lần}
+Cho danh sách phán quyết \m{["AC", "WA", "AC", "TLE", "AC"]}. Viết chương trình đếm mỗi loại xuất hiện bao nhiêu lần và in ra.
+\end{baitap}
+
+\begin{dapan}
+\begin{lenhx}{dem.py}
+ds = ["AC", "WA", "AC", "TLE", "AC"]
+dem = {}
+for v in ds:
+    dem[v] = dem.get(v, 0) + 1   # get: lấy giá trị, chưa có thì 0
+for loai, so in dem.items():
+    print(f"{loai}: {so}")
+\end{lenhx}
+\begin{ketqua}
+AC: 3
+WA: 1
+TLE: 1
+\end{ketqua}
+\end{dapan}
+
+\begin{baitap}{Lớp và phương thức}
+Viết lớp \m{BaiNop} có các thuộc tính \m{mssv}, \m{diem}, \m{diem\_toi\_da}, và phương thức \m{ti\_le()} trả về phần trăm điểm. Tạo một bài nộp được 7/10 điểm và in tỉ lệ.
+\end{baitap}
+
+\begin{dapan}
+\begin{lenhx}{bainop.py}
+class BaiNop:
+    def __init__(self, mssv, diem, diem_toi_da):
+        self.mssv = mssv
+        self.diem = diem
+        self.diem_toi_da = diem_toi_da
+
+    def ti_le(self):
+        return self.diem / self.diem_toi_da * 100
+
+b = BaiNop("20237388", 7, 10)
+print(f"{b.ti_le()}%")      # 70.0%
+\end{lenhx}
+\end{dapan}
+
+% =====================================================================
+\chapter{Web hoạt động như thế nào}
+\label{ch:web}
+% =====================================================================
+
+\section{Máy khách và máy chủ}
+
+Khi bạn mở một trang web, có hai bên nói chuyện với nhau:
+
+\begin{itemize}
+  \item \textbf{Máy khách} (client): trình duyệt của bạn, hoặc bất kỳ chương trình nào gửi yêu cầu.
+  \item \textbf{Máy chủ} (server): chương trình chạy liên tục, chờ yêu cầu và trả lời.
+\end{itemize}
+
+\begin{center}
+\begin{tikzpicture}
+  \node[o, text width=3cm] (c) at (0,0) {\textbf{Máy khách}\\trình duyệt};
+  \node[ol, text width=3cm] (s) at (8,0) {\textbf{Máy chủ}\\backend FastAPI};
+  \draw[mui] ($(c.east)+(0,0.25)$) -- node[above,nhan]{Yêu cầu (request): \m{GET /health}} ($(s.west)+(0,0.25)$);
+  \draw[mui] ($(s.west)+(0,-0.25)$) -- node[below,nhan]{Trả lời (response): \m{200} kèm \m{\{"status": "ok"\}}} ($(c.east)+(0,-0.25)$);
+\end{tikzpicture}
+\end{center}
+
+Ngôn ngữ chung của hai bên là \textbf{HTTP}. Mỗi lần nói chuyện gồm \emph{một yêu cầu} và \emph{một câu trả lời}.
+
+\section{Địa chỉ URL}
+
+\begin{center}
+\begin{tikzpicture}[node distance=0pt, every node/.style={font=\ttfamily\large,inner sep=4pt}]
+  \node[fill=xanhnhat] (a) {http://};
+  \node[fill=camnhat, right=of a] (b) {localhost:8000};
+  \node[fill=lucnhat, right=of b] (c) {/classrooms/5/students};
+  \node[nhan,below=3pt of a,font=\footnotesize] {giao thức};
+  \node[nhan,below=3pt of b,font=\footnotesize] {máy chủ : cổng};
+  \node[nhan,below=3pt of c,font=\footnotesize] {đường dẫn (path)};
+\end{tikzpicture}
+\end{center}
+
+\begin{itemize}
+  \item \m{localhost}: "chính máy này". Máy chủ đang chạy ngay trên máy bạn.
+  \item \m{8000}: \textbf{cổng} (port). Một máy có nhiều "cửa" đánh số; máy chủ API của đồ án nghe ở cửa 8000, PostgreSQL ở cửa 5432, Redis ở 6379.
+  \item \m{/classrooms/5/students}: đường dẫn, nói rõ bạn muốn gì: danh sách sinh viên của lớp số 5.
+\end{itemize}
+
+\section{Phương thức: muốn làm gì?}
+
+Mỗi yêu cầu có một \textbf{phương thức} (method) cho biết hành động:
+
+\begin{center}
+\begin{tabularx}{\linewidth}{>{\bfseries}l X l}
+\toprule
+Phương thức & Ý nghĩa & Ví dụ trong đồ án \\
+\midrule
+GET & Xem, lấy dữ liệu & \m{GET /classrooms} \\
+POST & Tạo mới, gửi dữ liệu & \m{POST /submissions} (nộp bài) \\
+PATCH & Sửa một phần & \m{PATCH /assignments/7} \\
+DELETE & Xóa & \m{DELETE /test-cases/3} \\
+\bottomrule
+\end{tabularx}
+\end{center}
+
+\section{JSON: định dạng dữ liệu}
+
+Dữ liệu gửi đi và nhận về được viết dạng \textbf{JSON}. Nó trông giống hệt dict của Python:
+
+\begin{lenhx}{Thân yêu cầu khi nộp một bài lập trình}
+{
+  "assignment_id": 7,
+  "language": "CPP",
+  "source_code": "#include <iostream>\nint main(){...}"
+}
+\end{lenhx}
+
+Quy tắc JSON: khóa luôn nằm trong ngoặc kép; giá trị là số, chuỗi, \m{true}/\m{false}, \m{null}, danh sách \m{[...]} hoặc đối tượng \m{\{...\}}.
+
+\section{Mã trạng thái: kết quả ra sao?}
+
+Mỗi câu trả lời có một con số 3 chữ số cho biết kết quả. Nhóm 2xx là thành công, 4xx là lỗi do bên gửi, 5xx là lỗi của máy chủ.
+
+\begin{center}
+\renewcommand{\arraystretch}{1.25}
+\begin{tabularx}{\linewidth}{>{\bfseries}l l X}
+\toprule
+Mã & Tên & Khi nào đồ án trả mã này \\
+\midrule
+200 & OK & Xem dữ liệu thành công. \\
+201 & Created & Tạo lớp mới; nộp bài đại số (có điểm ngay). \\
+202 & Accepted & Nộp bài lập trình: "đã nhận, sẽ chấm sau". \\
+204 & No Content & Xóa thành công, không có gì để trả về. \\
+401 & Unauthorized & Chưa đăng nhập, hoặc phiên đã hết hạn. \\
+403 & Forbidden & Đã đăng nhập nhưng sai vai trò, ví dụ sinh viên đòi tạo lớp. \\
+404 & Not Found & Không có, \emph{hoặc} bạn không thuộc lớp đó (giấu cho an toàn). \\
+409 & Conflict & Xung đột trạng thái: quá hạn đóng, đã hết lượt nộp. \\
+413 & Too Large & Mã nguồn vượt 64 KB. \\
+422 & Unprocessable & Dữ liệu sai định dạng, ví dụ thiếu trường bắt buộc. \\
+429 & Too Many Requests & Nộp bài quá nhanh (dưới 30 giây một lần). \\
+500 & Server Error & Máy chủ gặp lỗi bất ngờ (lỗi của lập trình viên). \\
+\bottomrule
+\end{tabularx}
+\end{center}
+
+\section{Tiêu đề: thông tin kèm theo}
+
+Ngoài thân dữ liệu, yêu cầu còn mang các \textbf{tiêu đề} (header). Header quan trọng nhất ở đồ án là:
+
+\begin{ketqua}
+Authorization: Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...
+\end{ketqua}
+
+Đây là "vé vào cửa" chứng minh bạn đã đăng nhập. Chương~\ref{ch:baomat} giải thích vé này.
+
+\section{API là gì?}
+
+\textbf{API} (Application Programming Interface) là danh sách các "món trong thực đơn" mà máy chủ phục vụ: mỗi món là một cặp \emph{phương thức + đường dẫn}, nhận dữ liệu gì, trả về gì. Backend của đồ án có 20 đường dẫn API.
+
+\section{Thử gọi API bằng curl}
+
+\m{curl} là chương trình gửi yêu cầu HTTP từ cửa sổ lệnh. Khi máy chủ đang chạy (Chương~\ref{ch:demo} hướng dẫn bật), thử:
+
+\begin{lenh}
+curl http://localhost:8000/health
+curl -i http://localhost:8000/classrooms
+\end{lenh}
+\begin{ketqua}
+{"status":"ok"}
+HTTP/1.1 401 Unauthorized
+...
+{"detail":"Chưa đăng nhập hoặc phiên đã hết hạn"}
+\end{ketqua}
+
+Tham số \m{-i} in thêm dòng trạng thái và các header của câu trả lời.
+
+\begin{baitap}{Đoán mã trạng thái}
+Đoán máy chủ trả mã nào trong mỗi tình huống:
+\begin{enumerate}
+  \item Sinh viên nộp bài lập trình hợp lệ.
+  \item Sinh viên nộp lần thứ hai chỉ sau 10 giây.
+  \item Sinh viên mở bài tập của một lớp mình không học.
+  \item Gửi yêu cầu không kèm header \m{Authorization}.
+  \item Sinh viên gọi \m{POST /classrooms} để tạo lớp.
+  \item Nộp đáp án đại số \m{3/} (thiếu số chia).
+\end{enumerate}
+\end{baitap}
+
+\begin{dapan}
+\begin{enumerate}
+  \item \textbf{202}: bài được nhận và xếp hàng, chưa có điểm.
+  \item \textbf{429}: giới hạn 1 lần mỗi 30 giây; câu trả lời có header \m{Retry-After} cho biết phải chờ bao lâu.
+  \item \textbf{404}, không phải 403. Nếu trả 403, kẻ xấu biết được "bài này có tồn tại" và dò dần được dữ liệu. Trả 404 thì không phân biệt được "không có" với "không được xem".
+  \item \textbf{401}: chưa đăng nhập.
+  \item \textbf{403}: đã đăng nhập, nhưng vai trò sinh viên không được tạo lớp.
+  \item \textbf{422}: đáp án sai cú pháp. Đặc biệt: trường hợp này không bị trừ lượt nộp.
+\end{enumerate}
+\end{dapan}
+
+\begin{baitap}{Đọc URL}
+Trong \m{http://localhost:8000/assignments/12/submissions}, đâu là cổng, đâu là đường dẫn? Đoán xem API này làm gì.
+\end{baitap}
+
+\begin{dapan}
+Cổng là \m{8000}. Đường dẫn là \m{/assignments/12/submissions}. Với phương thức GET, API này trả về danh sách bài nộp của bài tập số 12: giảng viên thấy mọi bài, sinh viên chỉ thấy bài của mình.
+\end{dapan}
+
+% =====================================================================
+\chapter{FastAPI: viết máy chủ API bằng Python}
+\label{ch:fastapi}
+% =====================================================================
+
+\textbf{FastAPI} là thư viện Python giúp viết máy chủ API rất ngắn gọn. Bạn viết một hàm Python bình thường, gắn cho nó một địa chỉ; FastAPI lo phần còn lại: nhận yêu cầu, kiểm tra dữ liệu, gọi hàm, đổi kết quả thành JSON, và \textbf{tự sinh trang tài liệu}.
+
+\section{Máy chủ nhỏ nhất}
+
+Mở tệp \m{backend/app/main.py}. Phần đáng chú ý:
+
+\begin{lenhx}{backend/app/main.py (rút gọn)}
+from fastapi import FastAPI
+from app.routers import (assignments, auth, classrooms,
+                         submissions, testcases)
+
+app = FastAPI(title="Hệ thống chấm điểm và quản lý bài tập/lớp học")
+app.include_router(auth.router)
+app.include_router(classrooms.router)
+app.include_router(assignments.router)
+app.include_router(testcases.router)
+app.include_router(submissions.router)
+
+@app.get("/health")
+def health():
+    return {"status": "ok"}
+\end{lenhx}
+
+Đọc từng phần:
+\begin{itemize}
+  \item \m{app = FastAPI(...)}: tạo "nhà hàng".
+  \item \m{include\_router(...)}: ghép các "thực đơn con" nằm trong thư mục \m{app/routers/}: đăng nhập, lớp học, bài tập, test case, bài nộp.
+  \item \m{@app.get("/health")}: dòng bắt đầu bằng \m{@} gọi là \textbf{decorator}. Nó gắn hàm ngay bên dưới vào địa chỉ \m{GET /health}.
+  \item Hàm trả về một dict; FastAPI tự đổi thành JSON \m{\{"status": "ok"\}}.
+\end{itemize}
+
+\section{Tham số trong đường dẫn}
+
+\begin{lenhx}{Ví dụ: lấy một bài nộp theo mã số}
+@router.get("/submissions/{submission_id}")
+def get_submission(submission_id: int, user: CurrentUser, db: DB):
+    ...
+\end{lenhx}
+
+\m{\{submission\_id\}} là chỗ trống. Gọi \m{GET /submissions/42} thì hàm nhận \m{submission\_id = 42}. Vì có ghi chú \m{: int}, gọi \m{/submissions/abc} sẽ bị FastAPI từ chối ngay với mã 422.
+
+\section{Kiểm tra dữ liệu gửi lên bằng Pydantic}
+
+Dữ liệu gửi lên được mô tả bằng một lớp trong \m{backend/app/schemas.py}:
+
+\begin{lenhx}{backend/app/schemas.py (rút gọn)}
+class SubmissionCreate(BaseModel):
+    assignment_id: int
+    language: Literal["C", "CPP", "PYTHON"] | None = None
+    source_code: str | None = None
+    answer_text: Annotated[str | None, Field(max_length=500)] = None
+\end{lenhx}
+
+Lớp này nói: thân yêu cầu phải có \m{assignment\_id} là số nguyên; \m{language} nếu có thì chỉ được là một trong ba chữ; \m{answer\_text} không dài quá 500 ký tự. \m{| None = None} nghĩa là "có thể bỏ trống".
+
+\begin{ychinh}
+Thư viện \textbf{Pydantic} tự kiểm tra mọi yêu cầu theo lớp mô tả. Dữ liệu sai thì máy chủ trả \textbf{422} kèm lời giải thích, hàm của bạn không bao giờ bị gọi với dữ liệu sai. Đây là "lớp gác cổng" đầu tiên.
+\end{ychinh}
+
+\section{Phụ thuộc (dependency): ai đang gọi?}
+
+Hãy nhìn đầu hàm nộp bài trong \m{backend/app/routers/submissions.py}:
+
+\begin{lenhx}{Đầu hàm nộp bài}
+@router.post("/submissions", response_model=SubmissionOut, status_code=202)
+def submit(body: SubmissionCreate, user: Student, db: DB, r: Redis, ...):
+\end{lenhx}
+
+Mỗi tham số là một thứ FastAPI chuẩn bị sẵn trước khi gọi hàm:
+
+\begin{center}
+\begin{tabularx}{\linewidth}{>{\ttfamily\color{cam!80!black}}l X}
+\toprule
+\normalfont\textbf{Tham số} & \textbf{FastAPI chuẩn bị gì} \\
+\midrule
+body: SubmissionCreate & Đọc thân JSON, kiểm tra theo lớp \m{SubmissionCreate}. \\
+user: Student & Đọc vé đăng nhập, tìm người dùng, \textbf{bắt buộc là sinh viên} (không thì 401/403). \\
+db: DB & Mở một phiên làm việc với cơ sở dữ liệu. \\
+r: Redis & Kết nối tới hàng đợi Redis. \\
+\bottomrule
+\end{tabularx}
+\end{center}
+
+Cơ chế này gọi là \textbf{dependency injection}: hàm chỉ việc nói "tôi cần một sinh viên đã đăng nhập", không phải tự viết mã kiểm tra mỗi lần. Định nghĩa của \m{Student}, \m{DB}... nằm trong \m{backend/app/deps.py}.
+
+\section{Luồng xử lý của hàm nộp bài}
+
+Đọc tiếp hàm \m{submit} và hàm con \m{\_submit\_code}, bạn thấy đúng các bước đã học ở Chương~\ref{ch:tongthe}:
+
+\begin{enumerate}
+  \item Tìm bài tập; sinh viên phải được giao bài và đang học lớp đó, không thì 404.
+  \item Quá hạn đóng (\m{close\_at}) thì 409.
+  \item Kiểm tra ngôn ngữ được phép, mã nguồn không rỗng (422), không quá 64 KB (413).
+  \item Bài phải có test case (409).
+  \item Giới hạn 1 lần/30 giây bằng Redis (429).
+  \item Ghi bài nộp vào cơ sở dữ liệu với trạng thái \m{PENDING}.
+  \item Đẩy mã bài nộp vào hàng đợi, đổi trạng thái thành \m{QUEUED}.
+  \item Trả về \m{202} kèm thông tin bài nộp.
+\end{enumerate}
+
+\begin{vidu}[Ném lỗi HTTP]
+\begin{lenhx}{Một dòng kiểm tra trong submissions.py}
+if now > a.close_at:
+    raise HTTPException(409, "Bài đã qua hạn đóng, không nhận bài nộp")
+\end{lenhx}
+\m{raise} dừng hàm ngay lập tức. FastAPI biến lỗi này thành câu trả lời mã 409 với thông báo tiếng Việt.
+\end{vidu}
+
+\section{Chạy máy chủ và trang tài liệu Swagger}
+
+Chương trình chạy máy chủ FastAPI tên là \textbf{uvicorn}:
+
+\begin{lenh}
+cd /mnt/d/code/do_an_2/backend
+source ~/.venvs/do_an_2/bin/activate
+uvicorn app.main:app --reload
+\end{lenh}
+\begin{ketqua}
+INFO:     Uvicorn running on http://127.0.0.1:8000 (Press CTRL+C to quit)
+\end{ketqua}
+
+\m{app.main:app} nghĩa là: trong tệp \m{app/main.py}, lấy biến \m{app}. Tham số \m{--reload} tự khởi động lại khi bạn sửa mã. Dừng máy chủ bằng \phim{Ctrl}+\phim{C}.
+
+Giờ mở trình duyệt Windows, vào \m{http://localhost:8000/docs}. Đây là \textbf{Swagger UI}: trang tài liệu FastAPI tự sinh, liệt kê mọi API, và cho phép \textbf{bấm thử} từng API ngay trên trình duyệt. Đây là công cụ demo chính cho cô (Chương~\ref{ch:demo}).
+
+\begin{baitap}{Đọc lớp kiểm tra dữ liệu}
+Dựa vào lớp \m{SubmissionCreate}, các thân yêu cầu sau có hợp lệ không? Nếu không, máy chủ trả mã nào?
+\begin{enumerate}
+  \item \m{\{"assignment\_id": 7, "language": "JAVA", "source\_code": "..."\}}
+  \item \m{\{"language": "CPP", "source\_code": "..."\}}
+  \item \m{\{"assignment\_id": 7, "answer\_text": "3/2"\}}
+\end{enumerate}
+\end{baitap}
+
+\begin{dapan}
+\begin{enumerate}
+  \item Không hợp lệ: \m{"JAVA"} không thuộc \m{"C"}, \m{"CPP"}, \m{"PYTHON"}. Mã \textbf{422}, do Pydantic chặn.
+  \item Không hợp lệ: thiếu \m{assignment\_id} bắt buộc. Mã \textbf{422}.
+  \item Hợp lệ \emph{về định dạng}: các trường còn lại được phép bỏ trống. Kết quả cuối còn tùy bài số 7: nếu là bài đại số thì được chấm ngay (201); nếu là bài lập trình thì hàm \m{\_submit\_code} báo 422 vì thiếu mã nguồn.
+\end{enumerate}
+\end{dapan}
+
+\begin{baitap}{Tự thêm một API}
+Thêm vào cuối \m{backend/app/main.py} một API \m{GET /xin-chao/\{ten\}} trả về \m{\{"loi\_chao": "Xin chào <ten>"\}}. Chạy máy chủ, thử bằng trình duyệt và trên trang \m{/docs}. Cuối cùng \textbf{hoàn tác} thay đổi bằng Git.
+\end{baitap}
+
+\begin{dapan}
+Thêm vào cuối tệp:
+\begin{lenhx}{Thêm vào backend/app/main.py}
+@app.get("/xin-chao/{ten}")
+def xin_chao(ten: str):
+    return {"loi_chao": f"Xin chào {ten}"}
+\end{lenhx}
+Nếu máy chủ đang chạy với \m{--reload}, nó tự nạp lại. Mở \m{http://localhost:8000/xin-chao/Thang}, trình duyệt hiện \m{\{"loi\_chao":"Xin chào Thang"\}}. Trên \m{/docs} xuất hiện thêm một mục mới.
+
+Hoàn tác về đúng bản đã commit:
+\begin{lenh}
+cd /mnt/d/code/do_an_2
+git diff backend/app/main.py
+git restore backend/app/main.py
+\end{lenh}
+\m{git restore} vứt bỏ mọi thay đổi chưa commit của tệp. Hãy luôn xem \m{git diff} trước để chắc mình không vứt nhầm thứ cần giữ.
+\end{dapan}

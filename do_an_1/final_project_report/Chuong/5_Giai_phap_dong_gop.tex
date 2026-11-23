@@ -1,0 +1,57 @@
+% !TeX root = ../DoAn.tex
+
+Chương này trình bày chi tiết về các giải pháp kỹ thuật cốt lõi và những đóng góp nổi bật nhất của đồ án. Đây là những thuật toán được thiết kế đặc thù nhằm giải quyết những giới hạn của các công cụ biên dịch truyền thống, biến phần mềm từ một hệ thống trộn đề đơn giản thành một cỗ máy sinh đề thi Toán học tự động, thông minh và chuẩn mực.
+
+\section{Trình biên dịch Toán học và Thuật toán dọn dẹp biểu thức}
+\label{section:5.1}
+Khi sử dụng các biến số ngẫu nhiên để thay thế vào công thức Toán học, một vấn đề nan giải xuất hiện: Các công thức được sinh ra thường xuyên chứa những thành phần dư thừa về mặt ngữ nghĩa toán học. Ví dụ, nếu biến $a$ nhận giá trị 1, biểu thức $ax^2 + 1^n$ sẽ bị in ra thành $1x^2 + 1^n$, hay biểu thức $\frac{x}{a}$ sẽ thành $\frac{x}{1}$. Điều này không thể chấp nhận được trong văn bản học thuật.
+
+Để giải quyết vấn đề này, đồ án không can thiệp vào lõi của SymPy mà xây dựng một bộ lọc văn bản sử dụng Biểu thức chính quy (Regular Expressions - Regex). Bộ lọc này hoạt động như một "người biên tập", tự động rà soát và tối giản hóa mã lệnh LaTeX trước khi xuất bản. Các quy tắc cốt lõi bao gồm:
+
+\begin{itemize}
+    \item \textbf{Tối giản hệ số 1 (ví dụ $1x \rightarrow x$, $1\sin(x) \rightarrow \sin(x)$):}
+    Sử dụng Regex để nhận diện số 1 đứng ngay trước một biến số hoặc một lệnh LaTeX, nhưng kết hợp kỹ thuật \textit{Negative Lookbehind} \texttt{(?<!\textbackslash d)} để đảm bảo không xóa nhầm số 1 trong các số như 11, 21. Đồng thời, sử dụng \textit{Negative Lookahead} để bảo vệ các lệnh LaTeX hợp lệ như \texttt{\textbackslash times}, \texttt{\textbackslash pm}.
+
+    \item \textbf{Tối giản số mũ 1 và xử lý lỗi $1^n$:}
+    Biểu thức $1^n$ luôn bằng 1, do đó thuật toán sẽ tự động tìm kiếm và thay thế các chuỗi dạng $1$ mũ biến số thành $1$. Đối với các biểu thức dạng mũ 1 (ví dụ $(x+1)^1$), thuật toán sẽ quét và xóa đi phần \texttt{\^{}1} thừa thãi.
+
+    \item \textbf{Bảo vệ cấu trúc đặc biệt (như cận tích phân):}
+    Một hệ quả ngoài ý muốn của việc xóa mũ 1 là cận trên của tích phân (ví dụ $\int_0^1$) cũng bị xóa mất số 1. Giải pháp đột phá được áp dụng là thuật toán "Tạm cất" (Protect \& Restore). Hệ thống sẽ dùng Regex tìm tất cả các lệnh \texttt{\textbackslash int}, \texttt{\textbackslash sum} có chứa số 1 ở cận trên, thay thế chúng bằng một chuỗi định danh tạm thời. Sau khi các bước dọn dẹp hệ số thừa hoàn tất, hệ thống mới tiến hành giải mã và trả lại nguyên vẹn các biểu thức tích phân này.
+\end{itemize}
+
+\section{Cơ chế kiểm tra trùng lặp (Auto-Reroll) và Xử lý Trắc nghiệm Logic}
+\label{section:5.2}
+Trong hệ thống tạo câu hỏi động, khi một tham số thay đổi, các đáp án sai được sinh ra từ các biểu thức toán học có rủi ro vô tình tính ra cùng một kết quả. Việc đề thi trắc nghiệm xuất hiện hai đáp án A và C giống hệt nhau là một lỗi nghiêm trọng.
+
+Thay vì yêu cầu giảng viên phải tự tính toán để né tránh các tham số lỗi, đồ án đã đề xuất và cài đặt thành công thuật toán \textbf{Radar Auto-Reroll}. Cơ chế hoạt động như sau:
+\begin{enumerate}
+    \item Khi sinh đề, hệ thống khóa trạng thái ngẫu nhiên bằng một \textit{Seed} cố định.
+    \item Hệ thống giả lập (simulate) việc bốc tham số ngẫu nhiên và dịch toàn bộ 4 biểu thức của 4 đáp án A, B, C, D ra dạng chuẩn.
+    \item Đưa 4 kết quả này vào một tập hợp không chứa phần tử trùng lặp (\texttt{set()}). Nếu kích thước của tập hợp này nhỏ hơn số lượng đáp án ban đầu, chứng tỏ đã xảy ra sự cố trùng đáp án.
+    \item Lập tức kích hoạt vòng lặp \textit{Re-roll} (tối đa 20 lần) để bốc một bộ tham số mới hoàn toàn, tính toán lại cho đến khi 4 đáp án phân biệt 100\% mới được chấp nhận đưa vào văn bản.
+\end{enumerate}
+
+Đặc biệt, thuật toán này đã được nâng cấp để áp dụng cho cả các câu hỏi Trắc nghiệm Logic phức tạp (có sử dụng cấu trúc \texttt{if/else} của Python để quyết định đáp án đúng dựa trên giá trị của biến số).
+
+\section{Thuật toán tự động định dạng và chia cột trình bày (Auto-Layout Engine)}
+\label{section:5.3}
+Để giảm thiểu thao tác thủ công cho người dùng, đồ án đã tích hợp hai thuật toán xử lý hiển thị thông minh:
+
+\textbf{Thuật toán Auto-Wrap Math (Tự động bọc công thức):}
+Trong LaTeX, các biểu thức toán học bắt buộc phải được đặt giữa hai ký tự \texttt{\$}. Hệ thống đã tự động hóa việc này bằng cách kiểm tra biểu thức đầu ra. Nếu biểu thức có chứa các ký tự Tiếng Việt, hệ thống hiểu đó là văn bản và giữ nguyên. Ngược lại, nếu là các biểu thức thuần toán học, hệ thống tự động bọc ký tự \texttt{\$} vào. Ngoài ra, thuật toán còn tự động dò tìm các lệnh phân số (\texttt{\textbackslash frac}), tích phân (\texttt{\textbackslash int}) và tự động chèn thêm lệnh \texttt{\textbackslash displaystyle} để đảm bảo công thức in ra có kích thước lớn, rõ nét.
+
+\textbf{Thuật toán Chia cột thông minh bằng Minipage:}
+Thay vì sử dụng lệnh \texttt{\textbackslash hfill} gây ra hiện tượng các đáp án bị đẩy dạt ra hai mép giấy một cách thiếu tự nhiên, đồ án sử dụng môi trường \texttt{\textbackslash begin\{minipage\}} của LaTeX. Hệ thống cung cấp khả năng chia cột chủ động:
+\begin{itemize}
+    \item \textbf{Chế độ 4 cột:} Mỗi đáp án được cấp phát chính xác 24\% chiều rộng trang giấy (\texttt{0.24\textbackslash textwidth}), tạo thành một hàng ngang đều đặn.
+    \item \textbf{Chế độ 2 cột:} Mỗi đáp án chiếm 48\% chiều rộng trang giấy, hai đáp án dư sẽ tự động ngắt dòng, tạo thành một bảng vuông vức gióng thẳng tắp cả hàng và cột.
+    \item \textbf{Chế độ danh sách xổ dọc:} Dành cho các đáp án chứa câu văn lý thuyết dài.
+\end{itemize}
+
+\section{Quản lý dữ liệu động trên RAM cho chế độ Soạn đề thủ công}
+\label{section:5.4}
+Một đóng góp quan trọng khác của đồ án là việc xây dựng thành công chế độ "Soạn đề thủ công". Điểm nhấn kỹ thuật ở đây là khả năng phân tách giữa Cơ sở dữ liệu vật lý (SQLite) và Dữ liệu tạm thời trên bộ nhớ (RAM).
+
+Khi người dùng thao tác trong chế độ thủ công, hệ thống không gọi các truy vấn \texttt{INSERT} hay \texttt{UPDATE} xuống cơ sở dữ liệu để tránh làm rác ngân hàng câu hỏi gốc. Thay vào đó, toàn bộ danh sách các câu hỏi được chọn, cũng như các câu hỏi "viết tạm" đều được lưu trữ trong một cấu trúc mảng nội bộ. Các mã ID tạm thời (ví dụ \texttt{Temp\_12345}) được cấp phát động.
+
+Điều này cho phép người dùng có thể tùy ý sửa chữa, thêm, bớt, hoặc thay đổi thứ tự câu hỏi ngay trên giao diện mà tốc độ phản hồi diễn ra tức thời. Chỉ khi người dùng thực hiện lệnh "Xuất PDF", hệ thống mới tiến hành đóng gói dữ liệu từ bộ nhớ RAM để gửi cho trình biên dịch.

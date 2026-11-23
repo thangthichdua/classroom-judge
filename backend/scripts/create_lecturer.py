@@ -5,6 +5,7 @@
 
 import argparse
 import getpass
+import sys
 
 from sqlalchemy.exc import IntegrityError
 
@@ -21,7 +22,8 @@ def main() -> None:
     p.add_argument("--department", required=True)
     args = p.parse_args()
 
-    password = getpass.getpass("Mật khẩu (tối thiểu 8 ký tự): ")
+    # Gõ tay thì ẩn mật khẩu; chạy tự động (echo ... | python -m ...) thì đọc dòng đầu của stdin
+    password = getpass.getpass("Mật khẩu (tối thiểu 8 ký tự): ") if sys.stdin.isatty() else sys.stdin.readline().strip()
     if len(password) < 8:
         raise SystemExit("Mật khẩu quá ngắn")
 

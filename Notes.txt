@@ -1,0 +1,75 @@
+So sánh giữa 2 bài code
+
+Có thể sẽ sinh biến thiên giữa các đề bài -> Biến thiên đáp án test case
+->Phải chạy lại lời giải mẫu đề tạo output
+Khó giữ công bằng, một số biến nhỏ thì có thể dùng vét cạn, một số biến lớn thì không
+
+ Nên làm ngân hàng đề biến thể
+
+
+Bài tập chứng minh thì giao đề như thế nào?
+
+
+Các vấn đề cần giải quyết:
+
+Sửa lại cách hiển thị ngày cho hạn nộp và hạn đóng, tôi muốn để định dạng dd/mm/yyyy hh/mm 
+
+
+Tạo thêm chức năng ngân hàng đề, mỗi giảng viên sẽ tự tạo một ngân hàng đề riêng của mình, chia ra làm các mục sau: Môn (học phần-mã học phần), chủ đề (giảng viên có thể tự thêm bớt chủ đề), độ khó (từ 1 sao đến 5 sao)
+
+Đối với tất cả dạng bài tập chấm tự động, phải có chức năng giao nhiều bài tập cùng lúc. Không giao cùng lúc cả 2 loại bài tập nhưng mỗi loại có thể giao nhiều bài tập cùng lúc. Giao diện sẽ là chọn loại bài, thêm câu hỏi, chỉnh sửa câu hỏi, rồi mới đến giao diện nhập câu hỏi như bây giờ.
+
+Đối với bài tập lập trình: Soạn luôn file in out trong quá trình giao bài mới
+
+Đối với bài tập đại số: 
+Tôi không thích lấy tên là bài tập đại số nữa, tôi thích lấy tên chỉ mỗi "Toán" thôi, nó sẽ bao quát hơn. 
+Thêm 2 nút là "Từ điển cú pháp LaTeX" "Từ điển cú pháp Python", hiện tại tôi thấy phần bên phải đang khá trống trải, tôi muốn khi ấn hiện từ điển thì sẽ hiện ra một ô vuông vừa khít phần trống bên phải về chiều rộng và bằng 1/2 chiều dọc, các ô vuông từ điển này không cuộn theo web mà nằm fix theo màn hình web, tuy nhiên thì từ điển có thể sẽ dài hơn so với chiều rộng đã được quy định ở trên nên cũng phải có thể cuộn được phần từ điển khi con trỏ ở trong ô vuông từ điển đó. 
+2 ô điểm tối đa, tính điểm theo sẽ nằm trên cùng 1 hàng, ô hạn nộp và hạn đóng sẽ nằm trên cùng một hàng ở bên dưới. 
+Thay đổi tên của một loại biến ngẫu nhiên, từ "tập giá trị" thành "tập giá trị/hàm cơ bản"
+Thêm phần chọn seed.
+
+Phần giao bài mới, nghiệp vụ ở ban đầu có cả giao bài tập theo file như assignment trên Teams, hiện tại không có.
+
+Phần chấm điểm quá trình tự động cho giảng viên và sinh viên:...
+
+Thiết kế lại giao diện chọn lớp cho giảng viên, phân khu theo môn(mã học phần).
+-------------
+
+Ở mỗi ô lớp lớp ở trang chủ dành cho giảng viên, khu hiện các thông tin mã học phần, mã lớp, học kì, tôi chỉ muốn hiện các thông tin thực sự hữu ích như: mã học phần, mã lớp học, học kì. VD như: MI3070-177123-20261
+Không hiện mã để sinh viên vào lớp học ở ngoài màn hình chính dành cho giảng viên, chỉ hiện mã lớp ở trong giao diện của lớp. 
+
+Mỗi lần tạo lớp phải có ghi thời gian học (tkb) theo dạng chọn giờ bắt đầu/kết thúc hoặc chọn theo theo tiết (tiết 1 - tiết 4) và chọn ngày trong tuần học. Đôi khi giảng viên sẽ phải cho học bù thì thêm chức năng thêm buổi học bù thạm thời, chọn thời gian y như lúc tạo lớp nhưng thay vì chọn ngày trong tuần thì chọn một ngày trong tuần thì chọn một ngày bất kì, chọn địa điểm học.
+
+Các lớp còn thiếu thông tin phòng học, phòng học sẽ có dạng như sau: cc-rrrrr (Ví dụ như với tòa D5, phòng 106 thì sẽ là D5-106), trong quá trình tạo cũng phải có chỗ chọn thông tin phòng học.
+
+Ở trang chủ sẽ có các tab giao diện để giảng viên chọn bao gồm:
+Danh sách_giao diện các lớp hiện tại
+Thời khóa biểu_(mô tả bên dưới)
+Hôm nay_Hiện toàn bộ các lớp có lịch hôm nay, không cần chia nhóm theo mã học phần.
+
+Ở tab thời khóa biểu: Có thể chọn hiển thị theo dạng tuần (lựa chọn mặc định) hoặc hiển thị theo tháng, tham khảo theo folder "tkb" tôi đã thêm vào. Các chấm cam ở trên lịch và hiện hôm đó có các lịch học cố định, chấm đỏ để biểu hiện cho 1 trong số các tiết học hôm đó có sự thay đổi, chấm xanh để hiện hôm đó có lịch học bù.
+
+Với lớp học, thêm chức năng bảng tin như của Teams
+
+------------
+
+Không phải là giao theo từng câu mà là giao theo một nhóm như một assignment trên teams. giảng viên tạo một assignment, mỗi assignment giảng viên sẽ thêm các bài tập vào (bao gồm cả toán, lập trình, file) tùy vào ý định của giảng viên. Giảng viên sẽ quy định tổng điểm cho từng assignment và mỗi mục điểm con cho phần bài tập bên trong assignment (có thể là số thập phân). Trong giao diện của giảng viên, tab "bài tập" trong từng lớp hiện theo từng assignment chứ ko hiện từng bài tập một, chỉ hiện các bài tập con khi bấm vào một assignment cụ thể. Tương tự với phần "việc cần làm" ở giao diện chính của sinh viên, chỉ hiện bài tập assignment và sẽ hiện chi tiết khi bấm vào một assignment cụ thể.
+
+
+Thêm chức năng điểm danh mỗi lớp. Mỗi lần điểm danh thì chọn ngày điểm danh, mặc định thì chọn ngày hôm nay điểm danh. 
+
+
+Đến nội dung thống kê điểm:
+
+Có các mục điểm sau:
+Điểm tích cực_Giảng viên cho riêng cho từng sinh viên
+Điểm bài tập_
+Điểm danh
+Điểm thi giữa kì
+Điểm thi cuối kì
+Điểm quá trình
+Điểm học phần
+
+Điểm thi giữ kì, cuối kì thì sẽ được nhập từ bên ngoài, điểm tích cực cũng sẽ được giảng viên nhập từ bên ngoài. Điểm mặc định của điểm "điểm danh" sẽ được cho điểm tối đa, còn lại mặc định sẽ là không hết. Điểm quá trình và điểm học phần sẽ được hệ thống tự động tính toán và giảng viên sẽ cho công thức tính toán riêng cho từng lớp, phương thức giảng viên nhập vào công thức tính điểm tôi muốn có cách nhập như nhập công thức trong excel. Mỗi mục điểm sẽ được giảng viên quy định rõ điểm tối đa sẽ là bao nhiêu ở đầu kì, khi mới lập lớp và có thể chỉnh sửa sau này. 
+Ở giao diện của sinh viên, sinh viên khi bấm vào một lớp bất kì sẽ có cột theo dõi bảng điểm ở bên phải với các đầu mục điểm theo quy định của giảng viên. Các mục điểm này sẽ mặc định được ẩn đi, sinh viên ấm hiện các mục điểm thì mới hiện các mục điểm, có nút cho hiện toàn bộ bảng điểm.
+

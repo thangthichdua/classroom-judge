@@ -4,14 +4,15 @@ import logging
 from datetime import UTC, datetime
 from decimal import Decimal
 from typing import Annotated
+from urllib.parse import quote
 
 import redis
-from fastapi import APIRouter, Depends, HTTPException, Response, status
+from fastapi import APIRouter, Depends, HTTPException, Response, UploadFile, status
 from sqlalchemy import exists, func, select
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.exc import IntegrityError
 
-from app import algebra
+from app import algebra, storage
 from app.config import settings
 from app.deps import DB, NOT_FOUND, CurrentUser, Student
 from app.grading import mark_turned_in, refresh_official
@@ -20,14 +21,17 @@ from app.models import (
     MAX_SOURCE_BYTES,
     AlgebraInstance,
     Assignment,
+    AssignmentFile,
     Classroom,
+    File,
     StudentAssignment,
     Submission,
+    SubmissionFile,
     TestCase,
     TestResult,
     User,
 )
-from app.routers.assignments import visible_assignment
+from app.routers.assignments import read_upload, visible_assignment
 from app.similarity import check_submission
 from app.schemas import AlgebraProblemOut, SubmissionCreate, SubmissionOut, TestResultOut
 
@@ -58,14 +62,13 @@ def _instance(db: DB, a: Assignment, student_id: int) -> AlgebraInstance:
     if inst is not None:
         return inst
     try:
-        seed, params, answer = algebra.generate_instance(
-            a.algebra.variables, a.algebra.solution_expr, a.id, student_id
-        )
+        got = algebra.generate_instance(a.algebra, a.id, student_id)
     except ValueError as e:  # [2a] của UC_24: lỗi cấu hình đề, giảng viên phải sửa miền giá trị
         raise HTTPException(status.HTTP_409_CONFLICT, str(e)) from None
     db.execute(
         insert(AlgebraInstance)
-        .values(assignment_id=a.id, student_id=student_id, seed=seed, params=params, correct_answer=repr(answer))
+        .values(assignment_id=a.id, student_id=student_id, seed=got["seed"], params=got["params"],
+                correct_answer=got["answer"], statement=got["statement"], choices=got["choices"])
         .on_conflict_do_nothing()
     )
     return db.scalar(
@@ -92,8 +95,10 @@ def algebra_problem(assignment_id: int, user: Student, db: DB):
     inst = _instance(db, a, user.id)
     db.commit()
     left, solved = _algebra_progress(db, a, user.id)
-    return AlgebraProblemOut(statement=algebra.render(a.algebra.latex_template, inst.params), attempts_left=left,
-                             solved=solved)
+    return AlgebraProblemOut(
+        statement=inst.statement or algebra.render(a.algebra.latex_template, inst.params), attempts_left=left,
+        solved=solved, question_type=a.algebra.question_type, choices=inst.choices, columns=a.algebra.columns,
+    )
 
 
 def _next_attempt(db: DB, a: Assignment, student_id: int) -> int:
@@ -118,7 +123,68 @@ def submit(body: SubmissionCreate, user: Student, db: DB, r: Redis, response: Re
     if a.type == "ALGEBRA":
         response.status_code = status.HTTP_201_CREATED
         return _submit_algebra(body, a, sa, user, db, now)
-    raise HTTPException(UNPROCESSABLE, "Bài tập thông thường nộp bằng tệp đính kèm (chưa hỗ trợ ở tuần 8)")
+    raise HTTPException(UNPROCESSABLE, "Bài nộp tệp dùng POST /assignments/{id}/turn-in")
+
+
+MAX_TURN_IN_FILES = 10
+
+
+@router.post("/assignments/{assignment_id}/turn-in", response_model=SubmissionOut, status_code=status.HTTP_201_CREATED)
+def turn_in(assignment_id: int, files: list[UploadFile], user: Student, db: DB):
+    """Nộp tệp cho bài REGULAR (như assignment của Teams); mỗi lần nộp là một lần nộp mới, lần cuối được tính."""
+    a, sa = _student_assignment(db, assignment_id, user)
+    now = datetime.now(UTC)
+    if a.type != "REGULAR":
+        raise HTTPException(UNPROCESSABLE, "Chỉ bài nộp tệp nhận tệp đính kèm")
+    if now > a.close_at:
+        raise HTTPException(status.HTTP_409_CONFLICT, "Bài đã qua hạn đóng, không nhận bài nộp")
+    if not 1 <= len(files) <= MAX_TURN_IN_FILES:
+        raise HTTPException(UNPROCESSABLE, f"Nộp từ 1 đến {MAX_TURN_IN_FILES} tệp")
+    saved = []
+    try:
+        for up in files:
+            saved.append(storage.save_file(user.id, up.filename or "tep", read_upload(up), "sub",
+                                           up.content_type or "application/octet-stream"))
+        s = Submission(assignment_id=a.id, student_id=user.id, attempt_no=_next_attempt(db, a, user.id))
+        db.add_all([s, *saved])
+        db.flush()
+        db.add_all(SubmissionFile(submission_id=s.id, file_id=f.id) for f in saved)
+        mark_turned_in(sa, a, now)
+        sa.official_sub_id = s.id
+        db.commit()
+    except Exception:
+        db.rollback()
+        for f in saved:
+            storage.delete(f.storage_key)
+        raise
+    db.refresh(s)
+    return SubmissionOut.model_validate(s)
+
+
+@router.get("/files/{file_id}")
+def download_file(file_id: int, user: CurrentUser, db: DB):
+    """Tải tệp đề (ai xem được bài) hoặc tệp bài nộp (chính sinh viên đó, giảng viên phụ trách). Tệp test thì không."""
+    f = db.get(File, file_id)
+    allowed = False
+    if f is not None:
+        link = db.scalar(select(AssignmentFile).where(AssignmentFile.file_id == f.id))
+        if link is not None:
+            visible_assignment(db, link.assignment_id, user)  # 404 nếu không xem được bài
+            allowed = True
+        else:
+            sub = db.scalar(select(Submission).join(SubmissionFile).where(SubmissionFile.file_id == f.id))
+            if sub is not None:
+                owner = db.scalar(
+                    select(Classroom.lecturer_id).join(Assignment, Assignment.classroom_id == Classroom.id)
+                    .where(Assignment.id == sub.assignment_id)
+                )
+                allowed = user.id in (sub.student_id, owner)
+    if not allowed:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, NOT_FOUND)
+    return Response(
+        storage.get(f.storage_key), media_type=f.mime_type,
+        headers={"Content-Disposition": f"attachment; filename*=UTF-8''{quote(f.original_name)}"},
+    )
 
 
 def _submit_code(body, a, sa, user, db, r, now) -> SubmissionOut:
@@ -166,13 +232,18 @@ def _submit_algebra(body, a, sa, user, db, now) -> SubmissionOut:
         raise HTTPException(status.HTTP_409_CONFLICT, "Đã trả lời đúng, điểm lấy theo lần đúng đầu tiên")
     if left <= 0:
         raise HTTPException(status.HTTP_409_CONFLICT, "Đã hết lượt nộp")
+    answer = body.answer_text
     try:
-        ok = algebra.is_correct(body.answer_text, float(inst.correct_answer), a.algebra.tolerance)
+        if inst.choices:  # trắc nghiệm: đúng khi chọn đủ và chỉ các phương án đúng
+            answer = algebra.normalize_choice(answer, len(inst.choices))
+            ok = answer == inst.correct_answer
+        else:
+            ok = algebra.is_correct(answer, float(inst.correct_answer), a.algebra.tolerance)
     except ValueError as e:  # [5b] của UC_24: sai cú pháp, không trừ lượt
         raise HTTPException(UNPROCESSABLE, f"Đáp án không hợp lệ: {e}") from None
     s = Submission(
         assignment_id=a.id, student_id=user.id, attempt_no=_next_attempt(db, a, user.id), judge_status="JUDGED",
-        verdict="AC" if ok else "WA", auto_score=a.max_score if ok else Decimal(0), answer_text=body.answer_text,
+        verdict="AC" if ok else "WA", auto_score=a.max_score if ok else Decimal(0), answer_text=answer,
     )
     db.add(s)
     mark_turned_in(sa, a, now)

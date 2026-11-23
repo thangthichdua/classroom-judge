@@ -1,2 +1,4 @@
 # Kich ban chay trong Ubuntu (WSL) phai giu xuong dong kieu Linux
 *.sh text eol=lf
+# cmd.exe doc sai tep .bat xuong dong kieu Linux (co the chay mot lenh hai lan)
+*.bat text eol=crlf

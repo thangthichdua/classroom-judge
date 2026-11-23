@@ -1,12 +1,18 @@
 from fastapi import APIRouter, HTTPException, status
-from sqlalchemy import select
+from sqlalchemy import exists, func, select
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.exc import IntegrityError
+from sqlalchemy.orm import aliased, selectinload
 
 from app.deps import DB, CurrentUser, Lecturer, Student, member_classroom, owned_classroom
-from app.models import Assignment, ClassSchedule, Classroom, Course, Enrollment, StudentAssignment, User
+from app.models import (
+    Assignment, ClassMakeup, ClassSchedule, Classroom, Course, Enrollment, StudentAssignment, Submission, User,
+)
 from app.models import Student as StudentProfile
-from app.schemas import ClassroomCreate, ClassroomOut, ClassroomUpdate, JoinIn, RosterOut
+from app.schemas import (
+    ClassroomCreate, ClassroomOut, ClassroomUpdate, GradebookAssignment, GradebookCell, GradebookOut,
+    GradebookStudent, JoinIn, MakeupIn, RosterOut, SchedulesIn,
+)
 from app.security import new_join_code
 
 router = APIRouter(tags=["Lớp học"])
@@ -14,6 +20,7 @@ router = APIRouter(tags=["Lớp học"])
 
 def _out(room: Classroom, user: User) -> ClassroomOut:
     out = ClassroomOut.model_validate(room)
+    out.course_name = room.course.name
     if room.lecturer_id != user.id:
         out.join_code = None
     return out
@@ -27,13 +34,21 @@ def _assign_unique_join_code(db: DB, room: Classroom) -> None:
             with db.begin_nested():
                 db.flush()
             return
-        except IntegrityError:
+        except IntegrityError as e:
+            if "class_code" in str(e.orig):  # hai người cùng tạo một mã lớp: không phải trùng mã tham gia
+                raise _class_code_taken(room) from None
             continue
     raise HTTPException(status.HTTP_503_SERVICE_UNAVAILABLE, "Không sinh được mã tham gia, thử lại sau")
 
 
+def _class_code_taken(room) -> HTTPException:
+    return HTTPException(status.HTTP_409_CONFLICT, f"Mã lớp {room.class_code} đã có ở học kỳ {room.semester}")
+
+
 @router.post("/classrooms", response_model=ClassroomOut, status_code=status.HTTP_201_CREATED)
 def create_classroom(body: ClassroomCreate, user: Lecturer, db: DB):
+    if db.scalar(select(exists().where(Classroom.semester == body.semester, Classroom.class_code == body.class_code))):
+        raise _class_code_taken(body)
     course = db.get(Course, body.course_code)
     if course is None:
         db.add(Course(code=body.course_code, name=body.course_name, credits=body.credits))
@@ -45,6 +60,7 @@ def create_classroom(body: ClassroomCreate, user: Lecturer, db: DB):
     room = Classroom(
         lecturer_id=user.id,
         course_code=body.course_code,
+        class_code=body.class_code,
         name=body.name,
         semester=body.semester,
         rounding_digits=body.rounding_digits,
@@ -66,7 +82,11 @@ def list_classrooms(user: CurrentUser, db: DB):
             .join(Enrollment, Enrollment.classroom_id == Classroom.id)
             .where(Enrollment.student_id == user.id, Enrollment.status == "ACTIVE")
         )
-    rooms = db.scalars(query.order_by(Classroom.created_at.desc())).all()
+    rooms = db.scalars(
+        query.options(
+            selectinload(Classroom.course), selectinload(Classroom.schedules), selectinload(Classroom.makeups)
+        ).order_by(Classroom.created_at.desc())
+    ).all()
     return [_out(r, user) for r in rooms]
 
 
@@ -80,6 +100,37 @@ def update_classroom(classroom_id: int, body: ClassroomUpdate, user: Lecturer, d
     room = owned_classroom(db, classroom_id, user)
     for field, value in body.model_dump(exclude_unset=True, exclude_none=True).items():
         setattr(room, field, value)
+    db.commit()
+    return _out(room, user)
+
+
+@router.put("/classrooms/{classroom_id}/schedules", response_model=ClassroomOut)
+def replace_schedules(classroom_id: int, body: SchedulesIn, user: Lecturer, db: DB):
+    """Sửa lịch học cố định (cả phòng học) của lớp: thay toàn bộ danh sách."""
+    room = owned_classroom(db, classroom_id, user)
+    room.schedules = [ClassSchedule(**s.model_dump()) for s in body.schedules]
+    db.commit()
+    return _out(room, user)
+
+
+@router.post("/classrooms/{classroom_id}/makeups", response_model=ClassroomOut, status_code=status.HTTP_201_CREATED)
+def add_makeup(classroom_id: int, body: MakeupIn, user: Lecturer, db: DB):
+    room = owned_classroom(db, classroom_id, user)
+    # isoweekday: thứ hai = 1 ... chủ nhật = 7; lịch lớp đánh số thứ hai = 2 ... chủ nhật = 8
+    if body.replaces_date and body.replaces_date.isoweekday() + 1 not in {s.weekday for s in room.schedules}:
+        raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, "Ngày được bù không có buổi học cố định của lớp")
+    room.makeups.append(ClassMakeup(**body.model_dump()))
+    db.commit()
+    return _out(room, user)
+
+
+@router.delete("/classrooms/{classroom_id}/makeups/{makeup_id}", response_model=ClassroomOut)
+def delete_makeup(classroom_id: int, makeup_id: int, user: Lecturer, db: DB):
+    room = owned_classroom(db, classroom_id, user)
+    makeup = next((m for m in room.makeups if m.id == makeup_id), None)
+    if makeup is None:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "Không có buổi học bù này")
+    room.makeups.remove(makeup)
     db.commit()
     return _out(room, user)
 
@@ -134,6 +185,44 @@ def roster(classroom_id: int, user: Lecturer, db: DB):
         .order_by(StudentProfile.mssv)
     ).all()
     return [RosterOut(**r._mapping) for r in rows]
+
+
+@router.get("/classrooms/{classroom_id}/gradebook", response_model=GradebookOut)
+def gradebook(classroom_id: int, user: Lecturer, db: DB):
+    """Bảng sinh viên × bài tập và phân bố phán quyết cho giảng viên phụ trách (tuần 10)."""
+    owned_classroom(db, classroom_id, user)
+    assignments = db.scalars(
+        select(Assignment).where(Assignment.classroom_id == classroom_id).order_by(Assignment.due_at, Assignment.id)
+    ).all()
+    students = db.execute(
+        select(Enrollment.student_id, StudentProfile.mssv, User.full_name)
+        .join(StudentProfile, StudentProfile.user_id == Enrollment.student_id)
+        .join(User, User.id == Enrollment.student_id)
+        .where(Enrollment.classroom_id == classroom_id, Enrollment.status == "ACTIVE")
+        .order_by(StudentProfile.mssv)
+    ).all()
+    official = aliased(Submission)
+    cells = db.execute(
+        select(
+            StudentAssignment.assignment_id, StudentAssignment.student_id, StudentAssignment.business_status,
+            func.coalesce(StudentAssignment.final_score, official.auto_score).label("score"), official.verdict,
+        )
+        .join(Assignment, Assignment.id == StudentAssignment.assignment_id)
+        .outerjoin(official, official.id == StudentAssignment.official_sub_id)
+        .where(Assignment.classroom_id == classroom_id)
+    ).all()
+    verdicts = db.execute(
+        select(Submission.verdict, func.count())
+        .join(Assignment, Assignment.id == Submission.assignment_id)
+        .where(Assignment.classroom_id == classroom_id, Submission.verdict.is_not(None))
+        .group_by(Submission.verdict)
+    ).all()
+    return GradebookOut(
+        assignments=[GradebookAssignment.model_validate(a, from_attributes=True) for a in assignments],
+        students=[GradebookStudent(**s._mapping) for s in students],
+        cells=[GradebookCell(**c._mapping) for c in cells],
+        verdicts=dict(verdicts),
+    )
 
 
 @router.delete("/classrooms/{classroom_id}/students/{student_id}", status_code=status.HTTP_204_NO_CONTENT)

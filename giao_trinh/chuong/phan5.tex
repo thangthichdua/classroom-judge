@@ -1,0 +1,542 @@
+\part{Kiểm thử, báo cáo và vận hành}
+
+% =====================================================================
+\chapter{Kiểm thử tự động với pytest}
+\label{ch:pytest}
+% =====================================================================
+
+\section{Kiểm thử tự động là gì?}
+
+Mỗi lần sửa mã, bạn có thể vô tình làm hỏng một chỗ khác. Kiểm tra tay 96 tình huống sau mỗi lần sửa là không thể. \textbf{Kiểm thử tự động} là các đoạn mã nhỏ \emph{kiểm tra mã chính}: chạy một lệnh, máy tự thử hết và báo chỗ nào hỏng.
+
+\begin{vidu}[Giống đề kiểm tra có đáp án]
+Mỗi ca kiểm thử là một câu hỏi kèm đáp án đúng: "đăng nhập sai mật khẩu thì phải trả 401". Máy chạy mã thật, so với đáp án. Đúng hết là "xanh"; sai câu nào thì "đỏ" câu đó.
+\end{vidu}
+
+\section{Một ca kiểm thử trông thế nào}
+
+Thư viện kiểm thử của đồ án là \textbf{pytest}. Mỗi ca là một hàm tên bắt đầu bằng \m{test\_}, bên trong dùng \m{assert} (khẳng định):
+
+\begin{lenhx}{Trích backend/tests/test\_grader.py}
+def test_answer_matching_uses_relative_tolerance():
+    assert is_correct("3/2", 1.5, 1e-6)
+    assert is_correct("1000001", 1e6, 1e-6)
+    assert not is_correct("1.6", 1.5, 1e-6)
+\end{lenhx}
+
+\m{assert điều\_kiện}: nếu điều kiện sai, ca kiểm thử thất bại. Giống \m{assert} trong C++ (thư viện \m{<cassert>}).
+
+\section{Kiểm thử gọi API thật}
+
+Phần lớn ca kiểm thử của đồ án gửi yêu cầu HTTP thật tới ứng dụng, chạy trên PostgreSQL thật:
+
+\begin{lenhx}{Trích backend/tests/test\_submissions.py (rút gọn)}
+def test_submit_rate_limit(client, coding):
+    gv, a, [(sv, _), (sv2, _)] = coding
+    add_test(client, gv, a)
+    assert submit(client, sv, a, language="PYTHON",
+                  source_code=SOURCE).status_code == 202
+    r = submit(client, sv, a, language="PYTHON", source_code=SOURCE)
+    assert r.status_code == 429
+\end{lenhx}
+
+Đọc: nộp lần đầu phải được 202; nộp lại ngay phải bị 429.
+
+\m{client} và \m{coding} là \textbf{fixture}: các thứ pytest chuẩn bị sẵn trước mỗi ca, như tạo giảng viên, lớp, bài tập. Các fixture chung nằm trong \m{backend/tests/conftest.py}. Sau mỗi ca, dữ liệu trong CSDL kiểm thử bị xóa sạch, để ca sau bắt đầu từ trạng thái trống.
+
+\section{Chạy kiểm thử}
+
+\begin{lenhx}{Trong Ubuntu, thư mục backend, môi trường ảo đã bật}
+pytest -q                          # chạy tất cả, in gọn
+pytest -q tests/test_grader.py     # chỉ một tệp
+pytest -q -k rate_limit            # chỉ các ca có tên chứa rate_limit
+pytest -x                          # dừng ngay ở ca hỏng đầu tiên
+\end{lenhx}
+\begin{ketqua}
+........................................................ [ 58%]
+........................................                 [100%]
+96 passed in 59.42s
+\end{ketqua}
+
+Mỗi dấu chấm là một ca đạt. Ca hỏng hiện chữ \m{F} và pytest in chi tiết: dòng nào, giá trị mong đợi là gì, giá trị thật là gì.
+
+\begin{canhbao}
+Các ca trong \m{tests/test\_judge.py} cần Docker rootless. Nếu chạy pytest khi chưa có biến \m{DOCKER\_HOST} hoặc chưa có hai image \m{judge-c}, \m{judge-python}, chúng bị \textbf{bỏ qua} (\emph{skipped}) chứ không hỏng. Khi demo, hãy chắc chắn dòng cuối là \m{96 passed}, không có \m{skipped}.
+\end{canhbao}
+
+\begin{baitap}{Cố ý làm hỏng để thấy kiểm thử bắt lỗi}
+Một bộ kiểm thử chỉ có giá trị nếu nó \emph{phát hiện được lỗi}. Mở \m{backend/app/grading.py}, trong hàm \m{mark\_turned\_in}, đổi \m{now > a.due\_at} thành \m{now < a.due\_at} (đảo ngược "nộp muộn"). Chạy \m{pytest -q tests/test\_submissions.py}. Ca nào hỏng? Sau đó hoàn tác.
+\end{baitap}
+
+\begin{dapan}
+Ít nhất hai ca hỏng:
+\begin{itemize}
+  \item \m{test\_coding\_submission\_is\_queued}: nộp đúng hạn mà bị gắn nhãn \m{TURNED\_IN\_LATE}, trong khi ca kiểm thử khẳng định \m{TURNED\_IN}.
+  \item \m{test\_late\_submission\_is\_marked}: nộp muộn mà lại được \m{TURNED\_IN}.
+\end{itemize}
+pytest in dạng \m{AssertionError: assert 'TURNED\_IN\_LATE' == 'TURNED\_IN'}, chỉ rõ giá trị thật và giá trị mong đợi.
+
+Hoàn tác và chạy lại để thấy xanh trở lại:
+\begin{lenh}
+cd /mnt/d/code/do_an_2
+git restore backend/app/grading.py
+cd backend
+pytest -q tests/test_submissions.py
+\end{lenh}
+\end{dapan}
+
+\begin{baitap}{Viết ca kiểm thử đầu tiên}
+Hàm \m{same\_output(a, b)} trong \m{backend/app/judge/sandbox.py} so sánh đầu ra, bỏ qua khoảng trắng cuối dòng và dòng trống cuối tệp. Viết tệp \m{tests/test\_thu.py} kiểm tra: \m{b"7\textbackslash n"} khớp \m{b"7"}; \m{b"7 \textbackslash n\textbackslash n"} khớp \m{b"7"}; \m{b"7"} không khớp \m{b"8"}. Chạy, rồi xóa tệp.
+\end{baitap}
+
+\begin{dapan}
+\begin{lenhx}{backend/tests/test\_thu.py}
+from app.judge.sandbox import same_output
+
+def test_same_output():
+    assert same_output(b"7\n", b"7")
+    assert same_output(b"7 \n\n", b"7")
+    assert not same_output(b"7", b"8")
+\end{lenhx}
+\begin{lenh}
+pytest -q tests/test_thu.py
+rm tests/test_thu.py
+\end{lenh}
+Kết quả: \m{1 passed}. Lưu ý \m{b"..."} là \emph{chuỗi byte} của Python: dữ liệu thô đọc từ tệp, đúng kiểu mà Worker đọc từ \m{1.out}.
+\end{dapan}
+
+% =====================================================================
+\chapter{LaTeX: viết báo cáo}
+\label{ch:latex}
+% =====================================================================
+
+\section{LaTeX khác Word thế nào?}
+
+Trong Word, bạn bấm nút để in đậm, căn lề. Trong \textbf{LaTeX}, bạn viết văn bản kèm \emph{lệnh} mô tả cấu trúc, rồi một chương trình "biên dịch" thành PDF đẹp, đều. Giống C++: mã nguồn \m{.tex} biên dịch thành \m{.pdf}.
+
+\section{Cấu trúc một báo cáo tuần}
+
+\begin{lenhx}{Khung của bao\_cao\_do\_an\_ii/baocaotuan8.tex (rút gọn)}
+\documentclass[12pt,a4paper]{article}
+\usepackage[vietnamese]{babel}
+\usepackage{booktabs, enumitem, float}
+
+\begin{document}
+
+\section{Đối chiếu kế hoạch và kết quả}
+Nội dung đoạn văn. \textbf{Chữ đậm}, \textit{chữ nghiêng}.
+
+\begin{itemize}
+    \item Ý thứ nhất
+    \item Ý thứ hai
+\end{itemize}
+
+\end{document}
+\end{lenhx}
+
+\begin{center}
+\begin{tabularx}{\linewidth}{>{\ttfamily\color{cam!80!black}}l X}
+\toprule
+\normalfont\textbf{Lệnh} & \textbf{Tác dụng} \\
+\midrule
+\textbackslash section\{...\} & Tiêu đề mục, tự đánh số. \\
+\textbackslash subsection\{...\} & Mục con. \\
+\textbackslash textbf\{...\} & Chữ đậm. \\
+\textbackslash texttt\{...\} & Chữ kiểu máy đánh chữ, dùng cho tên tệp, lệnh. \\
+itemize / enumerate & Danh sách gạch đầu dòng / đánh số. \\
+tabular & Bảng; \m{\&} ngăn cột, \m{\textbackslash\textbackslash} xuống dòng. \\
+\% & Chú thích, không in ra. \\
+\bottomrule
+\end{tabularx}
+\end{center}
+
+\begin{canhbao}[Ký tự đặc biệt]
+Các ký tự \m{\# \$ \% \& \_ \{ \}} có nghĩa riêng trong LaTeX. Muốn in chúng ra, thêm dấu \m{\textbackslash} phía trước, ví dụ \m{judge\textbackslash\_message}. Quên điều này là lỗi biên dịch hay gặp nhất.
+\end{canhbao}
+
+\section{Biên dịch}
+
+Trên máy bạn đã cài TeX Live. Biên dịch báo cáo (từ PowerShell hoặc Git Bash của Windows):
+
+\begin{lenh}
+cd D:\code\do_an_2\bao_cao_do_an_ii
+latexmk -pdf baocaotuan8.tex
+\end{lenh}
+
+\m{latexmk} tự chạy trình biên dịch đủ số lần cần thiết (để mục lục, tham chiếu chéo đúng). Lỗi thì đọc tệp \m{.log}, tìm dòng bắt đầu bằng dấu \m{!}. Cuốn giáo trình này dùng \m{latexmk -xelatex} vì cần phông chữ Windows.
+
+\begin{baitap}{Sửa báo cáo}
+Trong \m{baocaotuan8.tex}, mục "Kế hoạch chi tiết cho Tuần 9", thêm một mục thứ 6 vào danh sách: "Viết thêm kiểm thử cho giao diện". Biên dịch lại và kiểm tra PDF.
+\end{baitap}
+
+\begin{dapan}
+Tìm cuối danh sách \m{enumerate} trong mục đó, thêm một dòng trước \m{\textbackslash end\{enumerate\}}:
+\begin{lenhx}{Dòng thêm vào}
+    \item Viết thêm kiểm thử cho giao diện.
+\end{lenhx}
+Chạy \m{latexmk -pdf baocaotuan8.tex}. Danh sách trong PDF tự đánh số 6, không cần gõ số. Đó là ưu điểm của LaTeX: bạn mô tả cấu trúc, máy lo trình bày.
+
+Không muốn giữ thay đổi thì \m{git restore bao\_cao\_do\_an\_ii/baocaotuan8.tex}.
+\end{dapan}
+
+% =====================================================================
+\chapter{Bản đồ project: mỗi tệp làm gì}
+\label{ch:bando}
+% =====================================================================
+
+Chương này là bảng tra. Khi cô hỏi "phần này nằm ở đâu?", mở đúng tệp trong bảng.
+
+\section{backend/app: mã máy chủ}
+
+\begin{center}
+\begin{tabularx}{\linewidth}{>{\ttfamily\small}l X}
+\toprule
+\normalfont\textbf{Tệp} & \textbf{Vai trò} \\
+\midrule
+main.py & Tạo ứng dụng FastAPI, ghép các router, API \m{/health}. \\
+config.py & Đọc cấu hình từ \m{.env}: địa chỉ CSDL, Redis, S3, khóa JWT. \\
+db.py & Kết nối CSDL; quy ước đặt tên ràng buộc. \\
+models.py & 31 lớp ORM, mỗi lớp một bảng (Chương~\ref{ch:orm}). \\
+schemas.py & Mô tả dữ liệu vào/ra của API, kiểm tra hợp lệ bằng Pydantic. \\
+security.py & Băm mật khẩu, tạo/kiểm JWT, sinh refresh token và mã lớp. \\
+deps.py & "Người gác cổng": ai đăng nhập, vai trò, thuộc lớp không. \\
+algebra.py & Bộ phân tích biểu thức an toàn và AlgebraGrader. \\
+grading.py & Quy tắc chung: nhãn nộp đúng hạn/muộn, chọn lần nộp được tính điểm. \\
+jobs.py & Tên hàng đợi \m{judge.jobs}, kết nối Redis của API. \\
+storage.py & Đọc, ghi, xóa tệp trên kho S3. \\
+\bottomrule
+\end{tabularx}
+\end{center}
+
+\section{backend/app/routers: các nhóm API}
+
+\begin{center}
+\begin{tabularx}{\linewidth}{>{\ttfamily\small}l X}
+\toprule
+\normalfont\textbf{Tệp} & \textbf{API} \\
+\midrule
+auth.py & Đăng ký sinh viên, đăng nhập, làm mới phiên, đăng xuất, \m{/auth/me}. \\
+classrooms.py & Tạo lớp, danh sách lớp, vào lớp bằng mã, danh sách sinh viên. \\
+assignments.py & Giao bài (3 loại), xem, sửa, xóa bài tập. \\
+testcases.py & Tải lên, xem, xóa test case (tuần 8). \\
+submissions.py & Nộp bài, xem bài nộp, đề đại số cá nhân hóa (tuần 8). \\
+\bottomrule
+\end{tabularx}
+\end{center}
+
+\section{Bộ máy chấm}
+
+\begin{center}
+\begin{tabularx}{\linewidth}{>{\ttfamily\small}l X}
+\toprule
+\normalfont\textbf{Tệp} & \textbf{Vai trò} \\
+\midrule
+backend/app/judge/worker.py & Judge Worker (Chương~\ref{ch:worker}). \\
+backend/app/judge/sandbox.py & Gọi Docker, phân loại phán quyết, so khớp. \\
+judge/runner/runner.py & Chạy trong container: chạy từng test, đo đạc. \\
+judge/images/*.Dockerfile & Công thức hai image \m{judge-c}, \m{judge-python}. \\
+judge/seccomp/judge.json & Danh sách lời gọi hệ thống được phép. \\
+judge/build.sh & Build image và sinh hồ sơ seccomp. \\
+\bottomrule
+\end{tabularx}
+\end{center}
+
+\section{CSDL, kiểm thử, kịch bản, cấu hình}
+
+\begin{center}
+\begin{tabularx}{\linewidth}{>{\ttfamily\small}l X}
+\toprule
+\normalfont\textbf{Tệp} & \textbf{Vai trò} \\
+\midrule
+alembic/versions/0001\_... & Migration tạo 31 bảng. \\
+alembic/versions/0002\_... & Cột \m{judge\_message}, vai trò \m{judge\_worker}. \\
+tests/conftest.py & Fixture chung: CSDL kiểm thử, client, tạo giảng viên/sinh viên. \\
+tests/test\_auth.py (6 ca) & Đăng ký, đăng nhập, refresh token. \\
+tests/test\_classrooms.py (8) & Lớp học, vào lớp, phân quyền. \\
+tests/test\_assignments.py (25) & Giao bài, cấu hình chấm, ràng buộc. \\
+tests/test\_algebra.py (15) & Bộ phân tích biểu thức. \\
+tests/test\_grader.py (17) & AlgebraGrader. \\
+tests/test\_submissions.py (16) & API nộp bài, test case. \\
+tests/test\_judge.py (9) & Chấm thật trong Docker, quyền tối thiểu. \\
+scripts/create\_lecturer.py & Tạo tài khoản giảng viên. \\
+scripts/seed\_fake.py & Sinh dữ liệu giả lập lớn. \\
+scripts/explain\_indexes.py & Đo chỉ mục bằng EXPLAIN ANALYZE (tuần 7). \\
+scripts/dev\_secrets.py & Sinh mật khẩu Redis, S3, judge\_worker. \\
+scripts/bench\_judge.py & Đo khởi động container, dao động CPU (tuần 8). \\
+docker-compose.yml & PostgreSQL, Redis, S3 cho môi trường phát triển. \\
+requirements.txt & Danh sách thư viện Python và phiên bản. \\
+.env & Mật khẩu, khóa bí mật. \textbf{Không đưa lên Git}. \\
+\bottomrule
+\end{tabularx}
+\end{center}
+
+\begin{baitap}{Tìm đúng tệp}
+Cô hỏi ba câu. Bạn mở tệp nào để chỉ cho cô?
+\begin{enumerate}
+  \item "Giới hạn 64 tiến trình đặt ở đâu?"
+  \item "Mật khẩu được băm bằng thuật toán gì?"
+  \item "Em kiểm tra sinh viên không xem được test ẩn bằng cách nào?"
+\end{enumerate}
+\end{baitap}
+
+\begin{dapan}
+\begin{enumerate}
+  \item \m{backend/app/judge/sandbox.py}, hàm \m{\_docker}: tham số \m{"--pids-limit", "64"}.
+  \item \m{backend/app/security.py}: dùng Argon2id (thư viện \m{argon2-cffi}).
+  \item \m{backend/tests/test\_submissions.py}, ca \m{test\_upload\_and\_list\_test\_cases}: sinh viên gọi API xem test case nhận 403. Mã chặn nằm ở \m{backend/app/routers/testcases.py}: mọi API test case chỉ dành cho giảng viên (\m{user: Lecturer}).
+\end{enumerate}
+Mẹo: trong VS Code, bấm \phim{Ctrl}+\phim{Shift}+\phim{F} để tìm một chữ trong toàn bộ project, ví dụ tìm \m{pids-limit}.
+\end{dapan}
+
+% =====================================================================
+\chapter{Vận hành hệ thống và demo cho cô}
+\label{ch:demo}
+% =====================================================================
+
+\section{Bật hệ thống: danh sách kiểm tra}
+
+Làm theo đúng thứ tự. Cần \textbf{hai cửa sổ Ubuntu} (gọi là cửa sổ A và B).
+
+\textbf{Cửa sổ A: chuẩn bị và chạy máy chủ API}
+\begin{lenh}
+cd /mnt/d/code/do_an_2/backend
+source ~/.venvs/do_an_2/bin/activate
+docker compose up -d
+docker ps --format "{{.Names}}  {{.Status}}"
+alembic upgrade head
+uvicorn app.main:app --reload
+\end{lenh}
+
+Kiểm tra: lệnh \m{docker ps} phải thấy đủ ba dịch vụ \m{postgres}, \m{redis}, \m{s3} ở trạng thái \m{Up}. Dòng cuối của uvicorn là \m{Uvicorn running on http://127.0.0.1:8000}. Cửa sổ A giữ nguyên, đừng đóng.
+
+\textbf{Cửa sổ B: chạy Judge Worker}
+\begin{lenh}
+cd /mnt/d/code/do_an_2/backend
+source ~/.venvs/do_an_2/bin/activate
+export DOCKER_HOST=unix:///run/user/1000/docker.sock
+python -m app.judge.worker
+\end{lenh}
+\begin{ketqua}
+2026-11-16 09:00:00 INFO Worker DESKTOP-765DOM8-1234 sẵn sàng ...
+\end{ketqua}
+
+\textbf{Trình duyệt Windows}: mở \m{http://localhost:8000/docs}.
+
+\section{Kịch bản demo (khoảng 15 phút)}
+
+\subsection*{Phần 1: Kiểm thử tự động (2 phút)}
+
+Mở cửa sổ Ubuntu thứ ba:
+\begin{lenh}
+cd /mnt/d/code/do_an_2/backend
+source ~/.venvs/do_an_2/bin/activate
+export DOCKER_HOST=unix:///run/user/1000/docker.sock
+pytest -q
+\end{lenh}
+
+Câu nói: "Em có 96 ca kiểm thử tự động, chạy trên CSDL và Docker thật. Tất cả đều đạt." Chờ dòng \m{96 passed}.
+
+\subsection*{Phần 2: Tạo giảng viên (1 phút)}
+
+Giảng viên không tự đăng ký được (để sinh viên không tự nhận là giảng viên), nên tạo bằng kịch bản. Máy hỏi mật khẩu, gõ ví dụ \m{matkhau-123} (màn hình không hiện chữ):
+
+\begin{lenh}
+python -m scripts.create_lecturer --email gv.demo@hust.edu.vn \
+  --name "GV Demo" --staff-code GVDEMO --department "Toan Tin"
+\end{lenh}
+
+Nếu báo email đã tồn tại thì bỏ qua bước này, dùng luôn tài khoản cũ.
+
+\subsection*{Phần 3: Giảng viên giao bài trên Swagger (5 phút)}
+
+Trên trang \m{/docs}, mỗi API là một dòng. Bấm vào dòng, bấm \textbf{Try it out}, sửa ô JSON, bấm \textbf{Execute}, xem kết quả ở ô \emph{Response body} bên dưới.
+
+\begin{enumerate}
+  \item \m{POST /auth/login}, thân yêu cầu:
+\begin{lenhx}{JSON}
+{"email": "gv.demo@hust.edu.vn", "password": "matkhau-123"}
+\end{lenhx}
+  Sao chép chuỗi dài trong \m{"access\_token"} (không lấy dấu ngoặc kép).
+  \item Bấm nút \textbf{Authorize} (hình ổ khóa) ở đầu trang, dán token vào ô \m{Value}, bấm Authorize rồi Close. Từ giờ mọi yêu cầu đều mang vé của giảng viên.
+  \item \m{POST /classrooms}:
+\begin{lenhx}{JSON}
+{"course_code": "DEMO01", "course_name": "Lap trinh demo", "credits": 3,
+ "name": "Lop demo", "semester": "20261"}
+\end{lenhx}
+  Ghi lại \m{id} và \m{join\_code} trong kết quả.
+  \item \m{POST /classrooms/\{classroom\_id\}/assignments}: điền \m{classroom\_id} vừa ghi, thân:
+\begin{lenhx}{JSON}
+{"title": "Tong hai so", "type": "CODING", "max_score": "10",
+ "due_at": "2030-01-01T23:59:00+07:00",
+ "close_at": "2030-01-02T23:59:00+07:00",
+ "coding": {"time_limit_ms": 1000, "memory_limit_kb": 65536,
+            "languages": ["CPP", "PYTHON"]}}
+\end{lenhx}
+  Ghi lại \m{id} của bài tập.
+  \item Chuẩn bị trước hai tệp bằng Notepad: \m{1.in} chứa \m{3 4}, \m{1.out} chứa \m{7}. Gọi \m{POST /assignments/\{assignment\_id\}/test-cases}, chọn hai tệp ở ô \m{input} và \m{output}, Execute. Có thể tải thêm test thứ hai (\m{10 20} / \m{30}).
+\end{enumerate}
+
+Câu nói: "Tệp test được lưu trên kho S3; sinh viên không xem hay tải được test ẩn."
+
+\subsection*{Phần 4: Sinh viên nộp bài (5 phút)}
+
+\begin{enumerate}
+  \item Bấm Authorize, bấm \textbf{Logout} để bỏ vé giảng viên.
+  \item \m{POST /auth/register}:
+\begin{lenhx}{JSON}
+{"full_name": "SV Demo", "email": "sv.demo@sis.hust.edu.vn",
+ "password": "matkhau-123", "mssv": "20239999"}
+\end{lenhx}
+  \item \m{POST /auth/login} bằng email, mật khẩu vừa đăng ký; Authorize bằng token mới.
+  \item \m{POST /classrooms/join} với \m{\{"join\_code": "<mã lớp đã ghi>"\}}.
+  \item \m{POST /submissions}, nộp bài Python đúng:
+\begin{lenhx}{JSON (\textbackslash n là dấu xuống dòng trong mã nguồn)}
+{"assignment_id": 1,
+ "language": "PYTHON",
+ "source_code": "a, b = map(int, input().split())\nprint(a + b)"}
+\end{lenhx}
+  Thay \m{1} bằng mã bài tập đã ghi. Kết quả mã \textbf{202}, trạng thái \m{QUEUED}. Nhìn sang cửa sổ B: Worker in \m{Bài ...: AC 10.00 điểm}.
+  \item \m{GET /submissions/\{submission\_id\}}: thấy \m{"verdict": "AC"}, điểm, và kết quả từng test kèm thời gian, bộ nhớ.
+  \item Chờ 30 giây (nộp sớm hơn sẽ thấy lỗi 429, cũng là một điểm để demo), nộp bài sai \m{print(0)}: được WA, 0 điểm.
+\end{enumerate}
+
+\subsection*{Phần 5 (nếu còn thời gian): bài vòng lặp vô hạn}
+
+Nộp \m{"source\_code": "while True: pass"}. Kết quả TLE sau khoảng 2 giây cho mỗi test. Câu nói: "Bài chạy trong container rootless, không mạng, bị giới hạn CPU, RAM, 64 tiến trình. Máy chủ không bị ảnh hưởng."
+
+\section{Câu hỏi cô có thể hỏi}
+
+\begin{center}
+\begin{tabularx}{\linewidth}{>{\raggedright\arraybackslash}p{5cm} X}
+\toprule
+\textbf{Câu hỏi} & \textbf{Trả lời ngắn} \\
+\midrule
+Sao không chấm ngay trong API? & Chấm mất 1--2 giây; sát hạn có hàng trăm bài. Hàng đợi giúp API trả lời ngay, Worker chấm dần, không nghẽn. \\
+Worker chết giữa chừng thì sao? & Việc chưa được xác nhận (XACK) sẽ được giao lại sau 120 giây; quá 3 lần thì báo SYSTEM\_ERROR. Không mất bài. \\
+Sinh viên đọc trộm đáp án được không? & Không. Tệp đáp án không bao giờ đưa vào container; so khớp làm bên ngoài. \\
+Bài độc hại phá máy chủ được không? & Phải phá 5 lớp: máy chấm riêng, Docker rootless, container không mạng/chỉ đọc/giới hạn, runner khác uid, seccomp. Tuần 11 sẽ thử 18 kiểu tấn công. \\
+TLE đo thế nào cho công bằng? & Đo thời gian CPU, không đo đồng hồ treo tường; dao động chỉ khoảng 2\%. \\
+Vì sao người ngoài lớp nhận 404? & Để không dò được lớp hay bài nào tồn tại (chống IDOR). \\
+Sao không dùng eval để chấm đại số? & \m{eval} chạy được mã tùy ý, ví dụ xóa ổ đĩa. Đồ án tự phân tích theo danh sách trắng. \\
+Mật khẩu lưu thế nào? & Chỉ lưu bản băm Argon2id; CSDL lộ cũng không lấy được mật khẩu. \\
+\bottomrule
+\end{tabularx}
+\end{center}
+
+\section{Xử lý sự cố}
+
+\begin{center}
+\begin{tabularx}{\linewidth}{>{\raggedright\arraybackslash}p{5.6cm} X}
+\toprule
+\textbf{Thông báo lỗi} & \textbf{Cách xử lý} \\
+\midrule
+\m{ModuleNotFoundError: No module named 'fastapi'} & Chưa bật môi trường ảo. Gõ \m{source \textasciitilde/.venvs/do\_an\_2/bin/activate}. \\
+\m{Connection refused} tới cổng 5432, 6379 hoặc 8333 & Dịch vụ chưa chạy. Trong thư mục backend: \m{docker compose up -d}. \\
+\m{Cannot connect to the Docker daemon} & WSL vừa khởi động lại. Chờ 10 giây rồi thử lại; vẫn lỗi thì đóng mọi cửa sổ Ubuntu, mở lại. \\
+\m{address already in use} khi chạy uvicorn & Đã có một uvicorn đang chạy ở cửa sổ khác. Dùng luôn nó, hoặc vào cửa sổ đó bấm \phim{Ctrl}+\phim{C}. \\
+Trình duyệt không mở được \m{localhost:8000} & Kiểm tra cửa sổ A còn chạy uvicorn. Vẫn không được thì chạy \m{uvicorn app.main:app --host 0.0.0.0}. \\
+Swagger trả 401 dù đã Authorize & Vé hết hạn sau 15 phút. Đăng nhập lại, Authorize bằng token mới. \\
+Bài nộp đứng mãi ở \m{QUEUED} & Worker chưa chạy (cửa sổ B), hoặc chạy thiếu \m{export DOCKER\_HOST=...}. \\
+pytest báo \m{skipped} & Thiếu \m{DOCKER\_HOST} trong cửa sổ đang chạy pytest. \\
+\m{SignatureDoesNotMatch} khi tải test case & Khóa S3 trong \m{.env} lệch với SeaweedFS. Trong thư mục backend: \m{docker compose restart s3}. \\
+\bottomrule
+\end{tabularx}
+\end{center}
+
+\section{Tắt hệ thống}
+
+\begin{enumerate}
+  \item Ở cửa sổ A và B: bấm \phim{Ctrl}+\phim{C}.
+  \item Không bắt buộc: \m{docker compose down} trong thư mục backend. Dữ liệu vẫn được giữ cho lần sau.
+  \item Đóng các cửa sổ Ubuntu.
+\end{enumerate}
+
+\begin{baitap}{Tổng duyệt}
+Làm trọn kịch bản demo một lần một mình, có bấm giờ. Ghi lại những bước bị vấp và cách bạn gỡ.
+\end{baitap}
+
+\begin{dapan}
+Không có đáp án duy nhất. Tiêu chí đạt:
+\begin{itemize}
+  \item Bật hệ thống trong dưới 3 phút, không cần nhìn sách.
+  \item pytest in \m{96 passed}, không có \m{skipped}.
+  \item Nộp được một bài AC và một bài WA, giải thích được vì sao bài nộp thứ hai bị chặn nếu nộp chưa đủ 30 giây.
+  \item Trả lời được ít nhất 5 trong 8 câu hỏi ở bảng trên bằng lời của mình.
+\end{itemize}
+Nếu vấp ở bước nào, quay lại đúng chương đó: dòng lệnh (Chương~\ref{ch:dongLenh}), Docker (Chương~\ref{ch:docker}), API (Chương~\ref{ch:fastapi}).
+\end{dapan}
+
+% =====================================================================
+\appendix
+\chapter{Bảng tra lệnh nhanh}
+% =====================================================================
+
+\begin{center}
+\begin{tabularx}{\linewidth}{>{\ttfamily\small}l X}
+\toprule
+\normalfont\textbf{Lệnh} & \textbf{Làm gì} \\
+\midrule
+\multicolumn{2}{l}{\textbf{Linux}} \\
+pwd, ls, cd, mkdir & Biết mình ở đâu, xem, di chuyển, tạo thư mục. \\
+cat tệp / nano tệp & Xem / sửa tệp. \\
+./chương\_trình < a.in > a.out & Chạy với dữ liệu vào/ra từ tệp. \\
+echo \$? & Mã thoát của lệnh vừa chạy. \\
+\multicolumn{2}{l}{\textbf{Môi trường ảo Python}} \\
+source \textasciitilde/.venvs/do\_an\_2/bin/activate & Bật. \\
+deactivate & Tắt. \\
+\multicolumn{2}{l}{\textbf{Git (ở thư mục do\_an\_2)}} \\
+git status / git diff & Xem thay đổi. \\
+git restore tệp & Bỏ thay đổi chưa commit của tệp. \\
+git log --oneline & Lịch sử. \\
+\multicolumn{2}{l}{\textbf{Docker (ở thư mục backend)}} \\
+docker compose up -d / down & Bật / tắt PostgreSQL, Redis, S3. \\
+docker ps & Xem container đang chạy. \\
+export DOCKER\_HOST=unix:///run/user/1000/docker.sock & Chuyển sang Docker rootless. \\
+\multicolumn{2}{l}{\textbf{Backend (ở thư mục backend, đã bật môi trường ảo)}} \\
+uvicorn app.main:app --reload & Chạy máy chủ API. \\
+python -m app.judge.worker & Chạy Judge Worker (cần DOCKER\_HOST). \\
+pytest -q & Chạy toàn bộ kiểm thử. \\
+alembic upgrade head & Cập nhật lược đồ CSDL. \\
+python -m scripts.bench\_judge & Đo đạc Sandbox (cần DOCKER\_HOST). \\
+docker exec -it backend-postgres-1 psql -U do\_an -d do\_an\_2 & Mở CSDL. \\
+\bottomrule
+\end{tabularx}
+\end{center}
+
+% =====================================================================
+\chapter{Từ điển thuật ngữ}
+% =====================================================================
+
+\begin{center}
+\begin{tabularx}{\linewidth}{>{\bfseries}l X}
+\toprule
+Thuật ngữ & Nghĩa \\
+\midrule
+AC / WA / CE & Đúng / sai đáp án / lỗi biên dịch. \\
+TLE / MLE / RTE & Quá thời gian / quá bộ nhớ / lỗi khi chạy. \\
+API & Danh sách yêu cầu máy chủ phục vụ (phương thức + đường dẫn). \\
+Backend & Phần chạy trên máy chủ, người dùng không nhìn thấy. \\
+Frontend & Phần giao diện chạy trong trình duyệt (làm ở tuần 9--10). \\
+Container / Image & Bản đang chạy / khuôn đóng gói của Docker. \\
+Commit & Một lần lưu lịch sử trong Git. \\
+CSDL & Cơ sở dữ liệu. \\
+Fixture & Thứ pytest chuẩn bị sẵn cho ca kiểm thử. \\
+Hàng đợi (queue) & Danh sách việc chờ xử lý theo thứ tự. \\
+JSON & Định dạng dữ liệu dạng \m{\{"khóa": giá trị\}}. \\
+JWT & Vé đăng nhập có chữ ký. \\
+Migration & Một lần sửa lược đồ CSDL, có thể làm tiến hoặc lùi. \\
+ORM & Làm việc với bảng CSDL như với lớp Python. \\
+PID / uid & Số hiệu tiến trình / số hiệu người dùng. \\
+Rootless & Chế độ Docker chạy không cần quyền quản trị. \\
+Runner & Chương trình trong container chạy từng test và đo đạc. \\
+Sandbox & Môi trường kín để chạy mã không tin cậy. \\
+Seccomp & Bộ lọc lời gọi hệ thống của Linux. \\
+Seed & Hạt giống của bộ sinh số ngẫu nhiên. \\
+Swagger & Trang tài liệu API tự sinh, thử được trực tiếp. \\
+Test case & Một cặp dữ liệu vào và đáp án đúng. \\
+Venv & Môi trường ảo Python riêng cho project. \\
+Worker & Chương trình lấy việc từ hàng đợi để chấm. \\
+WSL & Tính năng chạy Linux bên trong Windows. \\
+\bottomrule
+\end{tabularx}
+\end{center}

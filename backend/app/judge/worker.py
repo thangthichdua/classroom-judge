@@ -29,9 +29,10 @@ MAX_DELIVERIES = 3  # giao quá 3 lần thì SYSTEM_ERROR
 REQUEUE_EVERY_S = 60
 
 
-def judge(make_session: sessionmaker, s3, submission_id: int) -> dict | None:
+def judge(make_session: sessionmaker, s3, submission_id: int, notify=lambda event: None) -> dict | None:
     """Chấm một bài nộp, trả sự kiện cho kênh judge.done; None nếu không còn gì để chấm.
 
+    notify(event): sự kiện tiến trình (COMPILING, RUNNING kèm done/total) để API đẩy qua WebSocket (tuần 10).
     Lỗi hệ thống (Docker, kho S3, runner chết) được ném ra ngoài, không ghi phán quyết: việc sẽ được giao lại.
     """
     with make_session() as db:
@@ -45,15 +46,21 @@ def judge(make_session: sessionmaker, s3, submission_id: int) -> dict | None:
         keys = dict(db.execute(select(File.id, File.storage_key).where(File.id.in_(ids))).all())
         s.judge_status = "COMPILING"
         db.commit()
+        who = {"submission_id": s.id, "student_id": s.student_id}
+        notify({**who, "judge_status": "COMPILING"})
 
         tests = [(storage.get(keys[tc.input_file_id], s3), storage.get(keys[tc.output_file_id], s3)) for tc in cases]
 
         def running():
             s.judge_status = "RUNNING"
             db.commit()
+            notify({**who, "judge_status": "RUNNING", "done": 0, "total": len(cases)})
 
-        outcome = sandbox.run(f"sub{s.id}", s.language, s.source_code, coding.time_limit_ms,
-                              coding.memory_limit_kb, tests, on_run=running)
+        outcome = sandbox.run(
+            f"sub{s.id}", s.language, s.source_code, coding.time_limit_ms, coding.memory_limit_kb, tests,
+            on_run=running,
+            on_test=lambda i: notify({**who, "judge_status": "RUNNING", "done": i, "total": len(cases)}),
+        )
 
         db.refresh(s, with_for_update=True)
         if s.judge_status == "JUDGED":  # Worker khác đã chấm xong trước (việc bị giao lại)
@@ -76,8 +83,7 @@ def judge(make_session: sessionmaker, s3, submission_id: int) -> dict | None:
         db.flush()
         refresh_official(db, a, s.student_id)
         db.commit()
-        return {"submission_id": s.id, "student_id": s.student_id, "verdict": s.verdict,
-                "auto_score": str(s.auto_score)}
+        return {**who, "judge_status": "JUDGED", "verdict": s.verdict, "auto_score": str(s.auto_score)}
 
 
 def mark_system_error(make_session: sessionmaker, submission_id: int) -> None:
@@ -115,15 +121,22 @@ class Worker:
         sid = int(fields[b"submission_id"])
         started = time.monotonic()
         try:
-            event = judge(self.make_session, self.s3, sid)
+            event = judge(self.make_session, self.s3, sid, notify=self.publish)
         except Exception:
             log.exception("Bài %s: lỗi hệ thống, không xác nhận để giao lại", sid)
             return
         self.r.xack(STREAM, GROUP, msg_id)
         if event:
-            self.r.publish(DONE_CHANNEL, json.dumps(event))
+            self.publish(event)
             log.info("Bài %s: %s %s điểm (%.2f s)", sid, event["verdict"], event["auto_score"],
                      time.monotonic() - started)
+
+    def publish(self, event: dict) -> None:
+        """Tiến trình chỉ để giảm độ trễ hiển thị: Redis lỗi lúc này không được làm hỏng việc chấm."""
+        try:
+            self.r.publish(DONE_CHANNEL, json.dumps(event))
+        except redis.RedisError:
+            log.warning("Không phát được sự kiện %s", event)
 
     def reclaim(self) -> None:
         for p in self.r.xpending_range(STREAM, GROUP, "-", "+", 10, idle=CLAIM_IDLE_MS):

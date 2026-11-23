@@ -1,0 +1,14 @@
+% !TeX root = ../DoAn.tex
+
+\begin{center}
+    \Large{\textbf{TÓM TẮT NỘI DUNG ĐỒ ÁN}}\\
+\end{center}
+\vspace{1cm}
+
+Công tác biên soạn đề thi Toán học, đặc biệt là học phần Toán Giải tích tại các trường đại học, đòi hỏi sự đầu tư rất lớn về mặt thời gian nhằm đảm bảo tính chính xác và đa dạng của các mã đề. Hiện nay, các công cụ trộn đề truyền thống chỉ có khả năng xáo trộn vị trí của những câu hỏi tĩnh, hoàn toàn thiếu khả năng sinh tham số động và tự động tính toán kết quả. Đồng thời, việc định dạng công thức bằng mã lệnh LaTeX theo cách thủ công tốn nhiều công sức và tiềm ẩn rủi ro sai sót. 
+
+Để giải quyết triệt để những hạn chế trên, đồ án lựa chọn hướng tiếp cận là tự động hóa quy trình sinh đề thi bằng cách kết hợp hệ thống đại số máy tính với công cụ xử lý văn bản chuyên nghiệp. Phần mềm "HUST Math Exam Generator" được đề xuất và phát triển dưới dạng một ứng dụng Desktop hoạt động độc lập trên nền tảng ngôn ngữ Python, sử dụng giao diện hiện đại CustomTkinter và hệ quản trị cơ sở dữ liệu SQLite cục bộ.
+
+Về tổng quan giải pháp, hệ thống lưu trữ câu hỏi dưới dạng các khung mẫu (template) chứa biến số ngẫu nhiên. Khi tạo đề, thư viện SymPy được tích hợp để tự động thực thi các phép tính giải tích phức tạp dựa trên bộ tham số vừa bốc. Sau đó, hệ thống ứng dụng sâu rộng kỹ thuật Biểu thức chính quy (Regex) để tự động dọn dẹp các thành phần dư thừa trong toán học (như hệ số 1x, mũ 1) và chuẩn hóa toàn bộ mã nguồn LaTeX trước khi gọi tiến trình hệ điều hành kết xuất ra tệp PDF. 
+
+Đóng góp nổi bật nhất của đồ án là việc phát triển thành công thuật toán Radar Auto-Reroll giúp tự động phát hiện và loại bỏ rủi ro trùng lặp đáp án trong các câu trắc nghiệm, kết hợp với cơ chế Auto-Layout sử dụng môi trường Minipage để tự động chia cột trình bày. Kết quả đạt được là một chu trình khép kín: từ khâu quản lý ngân hàng câu hỏi động, soạn đề thủ công linh hoạt trên RAM, cho đến việc tự động xuất bản các đề thi Toán học đạt độ chính xác tuyệt đối với định dạng in ấn chuẩn mực.

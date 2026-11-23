@@ -70,3 +70,12 @@ python -m scripts.bench_judge      # đo khởi động container, dao động t
 ```
 
 Kiểm thử nên chạy trong Ubuntu (`pytest`): `tests/test_judge.py` cần Docker rootless và hai ảnh, thiếu thì tự bỏ qua.
+
+## Thời gian thực và giao diện (tuần 9–10)
+
+- `POST /ws-ticket` (kèm JWT) trả vé dùng một lần, sống 30 giây; `GET /ws?ticket=...` mở WebSocket nhận tiến trình chấm
+  của chính sinh viên (Worker phát `COMPILING`, `RUNNING` kèm `done/total` sau từng test, rồi `JUDGED` lên kênh `judge.done`).
+  Uvicorn cần gói `websockets` (đã có trong `requirements.txt`).
+- `GET /classrooms/{id}/gradebook`: sổ điểm sinh viên × bài tập và phân bố phán quyết cho màn hình thống kê.
+- Giao diện web ở `../frontend` (xem `../frontend/README.md`).
+- `scripts.create_lecturer` đọc mật khẩu từ stdin khi chạy tự động: `echo matkhau-123 | python -m scripts.create_lecturer ...`

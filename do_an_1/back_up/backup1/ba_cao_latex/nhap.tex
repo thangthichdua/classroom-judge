@@ -1,0 +1,122 @@
+\documentclass[12pt,a4paper]{report}
+\usepackage[utf8]{inputenc}
+\usepackage[vietnamese]{babel}
+\usepackage[T1]{fontenc}
+\usepackage{amsmath, amsfonts, amssymb}
+\usepackage{geometry}
+\usepackage{graphicx}
+\usepackage{listings}
+\usepackage{xcolor}
+\usepackage{hyperref}
+\usepackage{titlesec}
+\usepackage{enumitem}
+\usepackage{indentfirst}
+
+% Cấu hình lề
+\geometry{top=2cm, bottom=2cm, left=3cm, right=2cm}
+
+% Cấu hình hiển thị code Python - Hỗ trợ Tiếng Việt
+\definecolor{codegreen}{rgb}{0,0.6,0}
+\definecolor{codegray}{rgb}{0.5,0.5,0.5}
+\definecolor{codepurple}{rgb}{0.58,0,0.82}
+
+\lstset{
+    language=Python,
+    backgroundcolor=\color{white},
+    commentstyle=\color{codegreen},
+    keywordstyle=\color{blue},
+    numberstyle=\tiny\color{codegray},
+    stringstyle=\color{codepurple},
+    basicstyle=\ttfamily\footnotesize,
+    breakatwhitespace=false,         
+    breaklines=true,                 
+    captionpos=b,                    
+    keepspaces=true,                 
+    numbers=left,                    
+    showspaces=false,                
+    showstringspaces=false,
+    showtabs=false,                  
+    tabsize=2,
+    frame=single,
+    % --- PHẦN QUAN TRỌNG ĐỂ SỬA LỖI TIẾNG VIỆT ---
+    inputencoding=utf8,
+    extendedchars=true,
+    literate={á}{{\'a}}1 {à}{{\`a}}1 {ả}{{\?a}}1 {ã}{{\~a}}1 {ạ}{{\.a}}1
+             {é}{{\'e}}1 {è}{{\`e}}1 {ẻ}{{\?e}}1 {ẽ}{{\~e}}1 {ẹ}{{\.e}}1
+             {í}{{\'i}}1 {ì}{{\`i}}1 {ỉ}{{\?i}}1 {ĩ}{{\~i}}1 {ị}{{\.i}}1
+             {ó}{{\'o}}1 {ò}{{\`o}}1 {ỏ}{{\?o}}1 {õ}{{\~o}}1 {ọ}{{\.o}}1
+             {ú}{{\'u}}1 {ù}{{\`u}}1 {ủ}{{\?u}}1 {ũ}{{\~u}}1 {ụ}{{\.u}}1
+             {ý}{{\'y}}1 {ỳ}{{\`y}}1 {ỷ}{{\?y}}1 {ỹ}{{\~y}}1 {ỵ}{{\.y}}1
+             {đ}{{\textsubdot{d}}}1 {Đ}{{\textsubdot{D}}}1
+             {ê}{{\^{e}}}1 {ế}{{\'{\^{e}}}}1 {ề}{{\`{\^{e}}}}1 {ể}{{\?{\^{e}}}}1 {ễ}{{\~{\^{e}}}}1 {ệ}{{\.{\^{e}}}}1
+             {ô}{{\^{o}}}1 {ố}{{\'{\^{o}}}}1 {ồ}{{\`{\^{o}}}}1 {ổ}{{\?{\^{o}}}}1 {ỗ}{{\~{\^{o}}}}1 {ộ}{{\.{\^{o}}}}1
+             {ơ}{{\textquoteright o}}1 {ớ}{{\'{\textquoteright o}}}1 {ờ}{{\`{\textquoteright o}}}1 {ở}{{\?{\textquoteright o}}}1 {ỡ}{{\~{\textquoteright o}}}1 {ợ}{{\.{\textquoteright o}}}1
+             {ư}{{\textquoteright u}}1 {ứ}{{\'{\textquoteright u}}}1 {ừ}{{\`{\textquoteright u}}}1 {ử}{{\?{\textquoteright u}}}1 {ữ}{{\~{\textquoteright u}}}1 {ự}{{\.{\textquoteright u}}}1
+             {â}{{\^{a}}}1 {ấ}{{\'{\^{a}}}}1 {ầ}{{\`{\^{a}}}}1 {ẩ}{{\?{\^{a}}}}1 {ẫ}{{\~{\^{a}}}}1 {ậ}{{\.{\^{a}}}}1
+             {ă}{{\u{a}}}1 {ắ}{{\'{\u{a}}}}1 {ằ}{{\`{\u{a}}}}1 {ẳ}{{\?{\u{a}}}}1 {ẵ}{{\~{\u{a}}}}1 {ặ}{{\.{\u{a}}}}1
+}
+
+\begin{document}
+
+% --- TRANG BÌA ---
+\begin{titlepage}
+    \centering
+    \textbf{ĐẠI HỌC BÁCH KHOA HÀ NỘI} \\
+    \textbf{VIỆN TOÁN HỌC ỨNG DỤNG VÀ TIN HỌC} \\
+    \vspace{4cm}
+    \Large \textbf{BÁO CÁO TIẾN ĐỘ DỰ ÁN HÀNG TUẦN} \\
+    \vfill
+    \huge \textbf{PHÁT TRIỂN HỆ THỐNG TỰ ĐỘNG HÓA THIẾT KẾ ĐỀ THI GIẢI TÍCH (MACLAURIN GENERATOR)} \\
+    \vfill
+    \normalsize
+    \begin{flushright}
+        \textbf{Sinh viên thực hiện:} Phạm Toàn Thắng \\
+        \textbf{Mã số sinh viên:} 20237388 \\
+        \textbf{Lớp:} MI1 - 03 - K68 \\
+        \textbf{Giảng viên hướng dẫn:} Thầy Đoàn Công Định
+    \end{flushright}
+    \vspace{2cm}
+    \textit{Hà Nội, tháng 03/2026}
+\end{titlepage}
+
+\tableofcontents
+\newpage
+
+% --- NỘI DUNG CHÍNH ---
+\chapter{Tổng quan về Dự án}
+\section{Mục tiêu đề tài}
+Dự án tập trung vào việc ứng dụng tính toán ký hiệu (Symbolic Computing) để giải quyết bài toán tạo học liệu trắc nghiệm. Thay vì sử dụng ngân hàng câu hỏi cố định, hệ thống cho phép tạo ra vô số biến thể đề thi có cấu trúc tương đương nhưng khác biệt về thông số.
+
+\section{Đối tượng sử dụng}
+Giảng viên bộ môn Giải tích cần tạo đề thi định kỳ và sinh viên có nhu cầu tự luyện tập theo các mã đề chuẩn cấu trúc thi cuối kỳ tại HUST.
+
+\chapter{Cơ sở lý thuyết và Thuật toán}
+\section{Cơ sở toán học: Khai triển Maclaurin}
+Công thức Maclaurin tổng quát cho hàm số $f(x)$ khả vi bậc $n+1$ tại lân cận điểm $0$:
+\begin{equation}
+    f(x) = f(0) + \frac{f'(0)}{1!}x + \frac{f''(0)}{2!}x^2 + \dots + \frac{f^{(n)}(0)}{n!}x^n + o(x^n)
+\end{equation}
+Trong ứng dụng, hệ thống xử lý các hàm phức hợp có dạng $P(x) \cdot g(x)$ với $P(x)$ là đa thức bậc nhất và $g(x)$ là các hàm số sơ cấp.
+
+\chapter{Kết quả thực hiện và Kế hoạch}
+\section{Kết quả đạt được trong tuần}
+Hệ thống đã hoàn thiện tính năng "Ghi nhớ lịch sử". Khi một mã đề được xuất ra, các bộ tham số sẽ được lưu vào \texttt{question\_history.json}.
+
+\begin{lstlisting}[caption={Hàm sắp xếp đa thức theo bậc tăng dần}]
+def to_ordered_latex(poly, var):
+    # Lay cac hang tu cua da thuc
+    terms = sp.Add.make_args(poly)
+    # Sap xep theo bac tang dan
+    sorted_terms = sorted(terms, key=lambda t: sp.degree(t, gen=var))
+    # Chuyen doi SymPy object sang latex string chuan
+    # ... logic xu ly dau ...
+\end{lstlisting}
+
+\section{Kế hoạch tuần tiếp theo}
+\begin{enumerate}
+    \item Tích hợp thêm các hàm lượng giác ngược phức tạp ($\text{arccot}$, $\text{arcsec}$).
+    \item Nghiên cứu phương pháp nhúng font chữ để giảm dung lượng file PDF.
+    \item Xây dựng tính năng "Xem trước" (Preview) công thức ngay trên giao diện App.
+\end{enumerate}
+
+\end{document}

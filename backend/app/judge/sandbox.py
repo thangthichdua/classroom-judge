@@ -10,6 +10,7 @@ import shutil
 import signal
 import subprocess
 import tempfile
+import threading
 from dataclasses import dataclass, field
 from pathlib import Path
 
@@ -99,18 +100,41 @@ def classify(r: dict, tl_ms: int, ml_kb: int) -> tuple[str, str]:
 
 
 def run(job_id: str, lang: str, source: str, tl_ms: int, ml_kb: int, tests: list[tuple[bytes, bytes]],
-        on_run=None) -> Outcome:
-    """on_run(): gọi khi biên dịch xong, trước khi chạy test (Worker chuyển trạng thái sang RUNNING)."""
+        on_run=None, on_test=None) -> Outcome:
+    """on_run(): gọi khi biên dịch xong, trước khi chạy test (Worker chuyển trạng thái sang RUNNING).
+    on_test(i): gọi ngay khi runner báo xong test thứ i (tuần 10: tiến trình "Đang chạy test i/n")."""
     os.makedirs(WORK_DIR, exist_ok=True)
     job = Path(tempfile.mkdtemp(prefix=f"{job_id}-", dir=WORK_DIR))
     try:
-        return _run(job, job_id, lang, source, tl_ms, ml_kb, tests, on_run)
+        return _run(job, job_id, lang, source, tl_ms, ml_kb, tests, on_run, on_test)
     finally:
         kill_job(job_id)
         shutil.rmtree(job, ignore_errors=True)
 
 
-def _run(job, job_id, lang, source, tl_ms, ml_kb, tests, on_run) -> Outcome:
+def _stream(cmd: list[str], deadline_s: float, on_line) -> tuple[int, list[dict], bytes]:
+    """Chạy cmd, đọc stdout từng dòng JSON ngay khi có (runner flush sau mỗi test).
+    stderr ghi ra tệp tạm để không bao giờ nghẽn ống; quá deadline_s thì giết và ném SandboxError."""
+    lines: list[dict] = []
+    expired = threading.Event()
+    with tempfile.TemporaryFile() as err, subprocess.Popen(cmd, stdout=subprocess.PIPE, stderr=err) as p:
+        timer = threading.Timer(deadline_s, lambda: (expired.set(), p.kill()))
+        timer.start()
+        try:
+            for raw in p.stdout:
+                if raw.strip():
+                    lines.append(json.loads(raw))
+                    on_line(lines[-1], len(lines))
+            p.wait()
+        finally:
+            timer.cancel()
+        if expired.is_set():
+            raise SandboxError("Container chạy vượt thời gian chặn trên của Worker")
+        err.seek(0)
+        return p.returncode, lines, err.read()
+
+
+def _run(job, job_id, lang, source, tl_ms, ml_kb, tests, on_run, on_test=None) -> Outcome:
     src, box, inp, out, exp = (job / d for d in ("src", "box", "in", "out", "expected"))
     for d, mode in ((src, 0o755), (box, 0o777), (inp, 0o700), (out, 0o700), (exp, 0o700)):
         d.mkdir()
@@ -150,16 +174,17 @@ def _run(job, job_id, lang, source, tl_ms, ml_kb, tests, on_run) -> Outcome:
         IMAGES[lang], "python3", "-I", "/opt/runner/runner.py", config,
     ]
     deadline = sum(2 * tl_ms / 1000 + 1 for _ in tests) + 10 + (10 if lang == "PYTHON" else 0)
-    try:
-        p = subprocess.run(cmd, capture_output=True, timeout=deadline)
-    except subprocess.TimeoutExpired:
-        raise SandboxError("Container chạy vượt thời gian chặn trên của Worker") from None
-    lines = [json.loads(line) for line in p.stdout.decode().splitlines() if line.strip()]
+
+    def line_done(line: dict, i: int) -> None:
+        if on_test and "ce" not in line and i <= len(tests):
+            on_test(i)
+
+    returncode, lines, stderr = _stream(cmd, deadline, line_done)
     if lines and "ce" in lines[0]:
         return Outcome(compile_error=lines[0]["ce"][:MESSAGE_LIMIT] or "Lỗi cú pháp")
-    if p.returncode != 0 or len(lines) != len(tests):
+    if returncode != 0 or len(lines) != len(tests):
         # Runner chết hoặc in thiếu: không cho điểm, để Worker giao lại (gian lận kiểu này không có lợi)
-        raise SandboxError(f"Runner trả {p.returncode}, {len(lines)}/{len(tests)} kết quả: {p.stderr[-300:]!r}")
+        raise SandboxError(f"Runner trả {returncode}, {len(lines)}/{len(tests)} kết quả: {stderr[-300:]!r}")
 
     result = Outcome()
     for i, r in enumerate(lines, 1):

@@ -4,7 +4,7 @@ Quy ước: khóa chính BIGINT IDENTITY, thời gian TIMESTAMPTZ, điểm NUMER
 giá trị liệt kê là VARCHAR + CHECK. Tên ràng buộc do NAMING trong app.db đặt.
 """
 
-from datetime import date, datetime
+from datetime import date, datetime, time
 from decimal import Decimal
 
 from sqlalchemy import (
@@ -23,6 +23,7 @@ from sqlalchemy import (
     SmallInteger,
     String,
     Text,
+    Time,
     UniqueConstraint,
     func,
     text,
@@ -115,11 +116,15 @@ class Classroom(Base):
     __table_args__ = (
         CheckConstraint(_in("status", "ACTIVE", "ARCHIVED"), name="status"),
         CheckConstraint("rounding_digits IN (1, 2)", name="rounding_digits"),
+        # Mã lớp do phòng đào tạo cấp (khác mã tham gia): 6 chữ số, không trùng trong một học kỳ
+        CheckConstraint("class_code ~ '^[0-9]{6}$'", name="class_code"),
+        UniqueConstraint("semester", "class_code"),
     )
 
     id: Mapped[int] = pk_id()
     lecturer_id: Mapped[int] = mapped_column(ForeignKey("lecturers.user_id"), index=True)
     course_code: Mapped[str] = mapped_column(ForeignKey("courses.code"))
+    class_code: Mapped[str] = mapped_column(String(6))
     name: Mapped[str] = mapped_column(String(100))
     semester: Mapped[str] = mapped_column(String(5))
     join_code: Mapped[str] = mapped_column(String(8), unique=True)
@@ -129,23 +134,60 @@ class Classroom(Base):
 
     course: Mapped[Course] = relationship()
     schedules: Mapped[list["ClassSchedule"]] = relationship(
-        cascade="all, delete-orphan", order_by="ClassSchedule.weekday"
+        cascade="all, delete-orphan", order_by="[ClassSchedule.weekday, ClassSchedule.start_time]"
+    )
+    makeups: Mapped[list["ClassMakeup"]] = relationship(
+        cascade="all, delete-orphan", order_by="[ClassMakeup.session_date, ClassMakeup.start_time]"
     )
 
 
+# Buổi học: theo tiết (period_from..period_to, 1-6 sáng, 7-12 chiều) hoặc theo giờ tự chọn (tiết NULL).
+# start_time/end_time luôn có (tính từ tiết nếu chọn theo tiết) để thời khóa biểu chỉ cần đọc giờ.
+_SLOT_CHECKS = (
+    "(period_from IS NULL) = (period_to IS NULL) AND (period_from IS NULL OR period_from <= period_to)",
+    "start_time < end_time",
+)
+
+
 class ClassSchedule(Base):
+    """Lịch học cố định hằng tuần."""
+
     __tablename__ = "class_schedules"
     __table_args__ = (
         CheckConstraint("weekday BETWEEN 2 AND 8", name="weekday"),
-        CheckConstraint("period_from <= period_to", name="period"),
+        CheckConstraint(_SLOT_CHECKS[0], name="period"),
+        CheckConstraint(_SLOT_CHECKS[1], name="time"),
     )
 
     id: Mapped[int] = pk_id()
     classroom_id: Mapped[int] = mapped_column(ForeignKey("classrooms.id", ondelete="CASCADE"), index=True)
-    weekday: Mapped[int] = mapped_column(SmallInteger)
-    period_from: Mapped[int] = mapped_column(SmallInteger)
-    period_to: Mapped[int] = mapped_column(SmallInteger)
+    weekday: Mapped[int] = mapped_column(SmallInteger)  # 2 = thứ hai ... 8 = chủ nhật
+    period_from: Mapped[int | None] = mapped_column(SmallInteger)
+    period_to: Mapped[int | None] = mapped_column(SmallInteger)
+    start_time: Mapped[time] = mapped_column(Time)
+    end_time: Mapped[time] = mapped_column(Time)
     room: Mapped[str] = mapped_column(String(20))
+
+
+class ClassMakeup(Base):
+    """Buổi học bù một lần; replaces_date = ngày buổi học cố định bị nghỉ (nếu bù cho buổi đó)."""
+
+    __tablename__ = "class_makeups"
+    __table_args__ = (
+        CheckConstraint(_SLOT_CHECKS[0], name="period"),
+        CheckConstraint(_SLOT_CHECKS[1], name="time"),
+    )
+
+    id: Mapped[int] = pk_id()
+    classroom_id: Mapped[int] = mapped_column(ForeignKey("classrooms.id", ondelete="CASCADE"), index=True)
+    session_date: Mapped[date] = mapped_column(Date)
+    period_from: Mapped[int | None] = mapped_column(SmallInteger)
+    period_to: Mapped[int | None] = mapped_column(SmallInteger)
+    start_time: Mapped[time] = mapped_column(Time)
+    end_time: Mapped[time] = mapped_column(Time)
+    room: Mapped[str] = mapped_column(String(20))
+    replaces_date: Mapped[date | None] = mapped_column(Date)
+    created_at: Mapped[datetime] = created_at()
 
 
 class Enrollment(Base):
@@ -162,14 +204,19 @@ class Enrollment(Base):
 
 
 class Announcement(Base):
+    """Bảng tin của lớp (kiểu Teams): bài đăng gốc (parent_id NULL, có thể có tiêu đề) và trả lời."""
+
     __tablename__ = "announcements"
 
     id: Mapped[int] = pk_id()
     classroom_id: Mapped[int] = mapped_column(ForeignKey("classrooms.id", ondelete="CASCADE"), index=True)
     author_id: Mapped[int] = mapped_column(ForeignKey("users.id"))
-    title: Mapped[str] = mapped_column(String(200))
+    parent_id: Mapped[int | None] = mapped_column(ForeignKey("announcements.id", ondelete="CASCADE"), index=True)
+    title: Mapped[str | None] = mapped_column(String(200))
     content: Mapped[str] = mapped_column(Text)
     created_at: Mapped[datetime] = created_at()
+
+    author: Mapped[User] = relationship()
 
 
 class Resource(Base):
@@ -221,6 +268,24 @@ class SubmissionFile(Base):
 # ---------------------------------------------------------------- Nhóm 4: Bài tập
 
 
+class AssignmentGroup(Base):
+    """Một "assignment" như của Teams: nhóm nhiều bài (Toán, lập trình, nộp tệp) chung hạn nộp.
+    Tổng điểm = tổng max_score các bài con (không lưu riêng để không lệch nhau khi sửa điểm một bài)."""
+
+    __tablename__ = "assignment_groups"
+    __table_args__ = (CheckConstraint("due_at <= close_at", name="due_before_close"),)
+
+    id: Mapped[int] = pk_id()
+    classroom_id: Mapped[int] = mapped_column(ForeignKey("classrooms.id", ondelete="CASCADE"), index=True)
+    title: Mapped[str] = mapped_column(String(200))
+    description: Mapped[str] = mapped_column(Text, server_default="")
+    due_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+    close_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+    created_at: Mapped[datetime] = created_at()
+
+    items: Mapped[list["Assignment"]] = relationship(order_by="Assignment.id")
+
+
 class Assignment(Base):
     __tablename__ = "assignments"
     __table_args__ = (
@@ -240,6 +305,7 @@ class Assignment(Base):
 
     id: Mapped[int] = pk_id()
     classroom_id: Mapped[int] = mapped_column(ForeignKey("classrooms.id", ondelete="CASCADE"))
+    group_id: Mapped[int] = mapped_column(ForeignKey("assignment_groups.id", ondelete="CASCADE"), index=True)
     title: Mapped[str] = mapped_column(String(200))
     description: Mapped[str] = mapped_column(Text, server_default="")
     type: Mapped[str] = mapped_column(String(10))
@@ -254,6 +320,8 @@ class Assignment(Base):
 
     coding: Mapped["CodingAssignment | None"] = relationship(cascade="all, delete-orphan")
     algebra: Mapped["AlgebraAssignment | None"] = relationship(cascade="all, delete-orphan")
+    # Tệp đề đính kèm (bài nộp tệp như assignment của Teams)
+    files: Mapped[list[File]] = relationship(secondary="assignment_files", order_by="File.id")
 
 
 class CodingAssignment(Base):
@@ -302,6 +370,8 @@ class AlgebraAssignment(Base):
     __table_args__ = (
         CheckConstraint("tolerance > 0", name="tolerance"),
         CheckConstraint("max_attempts >= 1", name="max_attempts"),
+        CheckConstraint(_in("question_type", "NUMERIC", "SINGLE", "MULTIPLE", "LOGIC"), name="question_type"),
+        CheckConstraint("columns IN (1, 2, 4)", name="columns"),
     )
 
     assignment_id: Mapped[int] = mapped_column(ForeignKey("assignments.id", ondelete="CASCADE"), primary_key=True)
@@ -309,6 +379,12 @@ class AlgebraAssignment(Base):
     solution_expr: Mapped[str] = mapped_column(Text)
     tolerance: Mapped[float] = mapped_column(Double, server_default="1e-6")
     max_attempts: Mapped[int] = mapped_column(SmallInteger)
+    # Trắc nghiệm kế thừa đồ án 1 (migration 0005)
+    question_type: Mapped[str] = mapped_column(String(10), server_default="NUMERIC")
+    options: Mapped[list] = mapped_column(JSONB, server_default="[]")
+    correct: Mapped[list] = mapped_column(JSONB, server_default="[]")
+    logic_rule: Mapped[str] = mapped_column(Text, server_default="")
+    columns: Mapped[int] = mapped_column(SmallInteger, server_default="1")
 
     variables: Mapped[list["VariableDef"]] = relationship(cascade="all, delete-orphan", order_by="VariableDef.id")
 
@@ -336,7 +412,9 @@ class AlgebraInstance(Base):
     student_id: Mapped[int] = mapped_column(ForeignKey("students.user_id"))
     seed: Mapped[int] = mapped_column(BigInteger)
     params: Mapped[dict] = mapped_column(JSONB)
-    correct_answer: Mapped[str] = mapped_column(Text)
+    correct_answer: Mapped[str] = mapped_column(Text)  # số (repr float) hoặc chữ cái đúng "A,C"
+    statement: Mapped[str | None] = mapped_column(Text)  # NULL với đề sinh trước 0005: tính lại bằng render()
+    choices: Mapped[list | None] = mapped_column(JSONB)
 
 
 # ---------------------------------------------------------------- Nhóm 5: Bài nộp & chấm điểm
@@ -403,6 +481,8 @@ class Submission(Base):
     source_code: Mapped[str | None] = mapped_column(Text)
     answer_text: Mapped[str | None] = mapped_column(Text)
     judge_message: Mapped[str | None] = mapped_column(Text)  # tuần 8: thông báo lỗi biên dịch (<= 4 KB)
+
+    files: Mapped[list[File]] = relationship(secondary="submission_files", order_by="File.id")  # không selectin: judge_worker không có quyền đọc bảng nối
 
 
 class SimilarityAlert(Base):
@@ -577,4 +657,41 @@ class ExportLog(Base):
     classroom_id: Mapped[int] = mapped_column(ForeignKey("classrooms.id", ondelete="CASCADE"), index=True)
     lecturer_id: Mapped[int] = mapped_column(ForeignKey("lecturers.user_id"))
     template: Mapped[str] = mapped_column(String(20))
+    created_at: Mapped[datetime] = created_at()
+
+
+# ---------------------------------------------------------------- Nhóm 9: Ngân hàng đề (migration 0006)
+
+
+class BankTopic(Base):
+    """Chủ đề do giảng viên tự đặt trong từng học phần, ví dụ "Tích phân" của MI1111."""
+
+    __tablename__ = "bank_topics"
+    __table_args__ = (UniqueConstraint("lecturer_id", "course_code", "name"),)
+
+    id: Mapped[int] = pk_id()
+    lecturer_id: Mapped[int] = mapped_column(ForeignKey("lecturers.user_id", ondelete="CASCADE"))
+    course_code: Mapped[str] = mapped_column(ForeignKey("courses.code"))
+    name: Mapped[str] = mapped_column(String(100))
+
+
+class BankQuestion(Base):
+    """Câu hỏi riêng của một giảng viên; spec giữ nguyên dạng thân yêu cầu giao bài (coding + tests, hoặc algebra)."""
+
+    __tablename__ = "bank_questions"
+    __table_args__ = (
+        CheckConstraint("difficulty BETWEEN 1 AND 5", name="difficulty"),
+        CheckConstraint(_in("type", "CODING", "ALGEBRA"), name="type"),
+        Index("ix_bank_questions_lecturer_id_course_code", "lecturer_id", "course_code"),
+    )
+
+    id: Mapped[int] = pk_id()
+    lecturer_id: Mapped[int] = mapped_column(ForeignKey("lecturers.user_id", ondelete="CASCADE"))
+    course_code: Mapped[str] = mapped_column(ForeignKey("courses.code"))
+    topic_id: Mapped[int | None] = mapped_column(ForeignKey("bank_topics.id", ondelete="SET NULL"))
+    difficulty: Mapped[int] = mapped_column(SmallInteger)
+    type: Mapped[str] = mapped_column(String(10))
+    title: Mapped[str] = mapped_column(String(200))
+    description: Mapped[str] = mapped_column(Text, server_default="")
+    spec: Mapped[dict] = mapped_column(JSONB)
     created_at: Mapped[datetime] = created_at()

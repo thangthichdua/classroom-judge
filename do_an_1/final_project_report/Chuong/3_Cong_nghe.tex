@@ -1,0 +1,37 @@
+% !TeX root = ../DoAn.tex
+
+% Chương 2 đã trình bày chi tiết về quá trình khảo sát và phân tích các yêu cầu chức năng, phi chức năng của hệ thống sinh đề thi. Để hiện thực hóa các yêu cầu này, đặc biệt là bài toán xử lý công thức toán học động và tự động hóa quy trình kết xuất tài liệu, việc lựa chọn công nghệ và nền tảng lý thuyết phù hợp là yếu tố quyết định. Chương này sẽ giới thiệu chi tiết về các ngôn ngữ, thư viện và hệ quản trị cơ sở dữ liệu được áp dụng trong đồ án, đồng thời phân tích lý do lựa chọn chúng.
+
+\section{Ngôn ngữ Python và Thư viện CustomTkinter}
+\label{section:3.1}
+Đồ án lựa chọn Python làm ngôn ngữ lập trình cốt lõi cho toàn bộ hệ thống. Với đặc thù là một hệ sinh thái mã nguồn mở rộng lớn, Python cung cấp sức mạnh vượt trội trong việc xử lý chuỗi ký tự, thao tác với tệp tin hệ thống và đặc biệt là khả năng tính toán khoa học mạnh mẽ. Cú pháp của Python cho phép dễ dàng tích hợp các khối lệnh đánh giá logic động để giải quyết bài toán sinh đáp án trắc nghiệm theo điều kiện rẽ nhánh.
+
+Về mặt giao diện người dùng (GUI), phần mềm Desktop truyền thống bằng Python thường sử dụng thư viện Tkinter mặc định. Tuy nhiên, Tkinter bộc lộ nhược điểm lớn về mặt thẩm mỹ với phong cách thiết kế đã lỗi thời. Do đó, đồ án đã quyết định sử dụng CustomTkinter - một thư viện mở rộng dựa trên nền tảng Tkinter. CustomTkinter mang lại một giao diện hiện đại với khả năng hỗ trợ bo góc, tự động tương thích với chế độ Sáng/Tối (Light/Dark mode) của hệ điều hành, và hỗ trợ độ phân giải cao.
+
+\section{Hệ thống Đại số Máy tính SymPy (Computer Algebra System)}
+\label{section:3.2}
+Một trong những thách thức lớn nhất của đồ án là làm sao để máy tính không chỉ "hiển thị" một công thức, mà phải "hiểu và tính toán" được công thức đó. Để giải quyết vấn đề này, thư viện SymPy (Symbolic Python) đã được tích hợp làm trái tim xử lý toán học của phần mềm. 
+
+SymPy là một Hệ thống Đại số Máy tính (Computer Algebra System - CAS) bằng ngôn ngữ Python. Khác với các thư viện tính toán số học thông thường (chỉ trả về kết quả xấp xỉ dạng số thập phân), SymPy duy trì các biểu thức dưới dạng ký hiệu đại số chính xác. Trong phạm vi của môn Toán Giải tích, SymPy đóng vai trò then chốt trong việc thực thi các lệnh tính đạo hàm (\verb|sp.diff|), tích phân (\verb|sp.integrate|), tìm giới hạn (\verb|sp.limit|), và khai triển chuỗi (\verb|sp.series|). 
+
+Ngoài ra, SymPy còn có khả năng tự động tối giản biểu thức (\verb|sp.simplify|) và sở hữu hàm \verb|sp.latex()| cho phép dịch ngược kết quả tính toán ký hiệu thành chuỗi mã lệnh LaTeX. Nhờ đó, giảng viên chỉ cần khai báo một hàm số duy nhất, hệ thống sẽ dùng SymPy để tự động sinh ra các đáp án đúng và sai tương ứng với từng tham số ngẫu nhiên một cách chuẩn xác tuyệt đối.
+
+\section{Biểu thức chính quy (Regular Expressions - Regex)}
+\label{section:3.3}
+Khi tự động hóa việc sinh các công thức toán học từ các tham số ngẫu nhiên, một hệ quả tất yếu là sự xuất hiện của các thành phần dư thừa về mặt mặt trình bày toán học. Điển hình là khi biến số ngẫu nhiên mang giá trị bằng 1, các công thức sẽ hiển thị dưới dạng thiếu tự nhiên như $1x^2$, $\frac{x}{1}$, hoặc $1^n$.
+
+Để xử lý triệt để bài toán định dạng này, hệ thống áp dụng sâu rộng lý thuyết về Biểu thức chính quy (Regex). Regex cung cấp một bộ quy tắc tìm kiếm và thay thế mẫu chuỗi cực kỳ mạnh mẽ. Thông qua module \verb|re| của Python, đồ án đã xây dựng một bộ lọc thông minh (Auto-Formatter) có khả năng nhận diện các hệ số 1 đứng trước biến số, hoặc các số mũ 1 thừa thãi để tiến hành xóa bỏ. Đặc biệt, bộ lọc Regex được thiết kế với các ràng buộc nhìn trước/nhìn sau (Lookahead/Lookbehind) để đảm bảo việc dọn dẹp các ký tự thừa không làm hỏng cấu trúc mã lệnh LaTeX (ví dụ: bảo vệ thành công các cận của tích phân như $\int_0^1$ không bị xóa mất số 1).
+
+\section{Hệ thống sắp chữ LaTeX}
+\label{section:3.4}
+LaTeX là một hệ thống chuẩn bị tài liệu (document preparation system) chất lượng cao, được coi là tiêu chuẩn vàng trong việc soạn thảo và xuất bản các tài liệu khoa học, đặc biệt là Toán học. Khác với các trình soạn thảo văn bản như Microsoft Word, LaTeX quản lý định dạng tài liệu thông qua các tệp tin chứa mã lệnh (markup).
+
+Đồ án ứng dụng LaTeX không đóng vai trò như một trình soạn thảo trực tiếp cho người dùng, mà đóng vai trò là một trình thông dịch nền (Backend Compiler). Sau khi ứng dụng Python hoàn tất quá trình tổng hợp đề bài, tính toán đáp án, bọc dấu công thức và chia cột trình bày, toàn bộ chuỗi văn bản sẽ được xuất ra một tệp tin mang phần mở rộng \verb|.tex|. Kế tiếp, Python sử dụng thư viện \verb|subprocess| để gọi ngầm tiến trình \verb|pdflatex| của hệ điều hành, tiến hành biên dịch mã nguồn thành tài liệu PDF hoàn chỉnh. Phương pháp này giúp giảng viên tận dụng được toàn bộ sức mạnh định dạng tuyệt đẹp của LaTeX mà không cần phải ghi nhớ cấu trúc lệnh phức tạp.
+
+\section{Hệ quản trị Cơ sở dữ liệu SQLite}
+\label{section:3.5}
+Nhằm đảm bảo tiêu chí về một phần mềm độc lập (standalone), có tính di động cao và không yêu cầu cấu hình môi trường phức tạp, hệ thống lựa chọn SQLite làm hệ quản trị cơ sở dữ liệu.
+
+SQLite là một thư viện cơ sở dữ liệu quan hệ nhỏ gọn, không máy chủ (serverless) và lưu trữ toàn bộ cấu trúc bảng, dữ liệu vào một tệp tin vật lý duy nhất trên đĩa cứng. Đối với nhu cầu lưu trữ và quản lý ngân hàng câu hỏi của cá nhân giảng viên, SQLite mang lại tốc độ truy vấn vượt trội, hỗ trợ đầy đủ ngôn ngữ SQL chuẩn (bao gồm các phép lọc theo tuần, độ khó, chủ đề), và dễ dàng trong việc sao lưu (backup) hay chia sẻ ngân hàng đề giữa các máy tính khác nhau.
+
+% Phần này đã trình bày cơ sở lý thuyết và các nền tảng công nghệ mạnh mẽ được lựa chọn cho dự án. Sự kết hợp giữa giao diện hiện đại của CustomTkinter, trái tim tính toán SymPy, bộ lọc xử lý chuỗi Regex, động cơ xuất bản LaTeX và lõi lưu trữ SQLite đã tạo nên một kiến trúc phần mềm hoàn chỉnh. Kiến trúc và quy trình triển khai cụ thể các công nghệ này sẽ được phân tích chi tiết trong chương tiếp theo - Chương 4.

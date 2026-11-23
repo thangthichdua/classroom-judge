@@ -1,0 +1,206 @@
+% $ biblatex auxiliary file $
+% $ biblatex bbl format version 3.3 $
+% Do not modify the above lines!
+%
+% This is an auxiliary file used by the 'biblatex' package.
+% This file may safely be deleted. It will be recreated as
+% required.
+%
+\begingroup
+\makeatletter
+\@ifundefined{ver@biblatex.sty}
+  {\@latex@error
+     {Missing 'biblatex' package}
+     {The bibliography requires the 'biblatex' package.}
+      \aftergroup\endinput}
+  {}
+\endgroup
+
+\datalist[entry]{none/global//global/global/global}
+  \entry{python3}{manual}{}{}
+    \name{author}{1}{}{%
+      {{hash=P}{%
+         family={{Python Software Foundation}},
+         familyi={P\bibinitperiod},
+      }}%
+    }
+    \strng{namehash}{P1}
+    \strng{fullhash}{P1}
+    \field{labelnamesource}{author}
+    \field{labeltitlesource}{title}
+    \field{title}{{Python 3.11 Reference Manual}}
+    \verb{url}
+    \verb https://docs.python.org/3/
+    \endverb
+    \field{year}{2024}
+    \field{urlday}{01}
+    \field{urlmonth}{06}
+    \field{urlyear}{2024}
+  \endentry
+
+  \entry{sympy}{article}{}{}
+    \true{moreauthor}
+    \true{morelabelname}
+    \name{author}{10}{}{%
+      {{hash=MA}{%
+         family={Meurer},
+         familyi={M\bibinitperiod},
+         given={Aaron},
+         giveni={A\bibinitperiod},
+      }}%
+      {{hash=SCP}{%
+         family={Smith},
+         familyi={S\bibinitperiod},
+         given={Christopher\bibnamedelima P.},
+         giveni={C\bibinitperiod\bibinitdelim P\bibinitperiod},
+      }}%
+      {{hash=PM}{%
+         family={Paprocki},
+         familyi={P\bibinitperiod},
+         given={Matthew},
+         giveni={M\bibinitperiod},
+      }}%
+      {{hash=CO}{%
+         family={{\v{C}}ert{\'{\i}}k},
+         familyi={{\v{C}}\bibinitperiod},
+         given={Ond{\v{r}}ej},
+         giveni={O\bibinitperiod},
+      }}%
+      {{hash=KSB}{%
+         family={Kirpichev},
+         familyi={K\bibinitperiod},
+         given={Sergey\bibnamedelima B.},
+         giveni={S\bibinitperiod\bibinitdelim B\bibinitperiod},
+      }}%
+      {{hash=RM}{%
+         family={Rocklin},
+         familyi={R\bibinitperiod},
+         given={Matthew},
+         giveni={M\bibinitperiod},
+      }}%
+      {{hash=KA}{%
+         family={Kumar},
+         familyi={K\bibinitperiod},
+         given={AMiT},
+         giveni={A\bibinitperiod},
+      }}%
+      {{hash=IS}{%
+         family={Ivanov},
+         familyi={I\bibinitperiod},
+         given={Sergiu},
+         giveni={S\bibinitperiod},
+      }}%
+      {{hash=MJK}{%
+         family={Moore},
+         familyi={M\bibinitperiod},
+         given={Jason\bibnamedelima K.},
+         giveni={J\bibinitperiod\bibinitdelim K\bibinitperiod},
+      }}%
+      {{hash=SS}{%
+         family={Singh},
+         familyi={S\bibinitperiod},
+         given={Sartaj},
+         giveni={S\bibinitperiod},
+      }}%
+    }
+    \list{publisher}{1}{%
+      {PeerJ Inc.}%
+    }
+    \strng{namehash}{MA+1}
+    \strng{fullhash}{MASCPPMCOKSBRMKAISMJKSS+1}
+    \field{labelnamesource}{author}
+    \field{labeltitlesource}{title}
+    \field{pages}{e103}
+    \field{title}{{SymPy: symbolic computing in Python}}
+    \field{volume}{3}
+    \field{journaltitle}{PeerJ Computer Science}
+    \field{year}{2017}
+  \endentry
+
+  \entry{lamport1994latex}{book}{}{}
+    \name{author}{1}{}{%
+      {{hash=LL}{%
+         family={Lamport},
+         familyi={L\bibinitperiod},
+         given={Leslie},
+         giveni={L\bibinitperiod},
+      }}%
+    }
+    \list{publisher}{1}{%
+      {Addison-Wesley Professional}%
+    }
+    \strng{namehash}{LL1}
+    \strng{fullhash}{LL1}
+    \field{labelnamesource}{author}
+    \field{labeltitlesource}{title}
+    \field{edition}{2nd}
+    \field{title}{{LaTeX: A Document Preparation System}}
+    \field{year}{1994}
+  \endentry
+
+  \entry{sqlite}{manual}{}{}
+    \name{author}{1}{}{%
+      {{hash=S}{%
+         family={{SQLite Consortium}},
+         familyi={S\bibinitperiod},
+      }}%
+    }
+    \strng{namehash}{S1}
+    \strng{fullhash}{S1}
+    \field{labelnamesource}{author}
+    \field{labeltitlesource}{title}
+    \field{title}{{SQLite Official Documentation}}
+    \verb{url}
+    \verb https://www.sqlite.org/docs.html
+    \endverb
+    \field{year}{2024}
+    \field{urlday}{01}
+    \field{urlmonth}{06}
+    \field{urlyear}{2024}
+  \endentry
+
+  \entry{customtkinter}{misc}{}{}
+    \name{author}{1}{}{%
+      {{hash=ST}{%
+         family={Schmatz},
+         familyi={S\bibinitperiod},
+         given={Tom},
+         giveni={T\bibinitperiod},
+      }}%
+    }
+    \strng{namehash}{ST1}
+    \strng{fullhash}{ST1}
+    \field{labelnamesource}{author}
+    \field{labeltitlesource}{title}
+    \field{title}{{CustomTkinter: A modern and customizable python UI-library based on Tkinter}}
+    \verb{url}
+    \verb https://github.com/TomSchimansky/CustomTkinter
+    \endverb
+    \field{year}{2024}
+    \field{urlday}{01}
+    \field{urlmonth}{06}
+    \field{urlyear}{2024}
+  \endentry
+
+  \entry{friedl2006regex}{book}{}{}
+    \name{author}{1}{}{%
+      {{hash=FJE}{%
+         family={Friedl},
+         familyi={F\bibinitperiod},
+         given={Jeffrey\bibnamedelima EF},
+         giveni={J\bibinitperiod\bibinitdelim E\bibinitperiod},
+      }}%
+    }
+    \list{publisher}{1}{%
+      {O'Reilly Media, Inc.}%
+    }
+    \strng{namehash}{FJE1}
+    \strng{fullhash}{FJE1}
+    \field{labelnamesource}{author}
+    \field{labeltitlesource}{title}
+    \field{edition}{3rd}
+    \field{title}{{Mastering Regular Expressions}}
+    \field{year}{2006}
+  \endentry
+\enddatalist
+\endinput

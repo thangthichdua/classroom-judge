@@ -1,0 +1,137 @@
+% Giáo trình tự học để hiểu và vận hành đồ án. Biên dịch bằng XeLaTeX:
+%   cd giao_trinh && latexmk -xelatex giao_trinh.tex
+\documentclass[12pt,a4paper,oneside]{book}
+\usepackage[a4paper,top=2.4cm,bottom=2.6cm,left=2.6cm,right=2.6cm]{geometry}
+\usepackage{fontspec}
+\setmainfont{Segoe UI}
+\setsansfont{Segoe UI}
+\setmonofont{Consolas}[Scale=0.95]
+\usepackage{polyglossia}
+\setmainlanguage{vietnamese}
+\usepackage{xcolor}
+\usepackage{graphicx}
+\usepackage{fancyvrb}
+\usepackage[most]{tcolorbox}
+\usepackage{enumitem}
+\usepackage{array}
+\usepackage{tabularx}
+\usepackage{booktabs}
+\usepackage{titlesec}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta,positioning,shapes.geometric,fit,calc}
+\usepackage[hidelinks]{hyperref}
+\usepackage{fancyhdr}
+
+% ---------- Màu
+\definecolor{xanh}{HTML}{2457B8}
+\definecolor{xanhnhat}{HTML}{EAF0FA}
+\definecolor{cam}{HTML}{C8621A}
+\definecolor{camnhat}{HTML}{FDF1E7}
+\definecolor{luc}{HTML}{1E7A4C}
+\definecolor{lucnhat}{HTML}{E8F5EE}
+\definecolor{do}{HTML}{B3261E}
+\definecolor{donhat}{HTML}{FCEBEA}
+\definecolor{xam}{HTML}{5A6474}
+\definecolor{xamnhat}{HTML}{F3F4F6}
+\definecolor{nenlenh}{HTML}{1E2433}
+\definecolor{chulenh}{HTML}{E8ECF4}
+
+% ---------- Dễ đọc: dòng thưa, đoạn cách nhau, không thụt đầu dòng
+\linespread{1.28}
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{0.75em}
+\setlist{itemsep=0.45em,topsep=0.4em}
+% Trong bảng: không cộng khoảng cách đoạn và dòng thưa vào từng ô
+\usepackage{etoolbox}
+\AtBeginEnvironment{tabularx}{\setlength{\parskip}{0pt}\linespread{1.1}\selectfont}
+\AtBeginEnvironment{tabular}{\setlength{\parskip}{0pt}}
+\renewcommand{\arraystretch}{1.25}
+\raggedright
+\emergencystretch=3em
+
+% ---------- Tiêu đề chương, mục
+\titleformat{\chapter}[display]{\color{xanh}\bfseries}{\Large CHƯƠNG \thechapter}{0.4em}{\huge}[\vspace{0.3em}{\color{xanh}\titlerule[1.5pt]}]
+\titlespacing*{\chapter}{0pt}{0pt}{1.6em}
+\titleformat{\section}{\Large\bfseries\color{xanh}}{\thesection}{0.8em}{}
+\titleformat{\subsection}{\large\bfseries}{\thesubsection}{0.8em}{}
+\titlespacing*{\section}{0pt}{1.8em}{0.6em}
+\titlespacing*{\subsection}{0pt}{1.2em}{0.4em}
+\setcounter{secnumdepth}{2}
+\setcounter{tocdepth}{1}
+
+\pagestyle{fancy}
+\fancyhf{}
+\fancyhead[L]{\small\color{xam}\leftmark}
+\fancyfoot[C]{\small\thepage}
+\renewcommand{\headrulewidth}{0.4pt}
+
+% ---------- Các loại hộp
+% needspace: không để tiêu đề hộp nằm lẻ loi ở cuối trang
+\usepackage{needspace}
+\tcbset{hop/.style={enhanced,breakable,boxrule=0pt,leftrule=4pt,arc=2pt,left=12pt,right=12pt,top=8pt,bottom=8pt,
+  fonttitle=\bfseries,coltitle=black,attach title to upper={\par\smallskip},
+  before={\par\needspace{6\baselineskip}\addvspace{1em}\noindent},after skip=1em}}
+
+\newtcolorbox{ychinh}[1][Ý chính]{hop,colback=xanhnhat,colframe=xanh,title={\color{xanh}#1}}
+\newtcolorbox{vidu}[1][Ví dụ]{hop,colback=xamnhat,colframe=xam,title={\color{xam}#1}}
+\newtcolorbox{canhbao}[1][Cẩn thận]{hop,colback=donhat,colframe=do,title={\color{do}#1}}
+\newtcolorbox[auto counter,number within=chapter]{baitap}[1]{hop,colback=camnhat,colframe=cam,
+  title={\color{cam}Bài tập \thetcbcounter. #1}}
+\newtcolorbox{dapan}{hop,colback=lucnhat,colframe=luc,title={\color{luc}Đáp án và hướng dẫn}}
+
+% Khung lệnh / mã nguồn: chữ sáng trên nền tối, giữ nguyên khoảng trắng
+% lenh: khung lệnh có tiêu đề mặc định; lenhx{tiêu đề}: tự đặt tiêu đề (ví dụ tên tệp mã nguồn)
+\tcbset{khunglenh/.style={enhanced,breakable,colback=nenlenh,colframe=nenlenh,arc=3pt,boxrule=0pt,
+    left=10pt,right=10pt,top=6pt,bottom=6pt,before skip=0.8em,after skip=0.9em,
+    fonttitle=\small,colbacktitle=nenlenh!80!white,coltitle=chulenh,toptitle=2pt,bottomtitle=2pt},
+  khungkq/.style={enhanced,breakable,colback=xamnhat,colframe=xam!40,arc=3pt,boxrule=0.6pt,
+    left=10pt,right=10pt,top=4pt,bottom=4pt,before skip=0.6em,after skip=0.9em,
+    colbacktitle=xam!15,coltitle=xam,fonttitle=\small,toptitle=1pt,bottomtitle=1pt}}
+\newenvironment{lenh}{\VerbatimEnvironment\begin{tcolorbox}[khunglenh,title={Gõ trong cửa sổ lệnh}]%
+  \begin{Verbatim}[fontsize=\small,formatcom=\color{chulenh},baselinestretch=1.15]}{\end{Verbatim}\end{tcolorbox}}
+\newenvironment{lenhx}[1]{\VerbatimEnvironment\begin{tcolorbox}[khunglenh,title={#1}]%
+  \begin{Verbatim}[fontsize=\small,formatcom=\color{chulenh},baselinestretch=1.15]}{\end{Verbatim}\end{tcolorbox}}
+\newenvironment{ketqua}{\VerbatimEnvironment\begin{tcolorbox}[khungkq,title={Máy in ra}]%
+  \begin{Verbatim}[fontsize=\small,baselinestretch=1.1]}{\end{Verbatim}\end{tcolorbox}}
+
+% Chữ mã ngắn trong câu
+\newcommand{\m}[1]{{\color{cam!80!black}\texttt{#1}}}
+% Phím bấm
+\newcommand{\phim}[1]{\tikz[baseline=(k.base)]\node[draw=xam,rounded corners=2pt,inner sep=2pt,font=\small](k){#1};}
+
+% Ô sơ đồ
+\tikzset{
+  o/.style={draw=xanh,thick,rounded corners=4pt,fill=xanhnhat,align=center,inner sep=6pt,font=\small},
+  oc/.style={draw=cam,thick,rounded corners=4pt,fill=camnhat,align=center,inner sep=6pt,font=\small},
+  ol/.style={draw=luc,thick,rounded corners=4pt,fill=lucnhat,align=center,inner sep=6pt,font=\small},
+  mui/.style={-{Stealth[length=2.6mm]},thick,color=xam},
+  nhan/.style={font=\footnotesize,color=xam,align=center}
+}
+
+\begin{document}
+
+% ---------- Bìa
+\begin{titlepage}
+\centering
+\vspace*{2.5cm}
+{\color{xanh}\rule{\linewidth}{2pt}}\\[1.2cm]
+{\Huge\bfseries\color{xanh} Giáo trình tự học\\[0.4em] Hiểu và vận hành đồ án}\\[0.8cm]
+{\Large Hệ thống chấm điểm và quản lý bài tập/lớp học tự động}\\[1.2cm]
+{\color{xanh}\rule{\linewidth}{2pt}}\\[1.6cm]
+{\large Dành cho người mới: chỉ cần biết viết C++ cơ bản}\\[0.5cm]
+{\large Mỗi chương có bài tập thực hành, đáp án đặt ngay bên dưới}\\[3cm]
+{\large Phạm Toàn Thắng · MSSV 20237388}\\[0.3cm]
+{\large Đồ án II · Học kỳ 20261}
+\vfill
+\end{titlepage}
+
+\tableofcontents
+
+\input{chuong/00_huong_dan}
+\input{chuong/phan1}
+\input{chuong/phan2}
+\input{chuong/phan3}
+\input{chuong/phan4}
+\input{chuong/phan5}
+
+\end{document}

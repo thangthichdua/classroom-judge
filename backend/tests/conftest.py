@@ -4,6 +4,7 @@ from pathlib import Path
 
 import pytest
 import redis
+import redis.asyncio as aioredis
 from alembic import command
 from alembic.config import Config
 from fastapi.testclient import TestClient
@@ -13,7 +14,7 @@ from sqlalchemy.orm import sessionmaker
 from app import storage
 from app.config import settings
 from app.db import Base, get_db
-from app.jobs import get_redis
+from app.jobs import get_async_redis, get_redis
 from app.main import app
 from app.models import Lecturer, User
 from app.security import hash_password
@@ -23,7 +24,8 @@ engine = create_engine(settings.test_database_url)
 TestSession = sessionmaker(engine, expire_on_commit=False)
 PASSWORD = "matkhau-123"
 # Redis số 1: hàng đợi và bộ đếm tần suất của kiểm thử không lẫn với judge.jobs thật (số 0)
-test_redis = redis.Redis.from_url(settings.redis_url.rsplit("/", 1)[0] + "/1")
+TEST_REDIS_URL = settings.redis_url.rsplit("/", 1)[0] + "/1"
+test_redis = redis.Redis.from_url(TEST_REDIS_URL)
 
 
 @pytest.fixture(scope="session", autouse=True)
@@ -63,6 +65,7 @@ def client():
 
     app.dependency_overrides[get_db] = override
     app.dependency_overrides[get_redis] = lambda: test_redis
+    app.dependency_overrides[get_async_redis] = lambda: aioredis.from_url(TEST_REDIS_URL)
     with TestClient(app) as c:
         yield c
     app.dependency_overrides.clear()

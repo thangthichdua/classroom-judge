@@ -196,3 +196,82 @@ def test_algebra_bad_config_reported(client, setup):
     a = post(client, room, gv, body).json()
     r = client.get(f"/assignments/{a['id']}/problem", headers=sv)
     assert r.status_code == 409 and "miền giá trị" in r.json()["detail"]
+
+
+# ---------------------------------------------------------------- Trắc nghiệm kế thừa đồ án 1
+
+MCQ = {
+    "latex_template": r"Tính $\int_0^{a} 2x\,dx$",
+    "question_type": "MULTIPLE",
+    "variables": [{"name": "a", "kind": "RANGE", "domain_spec": {"min": 2, "max": 6, "step": 1}}],
+    "options": ["@a**2@", "@integrate(2*x, (x, 0, a))@ + 0", "@a**2 + 1@", "@2*a@"],
+    "correct": [0, 1],
+    "columns": 2,
+}
+
+
+def test_mcq_problem_hides_answer_and_grades_letters(client, setup, db):
+    from app.models import AlgebraInstance
+
+    gv, room, [(sv, sid), _] = setup
+    body = {**ALGEBRA, **FUTURE, "algebra": {**MCQ, "options": ["@a**2@", "@a*a@ + 0", "@a**2 + 1@", "@2*a@"]}}
+    a = post(client, room, gv, body).json()
+    seen = client.get(f"/assignments/{a['id']}", headers=sv).json()["algebra"]
+    assert seen["options"] is None and seen["correct"] is None and seen["question_type"] == "MULTIPLE"
+    p = client.get(f"/assignments/{a['id']}/problem", headers=sv).json()
+    assert len(p["choices"]) == 4 and p["columns"] == 2 and "@" not in p["statement"]
+    right = db.query(AlgebraInstance).filter_by(assignment_id=a["id"], student_id=sid).one().correct_answer
+    assert len(right.split(",")) == 2
+    assert submit(client, sv, a, answer_text="Z").status_code == 422  # ngoài A..D: không trừ lượt
+    wrong = right.split(",")[0]  # chọn thiếu một phương án đúng là sai
+    assert submit(client, sv, a, answer_text=wrong).json()["verdict"] == "WA"
+    r = submit(client, sv, a, answer_text=right.lower().replace(",", " , "))
+    assert r.json()["verdict"] == "AC" and r.json()["answer_text"] == right
+
+
+@pytest.mark.parametrize(
+    "change",
+    [
+        {"correct": [7]},  # chỉ số ngoài danh sách
+        {"question_type": "SINGLE"},  # một đáp án mà đánh dấu hai
+        {"options": ["@a@"]},  # chỉ một phương án
+        {"options": ["@a.__class__@", "1"]},  # thoát danh sách trắng
+        {"question_type": "LOGIC", "options": ["Hội tụ", "Phân kì"], "logic_rule": "correct_ans = 'Khác'"},
+    ],
+)
+def test_invalid_mcq_rejected(client, setup, change):
+    gv, room, _ = setup
+    assert post(client, room, gv, {**ALGEBRA, **FUTURE, "algebra": {**MCQ, **change}}).status_code == 422
+
+
+def test_preview_reports_rerolled_seeds(client, setup):
+    gv, _, [(sv, _), _] = setup
+    spec = {**MCQ, "variables": [{"name": "a", "kind": "RANGE", "domain_spec": {"min": 1, "max": 3, "step": 1}}],
+            "options": ["@a + 1@", "@2*a@", "@a + 5@"], "correct": [0], "question_type": "SINGLE"}
+    r = client.post("/algebra/preview", headers=gv, json=spec)
+    assert r.status_code == 200, r.text
+    out = r.json()
+    assert out["sampled"] == 100 and 0 < out["rerolled"] < 100 and out["failed"] == 0  # a = 1: a+1 = 2a
+    assert out["params"]["a"] != 1 and out["answer"] in "ABC"
+    assert client.post("/algebra/preview", headers=sv, json=spec).status_code == 403
+
+
+def test_render_preview_computes_and_tidies_like_do_an_1(client, setup):
+    """Ô xem trước lúc soạn: tính @...@, dọn biểu thức; chưa cần đáp án, phương án giữ thứ tự soạn."""
+    gv, _, [(sv, _), _] = setup
+    tpl = r"\lim_{x \to 0}\frac{e^{@a@x}-1}{x} = @lim((exp(a*x)-1)/x, x, 0).doit()@"
+    one = [{"name": "a", "kind": "SET", "domain_spec": {"values": [1]}}]
+    r = client.post("/algebra/render", headers=gv, json={"latex_template": tpl, "variables": one, "options": ["@1/a@x", "@2*a@"]})
+    assert r.status_code == 200, r.text
+    out = r.json()
+    assert out["statement"] == r"\lim_{x \to 0}\frac{e^{x}-1}{x} = 1" and out["params"] == {"a": 1}
+    assert out["choices"] == ["$x$", "$2$"]
+    many = [{"name": "a", "kind": "RANGE", "domain_spec": {"min": 2, "max": 99, "step": 1}}]
+    seen = {client.post(f"/algebra/render?seed={s}", headers=gv, json={"latex_template": tpl, "variables": many}).json()["statement"]
+            for s in range(5)}
+    assert len(seen) > 1  # seed khác -> bộ tham số khác
+    bad = client.post("/algebra/render", headers=gv, json={"latex_template": "@__import__('os')@", "variables": one})
+    assert bad.status_code == 422
+    assert client.post("/algebra/render", headers=gv, json={"latex_template": "@1/(a-1)@", "variables": one}).status_code == 422
+    assert client.post("/algebra/render", headers=gv, json={"latex_template": "", "variables": []}).json()["statement"] == ""
+    assert client.post("/algebra/render", headers=sv, json={"latex_template": tpl, "variables": one}).status_code == 403

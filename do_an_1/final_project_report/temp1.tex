@@ -1,0 +1,905 @@
+\documentclass[a4paper]{article}
+\usepackage[utf8]{vietnam}
+\usepackage[left=2.54cm,right=2.54cm,top=2.54cm,bottom=2.54cm]{geometry} % APA margins
+\setlength{\parindent}{0pt}
+\usepackage{graphicx}
+\usepackage{xcolor}
+\usepackage{colortbl}
+\usepackage{tikz}
+\usepackage{scrextend}
+\changefontsizes{12pt} % APA standard font size
+\usetikzlibrary{calc, positioning, arrows.meta}
+\usepackage{fancyhdr, lastpage}
+\pagestyle{fancy}
+\cfoot{} % Đã thêm dòng này để làm trống số trang ở giữa
+\usepackage{longtable}
+\usepackage{array}
+% Fix for colortbl + p column compatibility
+\newcolumntype{P}[1]{>{\raggedright\arraybackslash}p{#1}}
+\usepackage{wrapfig}
+\usepackage{hyperref}
+\usepackage{amsmath}
+\usepackage{ragged2e}
+\usepackage{listings}
+\usepackage{float}
+\usepackage{booktabs}
+\usepackage{multirow}
+\usepackage{background}
+\usepackage{tabularx}
+\usepackage{tocloft}
+\renewcommand{\cftsecnumwidth}{3em}
+\renewcommand{\cftsubsecnumwidth}{2em}
+\backgroundsetup{scale=1,angle=0,opacity=0.1,contents={\includegraphics[width=8cm,height=8cm]{fami.png}}}
+\rhead{}
+\rfoot{\textbf{\textit{Trang \thepage/\pageref{LastPage}}}}
+%\lfoot{\textbf{\textit{Nhóm 48 - 2025.1}}}
+\renewcommand{\headrulewidth}{1pt}
+\renewcommand{\footrulewidth}{1pt}
+%\renewcommand\thesection{\Roman{section}} % section dạng số La Mã
+\renewcommand\thesection{\arabic{section}} % section dạng số thường
+\renewcommand\thesubsection{\thesection.\arabic{subsection}} 
+\renewcommand\thesubsection{\arabic{subsection}}
+\renewcommand\thesubsubsection{\alph{subsubsection}}
+\renewcommand\thesubsection{\thesection.\arabic{subsection}}
+\renewcommand\thesubsubsection{\thesubsection.\arabic{subsubsection}}
+\usepackage{titlesec}
+\usepackage{ulem}
+\titlelabel{\thetitle.\quad}
+\titleformat{\section}[block]
+{\normalfont\LARGE\bfseries\color{blue!80!black}}
+{\thesection.}{1em}{}
+\titlespacing*{\section}{0pt}{2ex plus 1ex minus .2ex}{1ex plus .2ex}
+
+% Code listing style
+\lstset{
+    basicstyle=\ttfamily\small,
+    keywordstyle=\color{blue}\bfseries,
+    commentstyle=\color{green!60!black},
+    stringstyle=\color{red},
+    numbers=left,
+    numberstyle=\tiny\color{gray},
+    frame=single,
+    breaklines=true,
+    captionpos=b
+}
+
+\begin{document}
+	\begin{titlepage}
+		\begin{tikzpicture}[remember picture,overlay,inner sep=0,outer sep=0]
+			\draw[red!70!pink,line width=3pt] ([xshift=-1.5cm,yshift=-2cm]current page.north east) coordinate (A)--([xshift=1.5cm,yshift=-2cm]current page.north west) coordinate(B)--([xshift=1.5cm,yshift=2cm]current page.south west) coordinate (C)--([xshift=-1.5cm,yshift=2cm]current page.south east) coordinate(D)--cycle;
+			
+			\draw ([yshift=0.5cm,xshift=-0.5cm]A)-- ([yshift=0.5cm,xshift=0.5cm]B)--
+			([yshift=-0.5cm,xshift=0.5cm]B) --([yshift=-0.5cm,xshift=-0.5cm]B)--([yshift=0.5cm,xshift=-0.5cm]C)--([yshift=0.5cm,xshift=0.5cm]C)--([yshift=-0.5cm,xshift=0.5cm]C)-- ([yshift=-0.5cm,xshift=-0.5cm]D)--([yshift=0.5cm,xshift=-0.5cm]D)--([yshift=0.5cm,xshift=0.5cm]D)--([yshift=-0.5cm,xshift=0.5cm]A)--([yshift=-0.5cm,xshift=-0.5cm]A)--([yshift=0.5cm,xshift=-0.5cm]A);
+			
+			\draw ([yshift=-0.3cm,xshift=0.3cm]A)-- ([yshift=-0.3cm,xshift=-0.3cm]B)--
+			([yshift=0.3cm,xshift=-0.3cm]B) --([yshift=0.3cm,xshift=0.3cm]B)--([yshift=-0.3cm,xshift=0.3cm]C)--([yshift=-0.3cm,xshift=-0.3cm]C)--([yshift=0.3cm,xshift=-0.3cm]C)-- ([yshift=0.3cm,xshift=0.3cm]D)--([yshift=-0.3cm,xshift=0.3cm]D)--([yshift=-0.3cm,xshift=-0.3cm]D)--([yshift=0.3cm,xshift=-0.3cm]A)--([yshift=0.3cm,xshift=0.3cm]A)--([yshift=-0.3cm,xshift=0.3cm]A);
+		\end{tikzpicture}
+		\begin{center}
+			\vspace{7pt}
+			\fontsize{20pt}{20pt}\selectfont 
+			\textbf{ĐẠI HỌC BÁCH KHOA HÀ NỘI}\\
+			\fontsize{15pt}{17pt}\selectfont 
+			\vspace{5pt}
+			\textbf{Khoa Toán-Tin}
+		\end{center}
+		\vspace{11pt}
+		\begin{center}
+			\includegraphics[scale=0.36]{hust.png}
+			\includegraphics[scale=0.6]{fami.png}
+			\\
+			\vspace{15pt}
+			\fontsize{20pt}{25pt}\selectfont 
+			\underline{\textbf{\color{red}BÁO CÁO MÔN HỌC}}
+			\\
+			\vspace{15pt}
+			\fontsize{30pt}{25pt}\selectfont 
+			\textbf{ĐỒ ÁN 1}
+			\\
+			\vspace{10pt}
+			\fontsize{20pt}{25pt}\selectfont 
+			\textbf{ĐỀ TÀI: PHÂN TÍCH VÀ THIẾT KẾ HỆ THỐNG QUẢN LÝ, PHÂN PHỐI VÉ SỰ KIỆN TRỰC TUYẾN}
+		\end{center}
+		\vspace{40pt}
+		\begin{center}
+			\fontsize{15pt}{17pt}\selectfont
+            \textbf{GVHD: TS.Ngô Thị Hiền}\\
+			\textbf{Mã lớp: 761514}
+		\end{center}
+		\vspace{20pt}
+	\begin{quote}
+		\begin{tabbing}
+			\hspace{10cm}\=\hspace{5cm} \kill
+			{\textbf{Họ và tên}}\>{\textbf{MSSV}}\\
+            \textbf{Phạm Minh Tuấn}\>\textbf{20237400}\\
+            
+		\end{tabbing}
+		\end{quote}
+		\vspace{35pt}
+		\begin{center}
+			\textbf{Hà Nội, 06/2026}
+		\end{center}
+	\end{titlepage}
+		
+	\newpage
+	\lhead{\textbf{Mục lục}}
+	\setcounter{tocdepth}{3}
+	\tableofcontents
+	\newpage
+
+    % Trả lại lhead cho các phần nội dung
+    \lhead{\textbf{Báo cáo Đồ án 1}}
+
+    \section{Kiến thức cơ sở}
+
+    \subsection{Tổng quan về thương mại điện tử}
+    
+    \subsubsection{Tổng quan về thương mại điện tử và bán hàng trực tuyến}
+    Thương mại điện tử (E-commerce) là hình thức kinh doanh thông qua các phương tiện điện tử, đặc biệt là Internet, cho phép các tổ chức và cá nhân thực hiện các giao dịch mua bán hàng hóa, dịch vụ mà không cần gặp mặt trực tiếp. Thương mại điện tử ra đời vào những năm 1990 và phát triển mạnh mẽ cùng với sự bùng nổ của Internet toàn cầu.
+
+    Các mô hình thương mại điện tử phổ biến:
+    \begin{itemize}
+        \item \textbf{B2C (Business to Consumer):} Doanh nghiệp bán hàng trực tiếp đến người tiêu dùng cuối cùng. Đây là mô hình chính của hệ thống bán vé sự kiện trực tuyến, nơi ban tổ chức (doanh nghiệp) cung cấp vé cho khán giả (người tiêu dùng).
+        \item \textbf{B2B (Business to Business):} Giao dịch giữa các doanh nghiệp với nhau.
+        \item \textbf{C2C (Consumer to Consumer):} Người tiêu dùng giao dịch trực tiếp với nhau, ví dụ như mua bán vé lại (resale).
+    \end{itemize}
+
+    \subsubsection{Hệ thống bán vé sự kiện trực tuyến}
+    Hệ thống bán vé sự kiện trực tuyến (Online Event Ticketing System) là một nền tảng phần mềm cho phép ban tổ chức tạo và quản lý sự kiện, đồng thời cho phép người dùng tìm kiếm, đặt mua và thanh toán vé qua Internet mà không cần giao dịch trực tiếp. 
+
+    Sản phẩm hướng tới việc cung cấp một nền tảng quản lý sự kiện thu nhỏ, mang lại giá trị cho các bên tham gia:
+    \begin{itemize}
+        \item \textbf{Khách hàng:} Tiếp cận sự kiện chính thống, mua vé an toàn và nhận vé điện tử ngay lập tức.
+        \item \textbf{Nhà tổ chức:} Có công cụ chuyên nghiệp để quản lý bán vé và dòng tiền mà không cần đầu tư hạ tầng riêng.
+        \item \textbf{Quản trị viên:} Dễ dàng kiểm duyệt nội dung và giám sát hoạt động của toàn hệ thống.
+    \end{itemize}
+
+    Các thành phần chính của hệ thống:
+    \begin{itemize}
+        \item \textbf{Cổng thông tin sự kiện:} Nơi hiển thị danh sách sự kiện, thông tin chi tiết, lịch trình và giá vé đến người dùng.
+        \item \textbf{Module quản lý vé:} Cho phép ban tổ chức cấu hình các loại vé, số lượng, giá cả và thời gian mở bán.
+        \item \textbf{Hệ thống đặt chỗ:} Xử lý việc giữ vé tạm thời trong quá trình thanh toán để tránh bán trùng.
+        \item \textbf{Cổng thanh toán:} Tích hợp các phương thức thanh toán trực tuyến an toàn.
+        \item \textbf{Module xuất vé điện tử:} Tạo và gửi vé điện tử (e-ticket) kèm mã QR đến người mua.
+        \item \textbf{Hệ thống quản lý người dùng:} Quản lý tài khoản, lịch sử giao dịch và phân quyền.
+    \end{itemize}
+
+    \subsubsection{Các khái niệm nghiệp vụ cốt lõi}
+    \begin{itemize}
+        \item \textbf{Sự kiện (Event):} Là một hoạt động có tổ chức, diễn ra tại thời điểm và địa điểm xác định, có số lượng người tham dự giới hạn và cần quản lý thông qua hệ thống vé. Sự kiện có thể phân loại theo nhiều tiêu chí: theo loại hình (âm nhạc, thể thao, hội thảo, triển lãm), theo quy mô (nhỏ, vừa, lớn), theo hình thức (offline, online, hybrid).
+        \item \textbf{Vé (Ticket)} Là chứng từ điện tử xác nhận quyền tham dự sự kiện của người mua. Mỗi vé có các thuộc tính: mã vé duy nhất, loại vé, sự kiện tương ứng, thông tin người sở hữu, trạng thái (chưa sử dụng, đã sử dụng, đã hủy).
+        \item \textbf{Loại vé (Ticket Type):} Phân hạng vé theo giá và quyền lợi tương ứng. Ví dụ trong một concert có thể có: VIP (hàng đầu, tặng kèm quà), Standard (khu vực thường), Early Bird (giá ưu đãi mở bán sớm).
+        \item \textbf{Đơn hàng (Order):} Giao dịch mua vé của người dùng, bao gồm thông tin: danh sách vé đặt mua, tổng tiền, phương thức thanh toán, trạng thái đơn hàng (chờ thanh toán, đã thanh toán, đã hủy).
+        \item \textbf{E-ticket \& QR Code:} Vé điện tử được gửi đến người mua qua email hoặc hiển thị trong ứng dụng. Mỗi vé kèm theo một mã QR duy nhất chứa thông tin mã hóa (ticketId, eventId, userId) để xác thực khi check-in tại sự kiện.
+        \item \textbf{Seat Holding (Giữ chỗ tạm thời):} Cơ chế khóa số lượng vé trong một khoảng thời gian giới hạn (thường 5–15 phút) khi người dùng đang trong quá trình thanh toán, nhằm tránh tình trạng nhiều người cùng mua một vé.
+        \item \textbf{Check-in:} Quá trình xác thực vé tại cổng vào sự kiện thông qua việc quét mã QR, đánh dấu vé đã được sử dụng để tránh dùng lại.
+    \end{itemize}
+
+    \subsubsection{Quy trình nghiệp vụ chính}
+    \textbf{Quy trình mua vé của người dùng:}
+    \begin{enumerate}
+        \item Đăng ký / đăng nhập tài khoản.
+        \item Tìm kiếm và xem chi tiết sự kiện.
+        \item Chọn loại vé và số lượng.
+        \item Hệ thống giữ vé tạm thời (Seat Holding).
+        \item Điền thông tin người mua và xác nhận đơn hàng.
+        \item Thanh toán qua cổng thanh toán trực tuyến.
+        \item Hệ thống xác nhận và gửi e-ticket cho người dùng.
+        \item Người dùng dùng mã QR để check-in tại sự kiện.
+    \end{enumerate}
+    \textbf{Quy trình tạo sự kiện của Ban tổ chức:}
+    \begin{enumerate}
+        \item Đăng ký tài khoản Ban tổ chức.
+        \item Tạo sự kiện (tên, mô tả, thời gian, địa điểm, hình ảnh).
+        \item Cấu hình loại vé, số lượng, giá bán, thời gian mở bán.
+        \item Gửi yêu cầu duyệt lên Quản trị viên.
+        \item Quản trị viên xét duyệt và kích hoạt sự kiện.
+        \item Theo dõi doanh thu và thống kê bán vé.
+        \item Check-in khán giả tại sự kiện.
+    \end{enumerate}
+
+    \subsection{Khái niệm cơ bản về phân tích, thiết kế hệ thống}
+    \subsubsection{Phân tích hệ thống}
+    
+    %\textbf{2.1. Phân tích hệ thống} \\
+    \textbf{Khái niệm:} Phân tích hệ thống là quá trình nghiên cứu, tìm hiểu và mô tả chi tiết các yêu cầu, chức năng và ràng buộc của một hệ thống phần mềm cần xây dựng. Mục tiêu là trả lời câu hỏi: "Hệ thống cần làm gì?" trước khi đi vào thiết kế và lập trình. \\
+    \textbf{Các loại yêu cầu hệ thống:}
+    \begin{itemize}
+        \item \textbf{Yêu cầu chức năng (Functional Requirements):} Mô tả các chức năng cụ thể mà hệ thống phải thực hiện. Ví dụ: người dùng có thể đăng nhập, tìm kiếm sự kiện, mua vé, nhận e-ticket.
+        \item \textbf{Yêu cầu phi chức năng (Non - functional Requirements):} Mô tả các tiêu chí chất lượng của hệ thống như hiệu năng (performance), bảo mật (security), khả năng mở rộng (scalability), độ tin cậy (reliability). Ví dụ: hệ thống phải xử lý được 1000 giao dịch đồng thời, thời gian phản hồi dưới 2 giây.
+    \end{itemize}
+
+    \subsubsection{Thiết kế hệ thống}
+    \textbf{Khái niệm:} Thiết kế hệ thống là quá trình xác định kiến trúc, thành phần, giao diện và các đặc tính kỹ thuật của hệ thống để đáp ứng các yêu cầu đã phân tích. Mục tiêu là trả lời câu hỏi: "Hệ thống sẽ được xây dựng như thế nào?" \\
+    \textbf{Hai cấp độ thiết kế:}
+    \begin{itemize}
+        \item \textbf{Thiết kế kiến trúc (High-level Design):} Xác định kiến trúc tổng thể của hệ thống, các thành phần lớn và cách chúng tương tác với nhau. Ví dụ: kiến trúc Client-Server, MVC, Microservices.
+        \item \textbf{Thiết kế chi tiết (Low-level Design):} Đặc tả chi tiết từng thành phần, cấu trúc dữ liệu, thuật toán và giao diện lập trình (API).
+    \end{itemize}
+
+    \subsubsection{Ngôn ngữ mô hình hóa thống nhất UML}
+    \textbf{Khái niệm:} UML (Unified Modeling Language) là ngôn ngữ mô hình hóa chuẩn được dùng để trực quan hóa, đặc tả, xây dựng và lập tài liệu cho các hệ thống phần mềm. UML cung cấp một tập hợp các ký hiệu và sơ đồ chuẩn được IEEE và OMG công nhận. \\
+    \textbf{Các loại sơ đồ UML được sử dụng trong đồ án:}
+    \begin{itemize}
+        \item \textbf{Sơ đồ Use Case:} Mô tả các chức năng chức năng của hệ thống từ góc nhìn của người dùng (actor). Sơ đồ thể hiện mối quan hệ giữa các actor và các use case mà họ tương tác.
+        \begin{itemize}
+            \item \textit{Actor:} Đại diện cho người dùng hoặc hệ thống bên ngoài tương tác với hệ thống.
+            \item \textit{Use Case:} Đại diện cho một chức năng hoặc hành vi cụ thể của hệ thống.
+            \item \textit{Quan hệ include:} Use case này luôn gọi use case khác (bắt buộc).
+            \item \textit{Quan hệ extend:} Use case này có thể gọi use case khác trong điều kiện nhất định (tùy chọn).
+        \end{itemize}
+        \item \textbf{Sơ đồ lớp:} Mô tả cấu trúc tĩnh của hệ thống thông qua các lớp (class), thuộc tính (attribute), phương thức (method) và mối quan hệ giữa các lớp. Đây là cơ sở để thiết kế cơ sở dữ liệu. Các mối quan hệ: Association, Aggregation, Composition, Inheritance, Dependency.
+        \item \textbf{Sơ đồ tuần tự:} Mô tả sự tương tác giữa các đối tượng theo trình tự thời gian, thể hiện tuần tự thông điệp (message) trao đổi giữa các thành phần trong một kịch bản cụ thể.
+    \end{itemize}
+
+    \section{Phân tích và thiết kế hệ thống quản lý, phân phối vé sự kiện trực tuyến} 
+
+    \subsection{Khảo sát} 
+
+    Dưới đây là nội dung khảo sát chi tiết bài toán thực tế, phân tích bản chất nghiệp vụ và đánh giá các giải pháp hiện có nhằm phục vụ cho quá trình phân tích và thiết kế hệ thống.
+    
+    \subsubsection{Khảo sát bài toán thực tế hiện nay}
+    \begin{itemize}
+        \item \textbf{Nhu cầu người dùng:} Khách hàng hiện đại ngày càng bận rộn và có yêu cầu khắt khe về tính tiện lợi, nhanh chóng. Họ đòi hỏi một quy trình tiếp cận thông tin sự kiện tinh giản, khả năng lựa chọn vị trí chỗ ngồi trực quan, hình thức thanh toán đa dạng, bảo mật và nhận được vé điện tử ngay lập tức để có thể check-in vào cửa mà không cần phải thực hiện các thủ tục giấy tờ rườm rà.
+        \item \textbf{Xu thế xã hội:} Trong bối cảnh kỷ nguyên số và chiến lược chuyển đổi số quốc gia đang diễn ra mạnh mẽ, hành vi tiêu dùng của xã hội đã dịch chuyển sâu sắc sang môi trường trực tuyến. Việc sử dụng thiết bị di động, ứng dụng ngân hàng số và ví điện tử để mua sắm, giải trí đã trở thành thói quen thường nhật của đại bộ phận công chúng, đặc biệt là thế hệ trẻ.        
+        \item \textbf{Các loại sự kiện được quan tâm hiện nay:} Thị trường sự kiện hiện nay vô cùng đa dạng, tập trung mạnh mẽ vào các loại hình quy mô từ lớn đến vừa và nhỏ như: các chương trình đại nhạc hội (Concerts), liveshow ca nhạc, giải đấu thể thao, hội thảo công nghệ, triển lãm nghệ thuật và các buổi chiếu phim quy mô giới hạn. Mỗi loại hình sự kiện này đều đòi hỏi một phương thức quản trị linh hoạt về mặt số lượng và phân hạng vé.
+    \end{itemize}
+    
+    \subsubsection{Phân tích bản chất nghiệp vụ cốt lõi} \\
+    Để xây dựng một giải pháp phần mềm tối ưu, hệ thống cần tập trung giải quyết và làm rõ hai khái niệm nghiệp vụ xương sống:
+    \begin{itemize}
+        \item \textbf{Quản lý sự kiện (Event Management):} Là toàn bộ quy trình quản trị vòng đời của một sự kiện từ lúc khởi tạo. Nghiệp vụ này bao gồm việc thiết lập thông tin cấu hình (tên, thời gian, địa điểm, banner), phân chia và thiết lập hạn ngạch cho các hạng vé (VIP, Standard, Early Bird), và kiểm soát các trạng thái vận hành của sự kiện qua từng giai đoạn chặt chẽ:
+        \begin{itemize}
+            \item \textit{Draft:} Trạng thái nháp, ban tổ chức tự do chỉnh sửa thông tin và cấu hình vé.
+            \item \textit{Pending:} Trạng thái chờ phê duyệt, hệ thống gửi hồ sơ sự kiện tới Quản trị viên (Admin) để thẩm định nội dung, khóa quyền chỉnh sửa tạm thời của ban tổ chức để đảm bảo tính minh bạch.
+            \item \textit{Published:} Trạng thái công khai, sự kiện được hiển thị trên sàn và bắt đầu mở bán vé rộng rãi tới công chúng.
+        \end{itemize}
+        \item \textbf{Phân phối vé (Ticket Distribution):} Là quá trình đưa tấm vé điện tử từ nhà tổ chức đến tay người tiêu dùng cuối cùng một cách an toàn và minh bạch. Nghiệp vụ này chịu trách nhiệm điều phối luồng giao dịch tài chính, cơ chế giữ chỗ để bảo vệ quyền lợi người mua, phát hành mã định danh vé (E-ticket) và thực hiện xác thực, soát vé thời gian thực tại cửa sự kiện.
+    \end{itemize}
+    
+    \subsubsection{Khảo sát và đánh giá các giải pháp hiện tại}
+    \begin{itemize}
+        \item \textbf{Hệ thống ngoại tuyến và hình thức truyền thống (Offline):} 
+        \begin{itemize}
+            \item \textit{Đặc điểm:} Người mua phải đến trực tiếp quầy vé, xếp hàng hoặc giao dịch qua các đại lý trung gian. Việc kiểm soát lối vào chủ yếu dựa trên vé giấy vật lý hoặc danh sách in sẵn.
+            \item \textit{Nhược điểm:} Hình thức này bộc lộ sự lỗi thời rõ rệt trong thời kỳ chuyển đổi số. Nó tốn kém chi phí in ấn, phân phối và vận hành nhân sự; dễ xảy ra tình trạng đầu cơ, rách, mất mát hoặc làm giả vé giấy. Đồng thời, việc soát vé thủ công bằng mắt thường gây ùn tắc kéo dài tại các sự kiện lớn và không thể cập nhật trạng thái dữ liệu tức thời.
+        \end{itemize}
+        \item \textbf{Hệ thống trực tuyến hiện có trên thị trường (Online):}
+        \begin{itemize}
+            \item \textit{Đặc điểm:} Cho phép tìm kiếm và đặt mua vé qua trang web hoặc ứng dụng di động.
+            \item \textit{Nhược điểm và "điểm nghẽn" kỹ thuật nghiêm trọng:} Qua khảo sát, các hệ thống trực tuyến quy mô vừa và nhỏ hiện nay vẫn tồn tại nhiều lỗ hổng lớn:
+            \begin{itemize}
+                \item \textit{Về thanh toán:} Thiếu sự đồng bộ hóa tự động giữa hệ thống và ngân hàng. Nhân viên vận hành phải đối soát thủ công qua sao kê, gây độ trễ lớn trong khâu phê duyệt đơn hàng và phát hành vé cho khách hàng.
+                \item \textit{Về giữ chỗ:} Thiếu chức năng khóa tạm thời có kèm bộ đếm thời gian (Timeout). Khi nhiều khách hàng cùng thao tác thanh toán cho một vị trí ghế, máy chủ không thực hiện khóa ảo, dẫn đến rủi ro hệ thống bị bán trùng vé (Double Booking).
+                \item \textit{Về soát vé:} Ứng dụng quét mã QR tại cửa còn đơn giản, không có cơ chế đồng bộ trạng thái đã sử dụng (\texttt{is\_used}) theo thời gian thực giữa các thiết bị quét, dẫn đến kẽ hở cho việc xoay vòng, gian lận sử dụng một vé nhiều lần.
+            \end{itemize}
+        \end{itemize}
+    \end{itemize}
+    
+    \subsubsection{Giải pháp khắc phục của hệ thống thiết kế} \\
+    Để khắc phục triệt để các nhược điểm trên, hệ thống đề xuất áp dụng các cơ chế kỹ thuật tiên tiến:
+    \begin{itemize}
+        \item \textbf{Cơ chế Khóa giao dịch và Treo thanh toán:} Áp dụng logic \textit{Locking} để khóa vị trí ghế ngay khi người dùng nhấn thanh toán và kích hoạt bộ đếm ngược \textit{Timeout} trong vòng 5 phút. Nếu quá thời gian quy định không nhận được tín hiệu thành công, một Background Task sẽ tự động hủy đơn và hoàn trả vé về kho ảo.
+        \item \textbf{Cơ chế Bảo mật QR và Soát vé đa lớp:} Bảo vệ vé bằng 3 lớp mã hóa: định danh bằng mã băm UUID v4, truyền tải an toàn qua email mã hóa TLS, và xác thực trạng thái \texttt{is\_used} thời gian thực trong thời gian dưới 1 giây để chặn đứng mọi hành vi sao chép vé.
+    \end{itemize}
+    
+    \subsubsection{Khảo sát nhu cầu các tác nhân hệ thống} \\
+    Hệ thống được tối ưu hóa cấu trúc thiết kế dựa trên nhu cầu thực tế của 4 nhóm tác nhân:
+    \begin{itemize}
+        \item \textbf{Khách hàng:} Đòi hỏi quy trình đặt mua tinh giản, sơ đồ chọn chỗ trực quan, thanh toán bảo mật và nhận vé điện tử tức thì.
+        \item \textbf{Nhà tổ chức (Organizer):} Cần công cụ quản lý kho vé theo thời gian thực, thiết lập phân quyền nhân viên soát vé và hệ thống báo cáo doanh thu minh bạch.
+        \item \textbf{Nhân viên Check-in:} Yêu cầu ứng dụng quét mã QR tốc độ cao, hoạt động ổn định và phản hồi kết quả phân tích vé ngay lập tức.
+        \item \textbf{Quản trị viên (Admin):} Cần bảng điều khiển tổng quan để giám sát toàn sàn, xét duyệt hồ sơ sự kiện và phê duyệt các yêu cầu thay đổi thông tin từ ban tổ chức.
+    \end{itemize}
+    
+    \subsection{Phân tích hệ thống}
+
+    \subsubsection{Thiết kế Database (ERD)}
+    Biểu đồ lớp chi tiết được thiết kế dựa trên phương pháp Phân tích và Thiết kế hướng đối tượng (OOAD) và dựa trên biểu đồ lớp mức phân tích ở phần trước. Để đảm bảo tính tổ chức và giảm sự phụ thuộc, các lớp thiết kế được gom nhóm vào 4 Packages chính. 
+
+    Hình dưới đây minh họa cấu trúc tĩnh của hệ thống, bao gồm các thuộc tính, phương thức và các mối quan hệ giữa các lớp.
+
+    % --- HƯỚNG DẪN CHÈN ERD ---
+    % 1. Đảm bảo bạn đã tải file ảnh sơ đồ (ví dụ: erd_system.png) lên Overleaf.
+    % 2. Sử dụng môi trường figure như bên dưới. 
+    % 3. Bạn có thể điều chỉnh width (0.8, 0.9, 1.0) để ảnh vừa vặn với trang giấy.
+
+    
+    \begin{figure}[H]
+        \centering
+         \includegraphics[width=1.0\textwidth]{class_diagram_pttkht (1).jpg} % Thay 'erd_system.png' bằng tên file ảnh thực tế của bạn
+        \caption{Sơ đồ lớp chi tiết của hệ thống (ERD)}
+    \end{figure}
+
+    Dưới đây là đặc tả chi tiết vai trò của các lớp trong từng gói:
+
+    \textbf{Gói quản lý sự kiện (Event Package)} \\
+    Gói này bao gồm các lớp thực thể chịu trách nhiệm lưu trữ thông tin nền tảng của hệ thống:
+    \begin{itemize}
+        \item \textbf{Lớp Event:} Là thực thể trung tâm, quản lý vòng đời sự kiện thông qua thuộc tính trạng thái (\textit{Draft, Pending, Published}).
+        \item \textbf{Lớp TicketType:} Đại diện cho cấu hình các loại vé. Giữa Event và TicketType tồn tại mối quan hệ hợp thành (\textit{Composition}). Vòng đời của loại vé phụ thuộc hoàn toàn vào sự kiện; khi sự kiện bị xóa, các loại vé đi kèm cũng bị hủy bỏ. Lớp này cung cấp phương thức \texttt{decrease\_quota()} nhằm đảm bảo tính toàn vẹn dữ liệu khi cập nhật số lượng tồn kho.
+        \item \textbf{Lớp Venue:} Lưu trữ thông tin địa điểm tổ chức. Lớp này có quan hệ liên kết với Event, cho phép một địa điểm có thể được tái sử dụng cho nhiều sự kiện khác nhau.
+    \end{itemize}
+
+    \textbf{Gói Đặt vé (Booking Package)} \\
+    Gói này tập trung các lớp điều khiển đóng vai trò trung gian xử lý nghiệp vụ:
+    \begin{itemize}
+        \item \textbf{BookingService:} Lớp điều khiển chịu trách nhiệm điều phối toàn bộ quy trình đặt vé. Nó tiếp nhận yêu cầu từ lớp biên, gọi sang TicketType để kiểm tra tồn kho và khởi tạo giao dịch thanh toán.
+        \item \textbf{Check-inService:} Xử lý logic nghiệp vụ tại cổng soát vé. Quy trình kiểm tra được thực hiện tuần tự: xác thực sự tồn tại của vé, kiểm tra quyền hạn của nhân viên, sau đó mới cập nhật trạng thái vé đã sử dụng.
+        \item \textbf{Reservation \& ReservationItem:} Đại diện cho đơn hàng đang giữ chỗ, chứa thông tin chi tiết về số lượng và giá vé tại thời điểm đặt.
+    \end{itemize}
+
+    \textbf{Gói Thanh toán (Payment Package)} \\
+    Chịu trách nhiệm xử lý các giao dịch tài chính:
+    \begin{itemize}
+        \item \textbf{PaymentTransaction:} Lớp thực thể dùng để lưu vết lịch sử giao dịch.
+        \item \textbf{Wallet \& WalletTransaction:} Hai lớp này mô hình hóa chức năng ví điện tử của hệ thống. Quan hệ giữa Wallet và WalletTransaction là quan hệ tụ hợp (\textit{Aggregation}), thể hiện Wallet được cấu thành từ các giao dịch, nhưng bản ghi giao dịch vẫn có ý nghĩa độc lập ngay cả khi đối tượng Wallet không được truy xuất trực tiếp.
+        \item \textbf{BankingGatewayService:} Đóng vai trò là một \textit{Adapter}. Nó hiện thực hóa Interface \texttt{IBankingGateway} để chuyển đổi các lời gọi hàm nội bộ thành các yêu cầu tương thích với API của bên thứ 3 (như VNPay, ZaloPay), giúp hệ thống dễ dàng mở rộng trong tương lai.
+    \end{itemize}
+
+    \textbf{Gói Quản trị (Admin Package)} \\
+    \begin{itemize}
+        \item \textbf{AdminManager:} Lớp điều khiển dành riêng cho tác nhân Admin, chứa các phương thức nghiệp vụ đặc thù như \texttt{approve\_event} (duyệt sự kiện).
+        \item \textbf{OrganizerProfile:} Lớp thực thể mở rộng, dùng để lưu trữ các thông tin nghiệp vụ riêng biệt của Nhà tổ chức (mã số thuế, thông tin doanh nghiệp...) tách biệt với thông tin đăng nhập cơ bản.
+    \end{itemize}
+
+    \subsubsection{Sơ đồ tuần tự (Sequence Diagram)}
+    Dưới đây là mô tả chi tiết tương tác giữa các thành phần trong hệ thống để thực thi các nghiệp vụ chính.
+
+    \begin{itemize}
+        \item \textbf{Luồng xử lý Mua vé:}
+        
+        % --- HƯỚNG DẪN CHÈN HÌNH ẢNH LUỒNG MUA VÉ ---
+        % 1. Tải file ảnh sơ đồ tuần tự mua vé (ví dụ: mua_ve_seq.png) lên Overleaf.
+        \begin{figure}[H]
+            \centering
+            \includegraphics[width=1.15\textwidth]{muave_pt.jpg} 
+            \caption{Sơ đồ tuần tự quy trình Mua vé}
+        \end{figure}
+
+        \begin{itemize}
+            \item \textbf{Quy trình xử lý:}
+            \begin{itemize}
+                \item \textbf{Giai đoạn chọn vé và tạo đơn hàng:}
+                \begin{itemize}
+                    \item Khách hàng truy cập vào trang chi tiết sự kiện và gửi yêu cầu đặt vé.
+                    \item Giao diện chuyển tiếp yêu cầu đến Bộ xử lý để lấy dữ liệu về các hạng vé.
+                    \item Hệ thống truy xuất thông tin từ thực thể Sự kiện và Loại vé, sau đó hiển thị danh sách các loại vé khả dụng kèm giá tiền để khách hàng lựa chọn.
+                    \item Khách hàng chọn loại vé, nhập số lượng mong muốn và xác nhận.
+                    \item Bộ xử lý thực hiện kiểm tra số lượng vé còn lại trong kho.
+                    \item Nếu số lượng đáp ứng đủ, hệ thống thực hiện giữ chỗ tạm thời (trừ số lượng khả dụng của loại vé đã chọn) để đảm bảo suất mua cho khách hàng trong thời gian quy định (5 phút).
+                    \item Đồng thời, hệ thống tạo ra một bản ghi đơn hàng với trạng thái "Chờ thanh toán" và chuyển sang bước thanh toán.
+                \end{itemize}
+                
+                \item \textbf{Giai đoạn thanh toán:}
+                \begin{itemize}
+                    \item Khách hàng nhập thông tin tài khoản/thẻ và gửi yêu cầu thanh toán.
+                    \item Hệ thống chuyển tiếp yêu cầu sang cổng thanh toán bên ngoài để xử lý giao dịch tài chính.
+                    \item Ngay khi nhận được tín hiệu thanh toán thành công: Hệ thống cập nhật trạng thái đơn hàng sang "Đã xác nhận"; Lưu lại lịch sử giao dịch thanh toán; Khởi tạo vé điện tử và hiển thị mã vé cho khách hàng.
+                \end{itemize}
+            \end{itemize}
+        \end{itemize}
+    \end{itemize}
+
+    \begin{itemize}
+        \item \textbf{Luồng xử lý Tạo và Duyệt sự kiện:} \\
+        Quy trình này minh họa các bước Ban tổ chức tương tác để thiết lập một sự kiện mới.
+
+        % --- HƯỚNG DẪN CHÈN HÌNH ẢNH LUỒNG TẠO SỰ KIỆN ---
+        % 1. Tải file ảnh sơ đồ (ví dụ: tao_su_kien_seq.png) lên Overleaf.
+        \begin{figure}[H]
+            \centering
+            \includegraphics[width=1.15\textwidth]{taosukien_pt.jpg}
+            \caption{Sơ đồ tuần tự quy trình Tạo và Duyệt sự kiện}
+        \end{figure}
+
+        \begin{itemize}
+            \item \textbf{Quy trình xử lý:}
+            \begin{itemize}
+                \item \textbf{Khởi tạo sự kiện:} Khi Ban tổ chức nhập thông tin chung, hệ thống khởi tạo đối tượng \texttt{Event} với trạng thái \texttt{DRAFT}, cho phép Ban tổ chức có thể chỉnh sửa nhiều lần trước khi gửi duyệt.
+                \item \textbf{Thiết lập vé:} Các loại vé \texttt{TicketType} được thêm mới và liên kết trực tiếp với sự kiện vừa tạo.
+                \item \textbf{Gửi duyệt:} Hành động "Gửi duyệt" sẽ cập nhật trạng thái sự kiện sang \texttt{PENDING}. Lúc này, hệ thống khóa quyền chỉnh sửa của Ban tổ chức để chờ Quản trị viên phê duyệt.
+            \end{itemize}
+        \end{itemize}
+
+        \item \textbf{Luồng xử lý Check-in:} \\
+        Luồng xử lý xác thực vé tại cổng sự kiện.
+
+        % --- HƯỚNG DẪN CHÈN HÌNH ẢNH LUỒNG CHECK-IN ---
+        % 1. Tải file ảnh sơ đồ (ví dụ: checkin_seq.png) lên Overleaf.
+        \begin{figure}[H]
+            \centering
+            \includegraphics[width=1.15\textwidth]{soatve_pt.jpg}
+            \caption{Sơ đồ tuần tự quy trình Soát vé (Check-in)}
+        \end{figure}
+
+        \begin{itemize}
+            \item \textbf{Quy trình xử lý:}
+            \begin{itemize}
+                \item \textbf{Truy vấn dữ liệu:} Từ mã vé nhận được, \texttt{CheckinController} tìm kiếm bản ghi vé tương ứng trong cơ sở dữ liệu.
+                \item \textbf{Cơ chế xác thực đa lớp:} Hệ thống thực hiện kiểm tra tuần tự:
+                \begin{itemize}
+                    \item \textit{Tính hợp lệ:} Kiểm tra xem vé có tồn tại trong hệ thống không.
+                    \item \textit{Quyền hạn:} Nhân viên đang quét có được cấp quyền cho sự kiện này hay không.
+                    \item \textit{Tình trạng:} Vé đã được sử dụng trước đó chưa.
+                \end{itemize}
+                \item \textbf{Ghi nhận kết quả:} Nếu thỏa mãn mọi điều kiện, hệ thống cập nhật trạng thái vé \texttt{set\_used(True)} và thời gian check-in.
+                \item \textbf{Phản hồi:} Trả về thông báo vé hợp lệ hoặc không hợp lệ cho thiết bị quét.
+            \end{itemize}
+        \end{itemize}
+    \end{itemize}
+
+    \subsection{Thiết kế Hệ thống}
+
+    \subsubsection{Sơ đồ tổng quát và chức năng hệ thống}
+    Trước khi đi vào thiết kế chi tiết cơ sở dữ liệu và các luồng tương tác, hệ thống được định hình bằng một sơ đồ chức năng tổng quát. Sơ đồ này xác định rõ các đối tượng sử dụng (Actors) tham gia vào hệ thống và các nhóm chức năng cốt lõi tập trung vào hai nghiệp vụ chính: Quản lý sự kiện và Phân phối vé.
+
+    \begin{figure}[H]
+        \centering
+        \includegraphics[width=1.15\textwidth]{usecase.png}
+        \caption{Sơ đồ Use Case tổng quát các đối tượng và chức năng của hệ thống}
+        \label{fig:usecase_tong_quat}
+    \end{figure}
+
+    \textbf{Các đối tượng sử dụng hệ thống (Actors)}
+    \begin{itemize}
+        \item \textbf{Khách hàng (Customer):} Người dùng cuối có nhu cầu tìm kiếm, mua vé và tham gia các sự kiện giải trí, hội thảo.
+        \item \textbf{Nhà tổ chức (Organizer):} Cá nhân hoặc đơn vị cung cấp sự kiện, cần nền tảng để tạo sự kiện, phân phối vé và quản lý doanh thu.
+        \item \textbf{Nhân viên Check-in (Check-in Staff):} Người được Ban tổ chức ủy quyền để sử dụng hệ thống quét mã QR, kiểm soát vé tại lối vào sự kiện.
+        \item \textbf{Quản trị viên (Admin):} Đại diện cho nền tảng (Platform), chịu trách nhiệm vận hành, kiểm duyệt nội dung sự kiện và đảm bảo tính minh bạch.
+        \item \textbf{Cổng thanh toán (Payment Gateway):} Hệ thống bên thứ ba (Stripe, VNPay...) chịu trách nhiệm xử lý các giao dịch tài chính, được tích hợp vào hệ thống thông qua lớp Adapter.
+    \end{itemize}
+
+    \textbf{Nhóm chức năng Quản lý (Management)} \\
+    Đảm bảo việc duy trì, kiểm soát nền tảng và thiết lập thông tin sự kiện một cách chặt chẽ:
+    \begin{itemize}
+        \item \textbf{Quản lý tài khoản \& Hồ sơ:} Đăng ký, đăng nhập tài khoản; cập nhật hồ sơ nhà tổ chức (công ty, mã số thuế, thông tin liên hệ).
+        \item \textbf{Quản lý sự kiện (Dành cho Ban tổ chức):} Tạo sự kiện mới, cập nhật thông tin sự kiện, hủy sự kiện, thay đổi trạng thái bán vé (tạm ngừng/mở lại), xem báo cáo thống kê doanh thu và rút tiền về tài khoản ngân hàng.
+        \item \textbf{Kiểm duyệt sự kiện (Dành cho Quản trị viên):} Duyệt hoặc hủy các sự kiện mới; xem xét và phê duyệt các yêu cầu chỉnh sửa thông tin sự kiện từ Ban tổ chức; duyệt đăng ký tài khoản Ban tổ chức; khóa tài khoản người dùng vi phạm; quyết toán doanh thu cho Ban tổ chức; cấu hình hệ thống.
+        \item \textbf{Quản lý nhân viên Check-in:} Ban tổ chức tra cứu và phân công nhân viên phụ trách soát vé cho từng sự kiện.
+    \end{itemize}
+
+    \textbf{Nhóm chức năng Phân phối vé (Ticket Distribution)} \\
+    Tập trung vào trải nghiệm mua bán, thanh toán và sử dụng vé điện tử an toàn:
+    \begin{itemize}
+        \item \textbf{Tìm kiếm \& Khám phá:} Khách hàng tìm kiếm sự kiện theo tên, thể loại hoặc địa điểm và xem thông tin chi tiết sự kiện.
+        \item \textbf{Mua vé \& Giữ chỗ (Seat Holding):} Cho phép khách hàng chọn hạng vé và số lượng. Hệ thống tạm khóa số vé trong vòng 5 phút để khách hàng thực hiện thanh toán, tránh tình trạng bán trùng (Double Booking).
+        \item \textbf{Xem vé \& Hủy vé:} Khách hàng xem lại danh sách vé đã mua và thực hiện hủy vé trong trường hợp được phép theo chính sách sự kiện.
+        \item \textbf{Thanh toán trực tuyến:} Tích hợp cổng thanh toán (Stripe, VNPay...) để xử lý giao dịch tài chính an toàn. Ban tổ chức có thể rút tiền doanh thu về tài khoản ngân hàng thông qua cùng cổng thanh toán này.
+        \item \textbf{Phát hành E-ticket:} Ngay khi thanh toán thành công, hệ thống tự động sinh mã vé điện tử kèm QR Code định danh duy nhất và gửi về Email hoặc hiển thị trên tài khoản khách hàng.
+        \item \textbf{Soát vé (Check-in):} Nhân viên Check-in tra cứu thông tin sự kiện được phân công và sử dụng ứng dụng quét mã QR để xác thực vé tại cửa, cập nhật trạng thái "đã sử dụng" tức thì để chống gian lận.
+    \end{itemize}
+    
+    \subsubsection{Thiết kế Giao diện}
+    \begin{itemize}
+        \item \textbf{Giao diện chính}
+        \begin{itemize}
+            \item Người dùng chạy chương trình và truy cập theo đường dẫn, trang web sẽ hiển thị giao diện chính.
+        \end{itemize}
+        \begin{figure}[H]
+            \centering
+            \includegraphics[width=1.1\textwidth]{giao dien chinh he thong.JPG}
+            \caption{Giao diện chính của hệ thống}
+        \end{figure}
+
+        \item \textbf{Giao diện Đăng nhập}
+        \begin{itemize}
+            \item Người dùng nhấn vào nút Đăng nhập ở góc trên bên phải trang web để vào trang Đăng nhập.
+        \end{itemize}
+        \begin{figure}[H]
+            \centering
+            \includegraphics[width=1.1\textwidth]{giao dien dang nhap.JPG}
+            \caption{Giao diện Đăng nhập Người dùng}
+        \end{figure}
+        
+        \begin{itemize}
+            \item Nếu chưa có tài khoản, người dùng nhấn vào nút Đăng ký ngay để vào trang Tạo tài khoản mới.
+        \end{itemize}
+        \begin{figure}[H]
+            \centering
+            \includegraphics[width=1.1\textwidth]{giao dien dang ky tai khoan.JPG}
+            \caption{Giao diện Tạo tài khoản mới}
+        \end{figure}
+
+        % \begin{itemize}
+        %     \item Sau khi điền đầy đủ thông tin hợp lệ, nhấn Đăng ký tài khoản.
+        %     \item Trang web sẽ tự đăng nhập tài khoản vừa tạo của bạn và hiển thị tên tài khoản ở góc phải.
+        % \end{itemize}
+        % \begin{figure}[H]
+        %     \centering
+        %     % \includegraphics[width=0.8\textwidth]{ten_anh_4.png}
+        %     \caption{Trạng thái hiển thị sau khi đăng nhập thành công}
+        % \end{figure}
+
+        \begin{itemize}
+            \item Tài khoản Quản trị viên đăng ký bằng lệnh tạo superuser trong Python.
+            \item Đăng nhập tài khoản Quản trị viên để sử dụng tất cả chức năng.
+        \end{itemize}
+        \begin{figure}[H]
+            \centering
+            \includegraphics[width=1.1\textwidth]{giao dien dang nhap admin.JPG}
+            \caption{Giao diện Đăng nhập Quản trị viên}
+        \end{figure}
+
+        \item \textbf{Giao diện Quản lý cá nhân}
+        \begin{itemize}
+            \item Nhấn vào tên tài khoản ở góc phải sẽ mở ra bảng Quản lý cá nhân gồm 4 mục: Hồ sơ của tôi, Vé của tôi, Đơn hàng, Trở thành Ban tổ chức.
+        \end{itemize}
+        \begin{figure}[H]
+            \centering
+            \includegraphics[width=0.4\textwidth]{menu quan ly ca nha.JPG}
+            \caption{Bảng menu Quản lý cá nhân}
+        \end{figure}
+
+        \begin{itemize}
+            \item Chọn Hồ sơ của tôi để chuyển sang trang Thông tin cá nhân và Đổi mật khẩu.
+        \end{itemize}
+        \begin{figure}[H]
+            \centering
+            \includegraphics[width=1.1\textwidth]{giao dien thong tin ca nhan.JPG}
+            \caption{Giao diện Thông tin cá nhân}
+        \end{figure}
+        \begin{figure}[H]
+            \centering
+            \includegraphics[width=1.1\textwidth]{giao dien doi mat khau.JPG}
+            \caption{Giao diện Đổi mật khẩu}
+        \end{figure}
+
+        % \begin{itemize}
+        %     \item Sau khi nhập đầy đủ thông tin và nhấn Lưu thay đổi, hệ thống sẽ thông báo thành công.
+        % \end{itemize}
+        % \begin{figure}[H]
+        %     \centering
+        %     % \includegraphics[width=0.8\textwidth]{ten_anh_8.png}
+        %     \caption{Thông báo lưu thông tin hồ sơ thành công}
+        % \end{figure}
+
+        \item \textbf{Giao diện Quản lý sự kiện}
+        \begin{itemize}
+            \item Nhấn vào menu Quản lý cá nhân, trang web sẽ hiển thị mục: Trờ thành Ban tổ chức.
+        \end{itemize}
+        \begin{figure}[H]
+            \centering
+            \includegraphics[width=1.1\textwidth]{giao dien dang ky tro thanh organiser 1.JPG}
+            \caption{Giao diện đăng ký làm Ban tổ chức}
+        \end{figure}
+        \begin{figure}[H]
+            \centering
+            \includegraphics[width=1.1\textwidth]{giao dien dang ky tro thanh organiser 2.JPG}
+            \caption{Giao diện đăng ký làm Ban tổ chức}
+        \end{figure}
+
+        \begin{itemize}
+            \item Sau khi điền form đăng ký, giao diện sẽ hiện ra thông báo thành công. Lúc này, Người dùng cần chờ Quản trị viên duyệt form đăng ký để có thể trở thành Ban tổ chức.
+        \end{itemize}
+        \begin{figure}[H]
+            \centering
+            \includegraphics[width=1.1\textwidth]{giao dien dang ky tro thanh organiser thanh cong.JPG}
+            \caption{Giao diện đăng ký làm Ban tổ chức thành công}
+        \end{figure}
+
+        \begin{itemize}
+            \item Tại trang quản lý của Quản trị viên, nhận yêu cầu đăng ký làm Ban tổ chức.
+        \end{itemize}
+        \begin{figure}[H]
+            \centering
+            \includegraphics[width=1.1\textwidth]{giao dien nhan yeu cau dang ky lam organiser cua admin.JPG}
+            \caption{Giao diện nhận yêu cầu đăng ký làm Ban tổ chức của Quản trị viên}
+        \end{figure}
+
+        \begin{itemize}
+            \item Sau khi được Quản trị viên duyệt, Người dùng có thể trở thành Ban tổ chức. Muốn sử dụng các chức năng của Ban tổ chức, cần mở menu Quản lý cá nhân, vào mục Dashboard Organiser.
+        \end{itemize}
+        \begin{figure}[H]
+            \centering
+            \includegraphics[width=1.1\textwidth]{giao dien dashboard organiser.JPG}
+            \caption{Giao diện Dasboard Organiser}
+        \end{figure}
+
+        \begin{itemize}
+            \item Nhấn Tạo sự kiện mới và nhập đầy đủ thông tin hợp lệ.
+        \end{itemize}
+        \begin{figure}[H]
+            \centering
+            \includegraphics[width=1.1\textwidth]{tao su kien (1).JPG}
+            \caption{Giao diện Tạo sự kiện mới}
+        \end{figure}
+        \begin{figure}[H]
+            \centering
+            \includegraphics[width=1.1\textwidth]{tao su kien (2).JPG}
+            \caption{Giao diện Tạo sự kiện mới}
+        \end{figure}
+        \begin{figure}[H]
+            \centering
+            \includegraphics[width=1.1\textwidth]{tao su kien (3).JPG}
+            \caption{Giao diện Tạo sự kiện mới}
+        \end{figure}
+
+        % \begin{itemize}
+        %     \item Sau khi Lưu và Tiếp tục, trang web sẽ hiển thị giao diện Quản lý sự kiện.
+        % \end{itemize}
+        % \begin{figure}[H]
+        %     \centering
+        %     % \includegraphics[width=0.9\textwidth]{ten_anh_11.png}
+        %     \caption{Giao diện Quản lý sự kiện chi tiết sau khi tạo}
+        % \end{figure}
+
+        % \begin{itemize}
+        %     \item Sự kiện cần phân chia các hạng vé, nhấn Thêm loại vé và nhập đầy đủ thông tin.
+        % \end{itemize}
+        % \begin{figure}[H]
+        %     \centering
+        %     % \includegraphics[width=0.8\textwidth]{ten_anh_12.png}
+        %     \caption{Giao diện Thêm loại vé}
+        % \end{figure}
+
+        % \begin{itemize}
+        %     \item Sau khi thêm các loại vé xong, trang web sẽ hiển thị thông tin các loại vé đã tạo.
+        % \end{itemize}
+        % \begin{figure}[H]
+        %     \centering
+        %     % \includegraphics[width=0.9\textwidth]{ten_anh_13.png}
+        %     \caption{Danh sách các loại vé đã được thiết lập}
+        % \end{figure}
+
+        % \begin{itemize}
+        %     \item Sự kiện cần kiểm duyệt của Admin, nhấn Gửi duyệt ngay để gửi yêu cầu.
+        % \end{itemize}
+        % \begin{figure}[H]
+        %     \centering
+        %     % \includegraphics[width=0.8\textwidth]{ten_anh_14.png}
+        %     \caption{Thao tác gửi duyệt sự kiện}
+        % \end{figure}
+
+        \begin{itemize}
+            \item Sau khi đã điền đủ thông tin của sự kiện và gửi yêu cầu, sự kiện chuyển trạng thái Chờ duyệt.
+        \end{itemize}
+        \begin{figure}[H]
+            \centering
+            \includegraphics[width=1.1\textwidth]{trang thai cho duyet cua su kien.JPG}
+            \caption{Trạng thái Chờ duyệt của sự kiện}
+        \end{figure}
+
+        \begin{itemize}
+            \item Tại trang quản lý của Quản trị viên, nhận yêu cầu duyệt sự kiện.
+        \end{itemize}
+        \begin{figure}[H]
+            \centering
+            \includegraphics[width=1.1\textwidth]{giao dien nhan yeu cau duyet su kien cua admin.JPG}
+            \caption{Giao diện nhận yêu cầu duyệt sự kiện của Quản trị viên}
+        \end{figure}
+
+        % \begin{itemize}
+        %     \item Nhấn nút Duyệt, sự kiện chuyển trạng thái Đang chạy.
+        % \end{itemize}
+        % \begin{figure}[H]
+        %     \centering
+        %     % \includegraphics[width=0.8\textwidth]{ten_anh_17.png}
+        %     \caption{Sự kiện chuyển sang trạng thái Đang chạy sau khi duyệt}
+        % \end{figure}
+
+        \begin{itemize}
+            \item Tại trang Quản lý sự kiện, sự kiện cũng được chuyển trạng thái Đang diễn ra.
+        \end{itemize}
+        \begin{figure}[H]
+            \centering
+            \includegraphics[width=1.1\textwidth]{su kien hien thi trang thai dang dien ra.JPG}
+            \caption{Sự kiện hiển thị trạng thái Đang diễn ra}
+        \end{figure}
+
+        % \textbf{\begin{itemize}
+        %     \item Khi muốn thay đổi thông tin sự kiện, cần gửi yêu cầu duyệt cho Admin.
+        % \end{itemize}
+        % \begin{figure}[H]
+        %     \centering
+        %     % \includegraphics[width=0.8\textwidth]{ten_anh_19.png}
+        %     \caption{Gửi yêu cầu duyệt thay đổi thông tin}
+        % \end{figure}
+
+        % \begin{itemize}
+        %     \item Tại trang quản lý của Admin nhận yêu cầu duyệt thay đổi.
+        % \end{itemize}
+        % \begin{figure}[H]
+        %     \centering
+        %     % \includegraphics[width=0.9\textwidth]{ten_anh_20.png}
+        %     \caption{Danh sách yêu cầu duyệt thay đổi của Admin}
+        % \end{figure}}
+
+        % \begin{itemize}
+        %     \item Sau khi nhấn So sánh và Duyệt, trang web sẽ hiển thị bảng so sánh những thay đổi.
+        % \end{itemize}
+        % \begin{figure}[H]
+        %     \centering
+        %     % \includegraphics[width=0.9\textwidth]{ten_anh_21.png}
+        %     \caption{Bảng so sánh chi tiết các thay đổi}
+        % \end{figure}
+
+        % \begin{itemize}
+        %     \item Admin chọn Chấp thuận thay đổi, trang web thông báo thành công và trang Quản lý sự kiện tự động cập nhật thông tin.
+        % \end{itemize}
+        % \begin{figure}[H]
+        %     \centering
+        %     % \includegraphics[width=0.9\textwidth]{ten_anh_22.png}
+        %     \caption{Thông báo cập nhật thay đổi thành công}
+        % \end{figure}
+
+        % \begin{itemize}
+        %     \item Có thể nhấn Tạm ngừng bán vé trong lúc chỉnh sửa sự kiện, loại vé.
+        % \end{itemize}
+        % \begin{figure}[H]
+        %     \centering
+        %     % \includegraphics[width=0.8\textwidth]{ten_anh_23.png}
+        %     \caption{Chức năng Tạm ngừng bán vé}
+        % \end{figure}
+
+        \begin{itemize}
+            \item Mục Nhân viên trong phần Dashboard Organiser, Ban tổ chức có thể thêm Người dùng làm Nhân viên.
+        \end{itemize}
+        \begin{figure}[H]
+            \centering
+            \includegraphics[width=1.1\textwidth]{giao dien quan ly nhan vien.JPG}
+            \caption{Giao diện Quản lý nhân viên}
+        \end{figure}
+
+        \begin{itemize}
+            \item Sau khi đã thêm 1 nhân viên, hệ thống hiển thị.
+        \end{itemize}
+        \begin{figure}[H]
+            \centering
+            \includegraphics[width=1.1\textwidth]{danh sach nhan vien sau khi them thanh cong.JPG}
+            \caption{Danh sách nhân viên sau khi thêm thành công}
+        \end{figure}
+
+        \item \textbf{Giao diện Mua vé}
+        \begin{itemize}
+            \item Tạo sự kiện thành công, ở trang chủ sẽ hiển thị sự kiện.
+        \end{itemize}
+        \begin{figure}[H]
+            \centering
+            \includegraphics[width=1.1\textwidth]{su kien hien thi o trang chu.JPG}
+            \caption{Sự kiện hiển thị trên trang chủ}
+        \end{figure}
+
+        \begin{itemize}
+            \item Nhấn vào sự kiện để tiến hành Mua vé. Sau đó, nếu muốn mua vé thì Người dùng chọn số lượng, loại vé mong muốn và tiếp tục thanh toán.
+        \end{itemize}
+        \begin{figure}[H]
+            \centering
+            \includegraphics[width=1.1\textwidth]{giao dien chi tiet su kien mua ve.JPG}
+            \caption{Giao diện chi tiết sự kiện để mua vé}
+        \end{figure}
+
+        % \begin{itemize}
+        %     \item Nhấn Mua vé ngay, chọn số lượng và loại vé mong muốn và Tiếp tục thanh toán.
+        % \end{itemize}
+        % \begin{figure}[H]
+        %     \centering
+        %     % \includegraphics[width=0.8\textwidth]{ten_anh_28.png}
+        %     \caption{Lựa chọn loại vé và số lượng để thanh toán}
+        % \end{figure}
+
+        \item \textbf{Giao diện Thanh toán}
+        \begin{itemize}
+            \item Giao diện Cổng thanh toán với 4 lựa chọn.
+        \end{itemize}
+        \begin{figure}[H]
+            \centering
+            \includegraphics[width=1.1\textwidth]{giao dien cong thanh toan.JPG}
+            \caption{Giao diện Cổng thanh toán}
+        \end{figure}
+
+        \begin{itemize}
+            \item Áp dụng thanh toán qua VNPay.
+        \end{itemize}
+        \begin{figure}[H]
+            \centering
+            \includegraphics[width=1.1\textwidth]{thanh toan thong qua vnpay.JPG}
+            \caption{Thanh toán thông qua VNPay}
+        \end{figure}
+
+        \begin{itemize}
+            \item Nhập đầy đủ thông tin hợp lệ và nhấn Thanh toán. Nếu thanh toán thành công, trang web sẽ hiển thị.
+        \end{itemize}
+        \begin{figure}[H]
+            \centering
+            \includegraphics[width=1.1\textwidth]{giao dien thong bao thanh toan thanh cong.JPG}
+            \caption{Giao diện thông báo thanh toán thành công}
+        \end{figure}
+
+        \begin{itemize}
+            \item Nếu quá thời gian chờ, thanh toán sẽ thất bại, trang web sẽ hiển thị.
+        \end{itemize}
+        \begin{figure}[H]
+            \centering
+            \includegraphics[width=1.1\textwidth]{thanh toan that bai.JPG}
+            \caption{Giao diện thông báo thanh toán thất bại}
+        \end{figure}
+
+        \begin{itemize}
+            \item Sau khi mua vé thành công, để kiểm tra vé của bạn, vào mục Vé của tôi.
+        \end{itemize}
+        \begin{figure}[H]
+            \centering
+            \includegraphics[width=1.1\textwidth]{giao dien ve cua toi.JPG}
+            \caption{Giao diện Vé của tôi}
+        \end{figure}
+
+        \item \textbf{Giao diện Tài chính}
+        \begin{itemize}
+            \item Sự kiện đã có người mua vé, vào trang Tài chính để kiểm tra số tiền thu được.
+        \end{itemize}
+        \begin{figure}[H]
+            \centering
+            \includegraphics[width=1.1\textwidth]{giao dien tai chinh.JPG}
+            \caption{Giao diện Tài chính}
+        \end{figure}
+
+        \item \textbf{Giao diện Soát vé}
+        \begin{itemize}
+            \item Đăng nhập tại /staff/login, giao diện soát vé dành cho Nhân viên soát vé khách tại cổng vào.
+        \end{itemize}
+        \begin{figure}[H]
+            \centering
+            \includegraphics[width=1.1\textwidth]{giao dien nhan vien soat ve.JPG}
+            \caption{Giao diện Nhân viên soát vé}
+        \end{figure}
+        
+        \begin{itemize}
+            \item Giao diện Máy soát vé dành cho Nhân viên soát vé khách tại cổng vào.
+        \end{itemize}
+        \begin{figure}[H]
+            \centering
+            \includegraphics[width=0.6\textwidth]{giao dien may soat ve 1.png}
+            \caption{Giao diện Máy soát vé}
+        \end{figure}
+
+        \begin{itemize}
+            \item Vé điện tử dưới dạng mã QR, nếu đã quét 1 lần, tức là đã qua cổng thì không thể dùng lại.
+        \end{itemize}
+        \begin{figure}[H]
+            \centering
+            \includegraphics[width=0.6\textwidth]{giao dien may soat ve 2.png}
+            \caption{Giao diện Máy soát vé}
+        \end{figure}
+        
+    \end{itemize}
+
+    \section*{Kết luận}
+    \addcontentsline{toc}{section}{Kết luận}
+
+    Qua quá trình tìm hiểu, nghiên cứu và thực hiện, báo cáo đã được hoàn thiện. Đề tài \textbf{``Phân tích và thiết kế hệ thống quản lý, phân phối vé sự kiện trực tuyến''} đã thực hiện được những công việc sau:
+    
+    \begin{itemize}
+        \item \textbf{Khảo sát và phân tích bài toán thực tế:} Đánh giá được thực trạng thị trường bán vé sự kiện hiện nay, xác định rõ các điểm yếu của hệ thống truyền thống (offline) và các hệ thống trực tuyến hiện có như vấn đề Double Booking, gian lận soát vé và thiếu đồng bộ thanh toán.
+    
+        \item \textbf{Xác định yêu cầu hệ thống:} Khảo sát và phân tích nhu cầu của 4 nhóm tác nhân chính gồm Khách hàng, Nhà tổ chức (Organizer), Nhân viên Check-in và Quản trị viên (Admin), từ đó xây dựng đầy đủ các yêu cầu chức năng và phi chức năng cho hệ thống.
+
+        \item \textbf{Thiết kế sơ đồ Use Case tổng quát:} Mô hình hóa toàn bộ các chức năng của hệ thống theo hai nhóm nghiệp vụ chính là Quản lý sự kiện và Phân phối vé, thể hiện rõ mối quan hệ giữa các Actor và các Use Case thông qua quan hệ \texttt{<<include>>} và \texttt{<<extend>>}.
+
+        \item \textbf{Thiết kế cơ sở dữ liệu:} Xây dựng biểu đồ lớp chi tiết theo phương pháp OOAD, tổ chức thành 4 package độc lập gồm Event Package, Booking Package, Payment Package và Admin Package, đảm bảo tính tổ chức và giảm sự phụ thuộc giữa các thành phần.
+
+        \item \textbf{Thiết kế các sơ đồ tuần tự:} Đặc tả chi tiết luồng xử lý của 3 nghiệp vụ cốt lõi gồm quy trình Mua vé (với cơ chế Seat Holding và Timeout tự động), quy trình Tạo và Duyệt sự kiện (với vòng đời Draft -- Pending -- Published) và quy trình Soát vé Check-in (với cơ chế xác thực đa lớp).
+
+        \item \textbf{Thiết kế giao diện người dùng:} Xây dựng và trình bày các màn hình giao diện chính của hệ thống bao gồm trang chủ, đăng nhập, quản lý sự kiện, mua vé và thanh toán, đảm bảo luồng thao tác trực quan và thân thiện với người dùng.
+
+        \item \textbf{Đề xuất giải pháp kỹ thuật:} Đưa ra các cơ chế xử lý tiên tiến như khóa giao dịch kết hợp bộ đếm ngược Timeout 5 phút để chống Double Booking, và bảo mật vé 3 lớp (UUID v4, TLS Email, xác thực \texttt{is\_used} thời gian thực) để chống làm giả và tái sử dụng vé.
+    \end{itemize}
+
+    Trong tương lai, đề tài sẽ tiếp tục phát triển theo các hướng sau:
+
+    \begin{itemize}
+        \item \textbf{Hoàn thiện tích hợp thanh toán:} Bổ sung cơ chế đối soát tự động (Auto Reconciliation) với các cổng thanh toán VNPay, ZaloPay để loại bỏ hoàn toàn việc đối soát thủ công, giảm độ trễ phê duyệt đơn hàng.
+
+        \item \textbf{Phát triển tính năng chọn chỗ ngồi trực quan:} Xây dựng module Sơ đồ ghế (Seat Map) tương tác, cho phép khách hàng chọn vị trí ngồi cụ thể trong các sự kiện có phân khu chỗ ngồi như concert, giải đấu thể thao.
+
+        \item \textbf{Mở rộng kênh phân phối:} Phát triển ứng dụng di động (iOS/Android) để tăng khả năng tiếp cận người dùng, tích hợp thông báo đẩy (Push Notification) nhắc nhở lịch sự kiện và cập nhật trạng thái đơn hàng.
+
+        \item \textbf{Nâng cao bảo mật và chống scalping:} Bổ sung cơ chế giới hạn số lượng vé mua trên mỗi tài khoản, xác thực CAPTCHA và phát hiện hành vi mua tự động (Bot Detection) để ngăn chặn đầu cơ vé.
+
+        \item \textbf{Xây dựng hệ thống gợi ý sự kiện:} Ứng dụng thuật toán gợi ý (Recommendation System) dựa trên lịch sử mua vé và sở thích của người dùng nhằm nâng cao trải nghiệm khám phá sự kiện.
+
+        \item \textbf{Triển khai kiến trúc Microservices:} Chuyển đổi kiến trúc hệ thống từ Monolithic sang Microservices để tăng khả năng mở rộng (Scalability) khi xử lý lưu lượng cao trong các đợt mở bán vé lớn.
+    \end{itemize}
+
+    Do điều kiện về thời gian còn hạn chế nên báo cáo không tránh khỏi những thiếu sót. Rất mong nhận được những ý kiến đóng góp quý báu của thầy cô và các bạn. Em xin chân thành cảm ơn!
+    
+\end{document}

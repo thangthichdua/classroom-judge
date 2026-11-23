@@ -1,0 +1,733 @@
+\part{Bộ máy chấm bài}
+
+% =====================================================================
+\chapter{Docker: chiếc hộp đóng gói chương trình}
+\label{ch:docker}
+% =====================================================================
+
+\section{Vấn đề: "máy em chạy được mà!"}
+
+Bạn viết chương trình chạy tốt trên máy mình. Gửi sang máy bạn khác thì lỗi: thiếu thư viện, khác phiên bản trình biên dịch, khác hệ điều hành. \textbf{Docker} giải quyết bằng cách đóng gói chương trình \emph{cùng toàn bộ môi trường} của nó vào một chiếc hộp, chạy ở đâu cũng giống nhau.
+
+\section{Image và container}
+
+\begin{vidu}[Khuôn bánh và chiếc bánh]
+\begin{itemize}
+  \item \textbf{Image} là \textbf{khuôn bánh}: bản đóng gói cố định, gồm hệ điều hành thu nhỏ, thư viện, chương trình. Không tự chạy.
+  \item \textbf{Container} là \textbf{chiếc bánh} đúc từ khuôn: một bản đang chạy của image. Một khuôn đúc được nhiều bánh; ăn xong (xóa container) thì khuôn vẫn còn.
+\end{itemize}
+\end{vidu}
+
+Đồ án dùng hai nhóm container:
+
+\begin{center}
+\begin{tabularx}{\linewidth}{l X X}
+\toprule
+& \textbf{Dịch vụ hạ tầng} & \textbf{Sandbox chấm bài} \\
+\midrule
+Image & \m{postgres:16}, \m{redis:7}, \m{chrislusf/seaweedfs} & \m{judge-c}, \m{judge-python} (tự build) \\
+Sống bao lâu & Chạy liên tục & Mỗi bài nộp tạo mới, xong là xóa \\
+Docker nào & Docker thường & Docker \textbf{rootless} (an toàn hơn) \\
+\bottomrule
+\end{tabularx}
+\end{center}
+
+\section{Các lệnh Docker cơ bản}
+
+\begin{center}
+\begin{tabularx}{\linewidth}{>{\ttfamily\color{cam!80!black}}l X}
+\toprule
+\normalfont\textbf{Lệnh} & \textbf{Ý nghĩa} \\
+\midrule
+docker ps & Liệt kê container đang chạy. Thêm \m{-a} để thấy cả container đã dừng. \\
+docker images & Liệt kê image có trên máy. \\
+docker run image lệnh & Tạo container từ image và chạy lệnh trong đó. \\
+docker exec -it tên lệnh & Chạy thêm một lệnh bên trong container đang chạy. \\
+docker logs tên & Xem những gì container in ra. \\
+docker stop / start tên & Dừng / bật lại container. \\
+\bottomrule
+\end{tabularx}
+\end{center}
+
+\begin{vidu}[Ba dịch vụ hạ tầng đang chạy]
+\begin{lenh}
+docker ps --format "{{.Names}}  {{.Status}}"
+\end{lenh}
+\begin{ketqua}
+backend-postgres-1  Up 2 hours
+backend-redis-1     Up 2 hours
+backend-s3-1        Up 2 hours
+\end{ketqua}
+\end{vidu}
+
+\section{docker compose: bật nhiều container một lúc}
+
+Gõ ba lệnh \m{docker run} dài cho ba dịch vụ thì mệt. Tệp \m{backend/docker-compose.yml} mô tả cả ba, và một lệnh bật hết:
+
+\begin{lenhx}{backend/docker-compose.yml (rút gọn)}
+services:
+  postgres:
+    image: postgres:16
+    restart: unless-stopped        # tự bật lại khi Ubuntu khởi động
+    ports: ["127.0.0.1:5432:5432"] # chỉ máy này truy cập được
+  redis:
+    image: redis:7
+    ports: ["127.0.0.1:6379:6379"]
+  s3:
+    image: chrislusf/seaweedfs:4.50
+    ports: ["127.0.0.1:8333:8333"]
+\end{lenhx}
+
+\begin{lenhx}{Bật, xem, tắt (trong thư mục backend)}
+docker compose up -d       # bật tất cả, -d: chạy nền
+docker compose ps          # xem trạng thái
+docker compose logs redis  # xem nhật ký của redis
+docker compose down        # tắt (dữ liệu vẫn giữ)
+\end{lenhx}
+
+\begin{ychinh}[Cổng 127.0.0.1]
+Dòng \m{"127.0.0.1:5432:5432"} nghĩa là cổng 5432 của container được mở ra cổng 5432 \emph{chỉ trên chính máy này}. Máy khác trong mạng không kết nối được tới CSDL. Đây là một lớp bảo vệ nhỏ.
+\end{ychinh}
+
+\section{Tự làm image: Dockerfile}
+
+Image \m{judge-c} là "khuôn" để chấm bài C/C++. Công thức của nó nằm trong \m{judge/images/c.Dockerfile}:
+
+\begin{lenhx}{judge/images/c.Dockerfile}
+FROM debian:bookworm-slim
+RUN apt-get update \
+ && apt-get install -y --no-install-recommends gcc g++ libc6-dev python3 \
+ && rm -rf /var/lib/apt/lists/* \
+ && useradd -u 10000 -M -s /usr/sbin/nologin sv
+COPY runner/runner.py /opt/runner/runner.py
+\end{lenhx}
+
+Đọc như công thức nấu ăn:
+\begin{enumerate}
+  \item \m{FROM}: bắt đầu từ một Debian (họ hàng của Ubuntu) bản thu nhỏ.
+  \item \m{RUN}: cài trình biên dịch gcc, g++ và Python (runner viết bằng Python); tạo người dùng \m{sv} số hiệu 10000 để chạy bài sinh viên.
+  \item \m{COPY}: chép chương trình runner vào trong image.
+\end{enumerate}
+
+Kịch bản \m{judge/build.sh} gọi \m{docker build} để làm hai image từ hai công thức.
+
+\section{Docker rootless}
+
+Bình thường, phần lõi của Docker chạy với quyền \textbf{root} (chủ nhà). Ai điều khiển được Docker thì gần như điều khiển được cả máy. Với mã lạ của sinh viên, rủi ro đó quá lớn.
+
+Ở chế độ \textbf{rootless}, phần lõi Docker chạy bằng tài khoản thường. Bên trong container, chương trình tưởng mình là root, nhưng ra tới máy thật thì chỉ là một người dùng không có quyền gì.
+
+Trên máy bạn có \textbf{hai} Docker cùng chạy. Muốn nói chuyện với Docker rootless, đặt biến \m{DOCKER\_HOST}:
+
+\begin{lenh}
+export DOCKER_HOST=unix:///run/user/1000/docker.sock
+docker images
+unset DOCKER_HOST
+\end{lenh}
+\begin{ketqua}
+REPOSITORY     TAG       IMAGE ID       ...
+judge-c        latest    866ec11a6e24   ...
+judge-python   latest    e298ecfdf93c   ...
+\end{ketqua}
+
+\m{unset DOCKER\_HOST} xóa biến, quay về Docker thường (nơi có PostgreSQL, Redis, S3).
+
+\begin{baitap}{Container đầu tiên}
+Dùng Docker rootless, chạy lệnh \m{gcc --version} bên trong image \m{judge-c}. Sau đó chạy \m{docker ps -a}: container vừa chạy còn không?
+\end{baitap}
+
+\begin{dapan}
+\begin{lenh}
+export DOCKER_HOST=unix:///run/user/1000/docker.sock
+docker run --rm judge-c gcc --version
+docker ps -a
+\end{lenh}
+Dòng đầu in phiên bản gcc của Debian bên trong container, khác với gcc của Ubuntu bên ngoài. Đó chính là ý nghĩa của "đóng gói môi trường".
+
+Nhờ tham số \m{--rm}, container tự xóa khi chạy xong, nên \m{docker ps -a} không còn thấy nó. Máy chấm dùng đúng tham số này để không tích rác.
+\end{dapan}
+
+\begin{baitap}{Thử cắt mạng}
+Chạy một lệnh Python trong \m{judge-python} cố kết nối tới trang \m{example.com}, một lần bình thường và một lần thêm \m{--network none}. So sánh kết quả.
+\end{baitap}
+
+\begin{dapan}
+\begin{lenh}
+export DOCKER_HOST=unix:///run/user/1000/docker.sock
+docker run --rm judge-python \
+  python3 -c "import socket; socket.create_connection(('example.com', 80))"
+docker run --rm --network none judge-python \
+  python3 -c "import socket; socket.create_connection(('example.com', 80))"
+\end{lenh}
+Dấu \m{\textbackslash} ở cuối dòng nghĩa là lệnh còn tiếp ở dòng sau. Lần một không in gì: kết nối tới \m{example.com} thành công. Lần hai báo lỗi kiểu \m{socket.gaierror: ... Temporary failure in name resolution}: container không có mạng, không tìm nổi địa chỉ trang web. Máy chấm luôn dùng \m{--network none}, nên bài nộp không thể tải lời giải từ Internet hay gửi đề ra ngoài.
+\end{dapan}
+
+% =====================================================================
+\chapter{Redis và kho tệp S3}
+\label{ch:redis}
+% =====================================================================
+
+\section{Redis: bảng ghi nhớ siêu nhanh}
+
+\textbf{Redis} lưu dữ liệu trong RAM nên rất nhanh. Dữ liệu dạng \emph{khóa → giá trị}, giống dict Python dùng chung cho mọi chương trình. Đồ án dùng Redis cho ba việc:
+
+\begin{center}
+\begin{tabularx}{\linewidth}{>{\bfseries}l X}
+\toprule
+Việc & Cách làm \\
+\midrule
+Giới hạn tần suất nộp bài & Một khóa \m{rate:submit:<mã sinh viên>} tự biến mất sau 30 giây. \\
+Hàng đợi chấm bài & Stream \m{judge.jobs}: API thêm việc, Worker lấy việc. \\
+Báo "đã chấm xong" & Kênh phát thanh \m{judge.done}: Worker phát, ai đăng ký thì nghe. \\
+\bottomrule
+\end{tabularx}
+\end{center}
+
+\section{Khóa tự hết hạn: giới hạn 1 lần/30 giây}
+
+\begin{lenhx}{Trong backend/app/routers/submissions.py}
+key = f"rate:submit:{user.id}"
+if not r.set(key, 1, nx=True, ex=30):
+    raise HTTPException(429, "Nộp quá nhanh...")
+\end{lenhx}
+
+\begin{itemize}
+  \item \m{nx=True}: chỉ ghi nếu khóa \emph{chưa tồn tại}. Trả về \m{True} nếu ghi được.
+  \item \m{ex=30}: khóa tự xóa sau 30 giây.
+\end{itemize}
+Lần nộp đầu: khóa chưa có, ghi được, cho nộp. Trong 30 giây sau: khóa còn, ghi không được, trả 429. Hết 30 giây: khóa tự mất, nộp tiếp được.
+
+\section{Stream: hàng đợi có xác nhận}
+
+\begin{center}
+\begin{tikzpicture}[node distance=1.2cm]
+  \node[o] (api) {API};
+  \node[oc, right=1.6cm of api, minimum width=5.4cm, minimum height=1cm] (q) {\m{judge.jobs}:\ \ [bài 41]\ [bài 42]\ [bài 43]};
+  \node[ol, right=1.6cm of q] (w) {Worker};
+  \draw[mui] (api) -- node[above,nhan]{XADD} (q);
+  \draw[mui] (q) -- node[above,nhan]{XREADGROUP} (w);
+  \draw[mui] (w.south) -- ++(0,-0.6) -| node[pos=0.25,below,nhan]{XACK: "xong bài 41"} (q.south);
+\end{tikzpicture}
+\end{center}
+
+\begin{enumerate}
+  \item API thêm mã bài nộp vào cuối hàng bằng \m{XADD}.
+  \item Worker lấy việc bằng \m{XREADGROUP}. Việc chưa bị xóa khỏi hàng, chỉ được đánh dấu "đang xử lý".
+  \item Chấm xong và ghi CSDL xong, Worker gửi \m{XACK} để xác nhận.
+\end{enumerate}
+
+\begin{ychinh}[Vì sao cần xác nhận?]
+Nếu Worker chết giữa chừng (mất điện, Docker lỗi), việc chưa được \m{XACK} vẫn nằm trong danh sách "đang xử lý". Sau 120 giây, Worker khác nhận lại việc đó. Giao quá 3 lần vẫn lỗi thì bài được đánh dấu \m{SYSTEM\_ERROR}. Nhờ vậy \textbf{không bài nộp nào bị mất}.
+\end{ychinh}
+
+\section{Mỗi dịch vụ một tài khoản}
+
+Redis của đồ án bắt buộc đăng nhập. Có hai tài khoản: \m{api} (cho máy chủ API) và \m{judge} (cho Worker, chỉ được dùng đúng vài lệnh trên hàng đợi). Mật khẩu nằm trong \m{backend/.env}, do kịch bản \m{scripts/dev\_secrets.py} sinh ngẫu nhiên.
+
+\begin{lenhx}{Xem mật khẩu api trong .env (đừng chia sẻ cho ai)}
+grep REDIS_API_PASSWORD /mnt/d/code/do_an_2/backend/.env
+\end{lenhx}
+
+\begin{lenhx}{Mở redis-cli bằng tài khoản api (thay MAT\_KHAU bằng mật khẩu vừa xem)}
+docker exec -it backend-redis-1 redis-cli --user api --pass MAT_KHAU
+\end{lenhx}
+
+\begin{baitap}{Tự mô phỏng giới hạn tần suất}
+Trong redis-cli, mô phỏng việc một sinh viên nộp bài hai lần liên tiếp: dùng \m{SET} với \m{NX} và \m{EX 30}, rồi xem thời gian còn lại bằng \m{TTL}.
+\end{baitap}
+
+\begin{dapan}
+\begin{lenh}
+SET thu:nop:1 1 NX EX 30
+SET thu:nop:1 1 NX EX 30
+TTL thu:nop:1
+\end{lenh}
+\begin{ketqua}
+OK
+(nil)
+(integer) 24
+\end{ketqua}
+Lần đầu trả \m{OK}: được nộp. Lần hai trả \m{(nil)}: khóa đã có, API sẽ trả 429. \m{TTL} cho biết còn 24 giây; đồ án gửi con số này cho sinh viên trong header \m{Retry-After}. Chờ 30 giây rồi thử lại, lệnh \m{SET} lại trả \m{OK}.
+\end{dapan}
+
+\begin{baitap}{Xem hàng đợi}
+Vẫn trong redis-cli, xem hàng đợi \m{judge.jobs} có bao nhiêu việc từng được thêm vào (\m{XLEN}) và 2 việc gần nhất (\m{XREVRANGE ... COUNT 2}).
+\end{baitap}
+
+\begin{dapan}
+\begin{lenh}
+XLEN judge.jobs
+XREVRANGE judge.jobs + - COUNT 2
+\end{lenh}
+\m{XLEN} in số việc trong stream. \m{XREVRANGE} in mỗi việc gồm một mã thời gian (ví dụ \m{1794820061119-0}) và trường \m{submission\_id} kèm mã bài nộp. Đối chiếu mã đó với bảng \m{submissions} trong CSDL. Thoát redis-cli bằng \m{exit}.
+\end{dapan}
+
+\section{Kho tệp S3}
+
+Tệp dữ liệu kiểm tra có thể lớn (vài MB), không nên nhét vào CSDL. Đồ án lưu chúng trong một \textbf{kho đối tượng} theo chuẩn \textbf{S3} (chuẩn do Amazon đặt ra, nay rất nhiều phần mềm làm theo). Phần mềm cụ thể là \textbf{SeaweedFS}.
+
+\begin{itemize}
+  \item \textbf{Bucket}: một "kho" lớn. Đồ án dùng kho \m{judge-tests}.
+  \item \textbf{Key}: tên của một tệp trong kho, ví dụ \m{tc/3f9a0c...}. Bảng \m{files} trong CSDL ghi key này cùng kích thước, mã băm.
+  \item Hai khóa truy cập: \m{api} được đọc và ghi; \m{judge} chỉ được đọc. Worker bị chiếm cũng không sửa được đề thi.
+\end{itemize}
+
+Mã đọc ghi kho nằm trong \m{backend/app/storage.py}, dùng thư viện \m{boto3}.
+
+% =====================================================================
+\chapter{Tiến trình Linux và Sandbox}
+\label{ch:tientrinh}
+% =====================================================================
+
+Để hiểu máy chấm cho ra TLE, MLE hay RTE thế nào, cần biết một chút về cách Linux chạy chương trình.
+
+\section{Chương trình và tiến trình}
+
+\textbf{Chương trình} là tệp nằm trên đĩa, ví dụ \m{./tong}. \textbf{Tiến trình} (process) là một lần chương trình \emph{đang chạy}. Mỗi tiến trình có một số hiệu riêng gọi là \textbf{PID}.
+
+\begin{lenh}
+ps -ef | head
+\end{lenh}
+
+\m{ps -ef} liệt kê mọi tiến trình, kèm người chạy (cột UID), PID, và PID của tiến trình cha (PPID).
+
+\section{Mã thoát}
+
+Hàm \m{main} của C++ kết thúc bằng \m{return 0}. Số đó là \textbf{mã thoát}: 0 nghĩa là "chạy ổn", khác 0 là "có lỗi". Ngay sau khi một chương trình chạy xong, \m{echo \$?} in mã thoát của nó.
+
+\section{Tín hiệu: cách hệ điều hành "ra lệnh" cho tiến trình}
+
+\textbf{Tín hiệu} (signal) là thông báo hệ điều hành gửi tới tiến trình. Những tín hiệu quan trọng với máy chấm:
+
+\begin{center}
+\begin{tabularx}{\linewidth}{>{\ttfamily}l X l}
+\toprule
+\normalfont\textbf{Tín hiệu} & \textbf{Khi nào} & \textbf{Phán quyết} \\
+\midrule
+SIGSEGV & Truy cập bộ nhớ sai: con trỏ rỗng, mảng vượt chỉ số, đệ quy quá sâu. & RTE \\
+SIGFPE & Chia số nguyên cho 0. & RTE \\
+SIGXCPU & Vượt giới hạn thời gian CPU đã đặt. & TLE \\
+SIGXFSZ & Ghi tệp vượt giới hạn kích thước (in ra quá nhiều). & RTE \\
+SIGKILL & Bị giết ngay, không cãi được. Bộ quản lý bộ nhớ dùng khi hết RAM. & MLE \\
+SIGINT & Bạn bấm \phim{Ctrl}+\phim{C}. & -- \\
+\bottomrule
+\end{tabularx}
+\end{center}
+
+Khi tiến trình chết vì tín hiệu số $n$, cửa sổ lệnh báo mã thoát là $128 + n$. Ví dụ SIGSEGV là số 11, nên mã thoát 139.
+
+\section{Giới hạn tài nguyên (rlimit)}
+
+Linux cho phép đặt giới hạn cho một tiến trình: tối đa bao nhiêu giây CPU, bao nhiêu MB tệp ghi ra, bao nhiêu tệp mở cùng lúc... Trong cửa sổ lệnh, lệnh \m{ulimit} đặt giới hạn cho các chương trình chạy sau đó. Runner của đồ án đặt các giới hạn này bằng hàm \m{resource.setrlimit} của Python.
+
+\section{Tài khoản người dùng}
+
+Mỗi tiến trình chạy dưới danh nghĩa một \textbf{người dùng}, có số hiệu \textbf{uid}. Hai tiến trình khác uid không đọc được tệp riêng của nhau, không giết được nhau.
+
+Trong container chạy bài, runner chạy bằng uid 0, còn chương trình sinh viên bị hạ xuống uid 10000. Vì vậy bài nộp không đọc được thư mục đáp án của runner, không giết được runner để khai man kết quả.
+
+\section{Fork bomb và zombie}
+
+Trong C/C++, hàm \m{fork()} nhân bản tiến trình hiện tại thành hai. Đoạn mã sau gọi là \textbf{fork bomb}:
+
+\begin{lenhx}{Fork bomb: TUYỆT ĐỐI không chạy ngoài Sandbox}
+#include <unistd.h>
+int main() { for (;;) fork(); }
+\end{lenhx}
+
+Số tiến trình nhân đôi liên tục: 1, 2, 4, 8... cho tới khi máy treo. Container chạy bài giới hạn \textbf{64 tiến trình} (\m{--pids-limit 64}) nên fork bomb bị chặn lại.
+
+Tiến trình đã chết nhưng tiến trình cha chưa "nhận tin" (chưa gọi \m{wait}) thì vẫn chiếm một chỗ trong bảng tiến trình. Nó được gọi là \textbf{zombie}. Tuần 8 phát hiện: sau fork bomb, các zombie chiếm hết 64 chỗ, làm test kế tiếp hỏng. Cách sửa: runner (tiến trình số 1 trong container) gọi \m{waitpid} để dọn hết zombie sau mỗi test.
+
+\section{Thứ tự phân loại phán quyết}
+
+Runner đo mỗi test rồi in một dòng JSON, ví dụ:
+
+\begin{ketqua}
+{"test": 1, "cpu_ms": 1843, "wall_ms": 1990, "mem_kb": 8504,
+ "exit_code": null, "signal": 24, "wall_exceeded": false}
+\end{ketqua}
+
+Worker xét theo thứ tự cố định, dừng ở điều kiện đầu tiên đúng (hàm \m{classify} trong \m{backend/app/judge/sandbox.py}):
+
+\begin{enumerate}
+  \item Thời gian CPU vượt giới hạn, hoặc bị SIGXCPU: \textbf{TLE}.
+  \item Chạy quá lâu theo đồng hồ treo tường (ví dụ ngồi chờ \m{sleep}): \textbf{TLE}.
+  \item Bộ nhớ vượt giới hạn, hoặc bị SIGKILL: \textbf{MLE}.
+  \item Bị SIGXFSZ (in ra quá 64 MB): \textbf{RTE}.
+  \item Bị tín hiệu khác, hoặc mã thoát khác 0: \textbf{RTE}.
+  \item Đầu ra khớp đáp án: \textbf{AC}. Còn lại: \textbf{WA}.
+\end{enumerate}
+
+\begin{ychinh}[CPU time và wall time]
+\textbf{Thời gian CPU} là thời gian CPU thực sự làm việc cho chương trình. \textbf{Thời gian thực} (wall time) là thời gian đồng hồ treo tường trôi qua. Chương trình gọi \m{sleep(100)} tốn gần 0 CPU nhưng rất nhiều thời gian thực. Đồ án so TLE theo CPU để công bằng: máy đang bận không làm bài của bạn bị TLE oan.
+\end{ychinh}
+
+\begin{baitap}{Đọc mã thoát}
+Viết chương trình C++ truy cập con trỏ rỗng, biên dịch, chạy, rồi in mã thoát. Giải thích con số.
+\end{baitap}
+
+\begin{dapan}
+\begin{lenhx}{segv.cpp}
+int main() {
+    int *p = nullptr;
+    return *p;       // đọc ô nhớ số 0: không được phép
+}
+\end{lenhx}
+\begin{lenh}
+g++ -o segv segv.cpp
+./segv
+echo $?
+\end{lenh}
+\begin{ketqua}
+Segmentation fault (core dumped)
+139
+\end{ketqua}
+$139 = 128 + 11$, và 11 là số của SIGSEGV. Trong máy chấm, runner ghi \m{"signal": 11} và Worker phân loại là \textbf{RTE}, ghi chú \m{SIGSEGV}.
+\end{dapan}
+
+\begin{baitap}{Tự làm giới hạn thời gian}
+Viết chương trình lặp vô hạn. Chạy nó sau khi đặt \m{ulimit -t 1} (tối đa 1 giây CPU) trong một cửa sổ lệnh \emph{con} (gõ \m{bash} trước, để giới hạn không ảnh hưởng cửa sổ chính). Chuyện gì xảy ra?
+\end{baitap}
+
+\begin{dapan}
+\begin{lenhx}{loop.cpp}
+int main() { for (;;); }
+\end{lenhx}
+\begin{lenh}
+g++ -o loop loop.cpp
+bash
+ulimit -t 1
+./loop
+echo $?
+exit
+\end{lenh}
+\begin{ketqua}
+CPU time limit exceeded (core dumped)
+152
+\end{ketqua}
+Sau khoảng 1 giây, hệ điều hành gửi SIGXCPU (số 24) và chương trình dừng: $152 = 128 + 24$. Đây đúng là cơ chế runner dùng để chặn bài lặp vô hạn, kết quả \textbf{TLE}. Lệnh \m{exit} cuối cùng thoát khỏi cửa sổ lệnh con, bỏ giới hạn.
+\end{dapan}
+
+\begin{baitap}{Tự phân loại phán quyết}
+Giới hạn của bài: TL = 1000 ms, ML = 65536 KB. Phân loại các kết quả runner sau (giả sử đầu ra đều khớp đáp án nếu chạy tới được bước so khớp):
+\begin{enumerate}
+  \item \m{cpu\_ms=120, mem\_kb=9000, exit\_code=0, signal=null, wall\_exceeded=false}
+  \item \m{cpu\_ms=3, mem\_kb=8600, exit\_code=null, signal=9, wall\_exceeded=true}
+  \item \m{cpu\_ms=150, mem\_kb=70000, exit\_code=null, signal=9, wall\_exceeded=false}
+  \item \m{cpu\_ms=40, mem\_kb=8500, exit\_code=1, signal=null, wall\_exceeded=false}
+\end{enumerate}
+\end{baitap}
+
+\begin{dapan}
+\begin{enumerate}
+  \item \textbf{AC}: không vượt gì, thoát bình thường, đầu ra khớp.
+  \item \textbf{TLE}: CPU thấp nhưng \m{wall\_exceeded} đúng, tức chương trình ngồi chờ quá lâu và bị runner giết (signal 9). Điều kiện 2 đúng trước điều kiện 3.
+  \item \textbf{MLE}: 70000 > 65536 KB, và bị SIGKILL do hết bộ nhớ.
+  \item \textbf{RTE}: mã thoát 1 (chương trình tự \m{return 1}). Dù đầu ra có đúng, mã thoát khác 0 vẫn là lỗi.
+\end{enumerate}
+\end{dapan}
+
+% =====================================================================
+\chapter{Judge Worker và runner: đọc mã từng bước}
+\label{ch:worker}
+% =====================================================================
+
+Chương này đi theo một bài nộp, từ lúc Worker nhận việc tới lúc có điểm, chỉ ra đoạn mã tương ứng.
+
+\section{Ba tệp chính}
+
+\begin{center}
+\begin{tabularx}{\linewidth}{>{\ttfamily}l X}
+\toprule
+\normalfont\textbf{Tệp} & \textbf{Vai trò} \\
+\midrule
+backend/app/judge/worker.py & Vòng lặp lấy việc từ hàng đợi; đọc CSDL; tải test; ghi kết quả. \\
+backend/app/judge/sandbox.py & Gọi \m{docker run} hai lần (biên dịch, chạy); phân loại phán quyết; so khớp đầu ra. \\
+judge/runner/runner.py & Chạy \emph{bên trong} container: chạy từng test, đo thời gian, bộ nhớ. \\
+\bottomrule
+\end{tabularx}
+\end{center}
+
+\section{Vòng đời trạng thái của bài nộp}
+
+\begin{center}
+\begin{tikzpicture}[node distance=0.55cm, every node/.style={font=\small}]
+  \node[o] (p) {PENDING};
+  \node[o, right=of p] (q) {QUEUED};
+  \node[oc, right=of q] (c) {COMPILING};
+  \node[oc, right=of c] (r) {RUNNING};
+  \node[ol, right=of r] (j) {JUDGED};
+  \draw[mui] (p) -- (q); \draw[mui] (q) -- (c); \draw[mui] (c) -- (r); \draw[mui] (r) -- (j);
+  \node[nhan, below=0.25cm of p, text width=2.2cm] {API ghi CSDL};
+  \node[nhan, below=0.25cm of q, text width=2.2cm] {đã vào hàng đợi};
+  \node[nhan, below=0.25cm of c, text width=2.2cm] {Worker nhận, đang biên dịch};
+  \node[nhan, below=0.25cm of r, text width=2.2cm] {đang chạy test};
+  \node[nhan, below=0.25cm of j, text width=2.2cm] {có điểm};
+\end{tikzpicture}
+\end{center}
+
+Lỗi hệ thống lặp lại quá 3 lần thì bài chuyển sang \m{SYSTEM\_ERROR}.
+
+\section{Bước 1: Worker nhận việc và chuẩn bị}
+
+Hàm \m{judge} trong \m{worker.py}:
+\begin{enumerate}
+  \item Đọc bài nộp từ CSDL. Nếu đã \m{JUDGED} (việc bị giao lại) thì bỏ qua.
+  \item Đọc giới hạn thời gian, bộ nhớ của bài và danh sách test.
+  \item Đổi trạng thái thành \m{COMPILING}.
+  \item Tải các tệp \m{.in}, \m{.out} từ kho S3 bằng khóa chỉ-đọc.
+  \item Gọi \m{sandbox.run(...)}.
+\end{enumerate}
+
+\section{Bước 2: Thư mục job}
+
+\m{sandbox.run} tạo một thư mục tạm riêng cho bài nộp, gồm:
+
+\begin{center}
+\begin{tabularx}{\linewidth}{>{\ttfamily}l l X}
+\toprule
+\normalfont\textbf{Thư mục} & \textbf{Gắn vào container?} & \textbf{Chứa} \\
+\midrule
+src/ & Có, chỉ đọc, chỉ lúc biên dịch & Mã nguồn sinh viên \\
+box/ & Có & Tệp chạy được sau khi biên dịch \\
+in/ & Có, chỉ đọc & Dữ liệu vào \m{1.in}, \m{2.in}... \\
+out/ & Có & Đầu ra của sinh viên \m{1.out}, \m{2.out}... \\
+expected/ & \textbf{Không bao giờ} & Đáp án đúng \\
+\bottomrule
+\end{tabularx}
+\end{center}
+
+\section{Bước 3: Container biên dịch}
+
+Với C/C++, Worker chạy một container chỉ để biên dịch, bằng uid 10000, tối đa 10 giây và 512 MB:
+
+\begin{ketqua}
+docker run --rm --network none --read-only --cap-drop ALL ...
+  --user 10000:10000 --memory 512m -v .../src:/src:ro -v .../box:/box
+  judge-c timeout -s KILL 10 g++ -O2 -std=c++17 -o /box/main /src/main.cpp
+\end{ketqua}
+
+Biên dịch lỗi thì dừng ở đây với \textbf{CE}, lưu 4 KB thông báo lỗi. Bài Python không có bước này; runner kiểm tra cú pháp thay.
+
+\section{Bước 4: Container chạy và các tham số an toàn}
+
+\begin{center}
+\begin{tabularx}{\linewidth}{>{\ttfamily}l X}
+\toprule
+\normalfont\textbf{Tham số} & \textbf{Chặn điều gì} \\
+\midrule
+--network none & Kết nối mạng: tải lời giải, gửi đề ra ngoài, tấn công CSDL. \\
+--read-only & Sửa thư viện, trình biên dịch để phá bài sau. \\
+--cap-drop ALL & Bỏ mọi đặc quyền; chỉ trả lại 3 quyền runner cần (đổi uid, giết tiến trình). \\
+--security-opt seccomp=... & Chặn các lời gọi hệ thống nguy hiểm như \m{ptrace} (đọc bộ nhớ tiến trình khác). \\
+--memory ML+64m & Chiếm hết RAM máy chấm. \\
+--pids-limit 64 & Fork bomb. \\
+--cpus 1 & Một bài làm chậm bài khác. \\
+--rm & Rác tích tụ sau mỗi lần chấm. \\
+\bottomrule
+\end{tabularx}
+\end{center}
+
+\section{Bước 5: Runner chạy từng test}
+
+Trong \m{judge/runner/runner.py}, với mỗi test thứ $i$:
+\begin{enumerate}
+  \item Mở \m{/in/i.in} làm đầu vào, tạo \m{/out/i.out} làm đầu ra (giống \m{< 1.in > 1.out} ở Chương~\ref{ch:caidat}).
+  \item Tạo tiến trình con, đặt rlimit, hạ xuống uid 10000, chạy chương trình.
+  \item Bấm giờ thời gian thực; quá $2 \times \text{TL} + 1$ giây thì giết.
+  \item Chờ tiến trình con kết thúc bằng \m{os.wait4}, lấy thời gian CPU và bộ nhớ.
+  \item Diệt mọi tiến trình sót của uid 10000, dọn zombie.
+  \item In một dòng JSON kết quả.
+\end{enumerate}
+
+\section{Bước 6: Chấm điểm}
+
+Worker đọc các dòng JSON, phân loại từng test, so \m{out/i.out} với \m{expected/i.out} (bỏ qua khoảng trắng cuối dòng và dòng trống cuối tệp). Sau đó:
+
+\[
+\text{điểm} = \text{điểm tối đa} \times \frac{\text{tổng trọng số các test AC}}{\text{tổng trọng số mọi test}}
+\]
+
+Phán quyết tổng: \textbf{AC} nếu mọi test AC; nếu không, là phán quyết của \textbf{test sai đầu tiên}. Tất cả được ghi trong \emph{một} giao dịch CSDL, rồi Worker gửi \m{XACK} và phát sự kiện \m{judge.done}.
+
+\begin{baitap}{Tính điểm}
+Bài tối đa 10 điểm, 4 test có trọng số 1, 1, 2, 4. Kết quả lần lượt: AC, AC, WA, AC. Tính điểm và phán quyết tổng.
+\end{baitap}
+
+\begin{dapan}
+Tổng trọng số: $1 + 1 + 2 + 4 = 8$. Trọng số các test AC: $1 + 1 + 4 = 6$.
+
+Điểm: $10 \times 6/8 = 7{,}5$, lưu là \m{7.50}.
+
+Phán quyết tổng: \textbf{WA}, vì test sai đầu tiên (test 3) là WA. Cột \m{judge\_message} để trống vì WA không có ghi chú thêm; nếu test 3 là RTE, cột này sẽ ghi \m{Test 3: SIGSEGV}.
+\end{dapan}
+
+\begin{baitap}{Vì sao không đưa đáp án vào container?}
+Giả sử Worker gắn cả thư mục \m{expected/} vào container, chỉ đọc. Một sinh viên có thể gian lận thế nào?
+\end{baitap}
+
+\begin{dapan}
+Bài nộp chỉ cần mở tệp \m{/expected/1.out} rồi in nguyên nội dung ra: đầu ra luôn khớp, được AC mọi test mà không cần giải bài. Chỉ đọc không giúp được gì, vì gian lận chỉ cần \emph{đọc}.
+
+Đồ án không bao giờ gắn \m{expected/}: so khớp diễn ra bên ngoài, trong Worker. Kể cả khi phá được runner trong container, cũng không có đáp án nào để lấy.
+\end{dapan}
+
+\begin{baitap}{Lần theo một bài nộp thật}
+Bật máy chủ và Worker (Chương~\ref{ch:demo}), nộp một bài, rồi xem nhật ký của Worker. Trong CSDL, xem các dòng của bảng \m{test\_results} thuộc bài nộp đó.
+\end{baitap}
+
+\begin{dapan}
+Nhật ký Worker in dòng dạng:
+\begin{ketqua}
+2026-11-12 01:05:07,354 INFO Bài 2: AC 10.00 điểm (1.36 s)
+\end{ketqua}
+Trong psql (Chương~\ref{ch:csdl}), với bài nộp số 2:
+\begin{lenhx}{SQL}
+SELECT t.ordinal, r.verdict, r.time_ms, r.memory_kb
+FROM test_results r
+JOIN test_cases t ON t.id = r.test_case_id
+WHERE r.submission_id = 2
+ORDER BY t.ordinal;
+\end{lenhx}
+Mỗi test một dòng: phán quyết, thời gian CPU (ms), bộ nhớ (KB).
+\end{dapan}
+
+% =====================================================================
+\chapter{Bài đại số động: AlgebraGrader}
+\label{ch:algebra}
+% =====================================================================
+
+\section{Bài toán}
+
+Giảng viên ra một \textbf{mẫu đề} có biến, ví dụ: tính $\displaystyle\int_0^{a} x^{n}\,dx$ với $a$ là số nguyên từ 1 đến 5, $n$ thuộc $\{1, 2, 3\}$. Đáp án: $\dfrac{a^{n+1}}{n+1}$.
+
+Mỗi sinh viên nhận \textbf{một bộ số riêng}, nên không chép đáp án của bạn được. Mã nằm trong \m{backend/app/algebra.py}.
+
+\section{Ba loại biến}
+
+\begin{center}
+\begin{tabularx}{\linewidth}{>{\ttfamily}l X >{\ttfamily}l}
+\toprule
+\normalfont\textbf{Loại} & \textbf{Ý nghĩa} & \normalfont\textbf{Ví dụ cấu hình} \\
+\midrule
+RANGE & Số từ min tới max, bước step & \{"min": 1, "max": 5, "step": 1\} \\
+SET & Chọn một trong danh sách & \{"values": [1, 2, 3]\} \\
+FUNCTION & Tính từ các biến trước & \{"expr": "a + 1/2"\} \\
+\bottomrule
+\end{tabularx}
+\end{center}
+
+\section{Hạt giống: mở lại vẫn là đề cũ}
+
+Máy tính không thật sự ngẫu nhiên. Bộ sinh số ngẫu nhiên khởi đầu từ một con số gọi là \textbf{hạt giống} (seed): cùng hạt giống thì luôn ra cùng dãy số.
+
+Đồ án lấy hạt giống từ \emph{mã bài} và \emph{mã sinh viên} qua hàm băm SHA-256. Vì vậy:
+\begin{itemize}
+  \item Cùng sinh viên, cùng bài: mở lại bao nhiêu lần vẫn đúng đề cũ.
+  \item Sinh viên khác: hạt giống khác, đề khác.
+\end{itemize}
+
+\section{Loại "bad seed"}
+
+Có bộ số làm đáp án vô nghĩa: chia cho 0, logarit của 0, căn số âm. Khi đó hệ thống thử hạt giống kế tiếp, tối đa 20 lần. Hết 20 lần vẫn hỏng thì báo lỗi 409 để giảng viên sửa miền giá trị.
+
+\section{Vì sao không dùng eval?}
+
+Python có hàm \m{eval} tính một chuỗi như mã Python: \m{eval("2+3")} cho 5. Dùng nó chấm đáp án sinh viên thì rất nguy hiểm:
+
+\begin{canhbao}
+Sinh viên gõ đáp án \m{\_\_import\_\_('os').system('rm -rf /')}, \m{eval} sẽ \textbf{chạy lệnh xóa ổ đĩa} trên máy chủ.
+\end{canhbao}
+
+Đồ án tự viết bộ phân tích: đọc đáp án thành \textbf{cây cú pháp}, rồi duyệt từng nút, chỉ chấp nhận những nút trong \textbf{danh sách trắng}: số, tên biến đã khai báo, \m{pi}, \m{E}, các phép \m{+ - * / **}, và 14 hàm toán học như \m{sqrt}, \m{sin}, \m{log}. Gặp bất cứ thứ gì khác là từ chối.
+
+\begin{center}
+\begin{tikzpicture}[level distance=1.1cm, sibling distance=2.4cm, every node/.style={o, font=\ttfamily\small}]
+  \node {/}
+    child {node {**}
+      child {node {a}}
+      child {node {+}
+        child {node {n}}
+        child {node {1}}}}
+    child {node {+}
+      child {node {n}}
+      child {node {1}}};
+\end{tikzpicture}
+
+\small Cây cú pháp của \m{a**(n+1)/(n+1)}
+\end{center}
+
+\section{Phát hiện tuần 8: SymPy bị treo}
+
+Ban đầu, giá trị đáp án được tính bằng hàm \m{evalf} của thư viện toán SymPy. Thử với các đáp án "bẫy":
+
+\begin{center}
+\begin{tabular}{>{\ttfamily}l l}
+\toprule
+\normalfont\textbf{Đáp án sinh viên gõ} & \textbf{evalf của SymPy} \\
+\midrule
+9**9**9 & 0,002 giây \\
+9**9**9**9 & \textbf{treo hơn 5 giây} \\
+exp(exp(exp(100))) & \textbf{treo hơn 5 giây} \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+Một vài đáp án như vậy là treo cả máy chủ. Đồ án đổi sang \textbf{tự tính bằng số thực} (kiểu \m{double} quen thuộc của C++): số quá lớn thì báo tràn ngay, dưới 0,5 giây.
+
+\section{So khớp có sai số}
+
+Số thực máy tính không chính xác tuyệt đối (thử in \m{0.1 + 0.2} trong Python). Vì vậy đáp án đúng khi:
+
+\[
+|\text{đáp án} - \text{nghiệm}| \le \varepsilon \cdot \max(1, |\text{nghiệm}|)
+\]
+
+với $\varepsilon$ do giảng viên đặt, mặc định $10^{-6}$. Đây là \textbf{sai số tương đối}: nghiệm lớn thì cho phép lệch nhiều hơn theo tỉ lệ.
+
+\begin{baitap}{Thế tham số vào đề}
+Mẫu đề \m{\textbackslash int\_0\^{}\{a\} x\^{}\{n\}\textbackslash,dx}, tham số của sinh viên là $a = 3$, $n = 2$. Đề hiển thị ra sao, và nghiệm là bao nhiêu?
+\end{baitap}
+
+\begin{dapan}
+Hàm \m{render} thay \m{\{a\}} bằng \m{\{3\}} và \m{\{n\}} bằng \m{\{2\}}, giữ nguyên dấu ngoặc. Đề hiển thị: $\displaystyle\int_0^{3} x^{2}\,dx$.
+
+Nghiệm: $\dfrac{3^{3}}{3} = 9$. Sinh viên gõ \m{9}, \m{27/3} hay \m{3**2} đều được chấm đúng, vì đồ án so sánh \emph{giá trị số}, không so sánh chữ.
+\end{dapan}
+
+\begin{baitap}{Sai số tương đối}
+Với $\varepsilon = 10^{-6}$, đáp án nào được chấm đúng?
+\begin{enumerate}
+  \item Nghiệm $1{,}5$; sinh viên gõ \m{1.5000001}.
+  \item Nghiệm $1{,}5$; sinh viên gõ \m{1.51}.
+  \item Nghiệm $1\,000\,000$; sinh viên gõ \m{1000000.9}.
+\end{enumerate}
+\end{baitap}
+
+\begin{dapan}
+\begin{enumerate}
+  \item Sai lệch $10^{-7}$, cho phép $10^{-6} \times \max(1; 1{,}5) = 1{,}5 \times 10^{-6}$. \textbf{Đúng}.
+  \item Sai lệch $0{,}01$, lớn hơn nhiều mức cho phép. \textbf{Sai}.
+  \item Sai lệch $0{,}9$, cho phép $10^{-6} \times 10^{6} = 1$. \textbf{Đúng}. Đó là tác dụng của sai số tương đối: với số lớn, lệch 0,9 vẫn là rất nhỏ so với độ lớn của nghiệm.
+\end{enumerate}
+\end{dapan}
+
+\begin{baitap}{Thử bộ phân tích an toàn}
+Trong thư mục backend, môi trường ảo đã bật, mở \m{python3} và thử hàm \m{parse\_math} với \m{"sqrt(2)*pi"}, \m{"\_\_import\_\_('os')"} và \m{"9**9**9**9"} (rồi gọi \m{evaluate} với kết quả).
+\end{baitap}
+
+\begin{dapan}
+\begin{lenhx}{python3}
+from app.algebra import parse_math, evaluate
+print(evaluate(parse_math("sqrt(2)*pi", set()), {}))
+parse_math("__import__('os')", set())
+evaluate(parse_math("9**9**9**9", set()), {})
+\end{lenhx}
+\begin{ketqua}
+4.442882938158366
+ValueError: Không cho phép trong biểu thức: __import__('os')
+ValueError: Biểu thức không có giá trị xác định
+\end{ketqua}
+Dòng 1 tính đúng $\sqrt{2}\pi$. Dòng 2 bị chặn ngay ở bước phân tích vì gọi hàm ngoài danh sách trắng. Dòng 3 phân tích được (cú pháp hợp lệ) nhưng bị từ chối khi tính, vì tràn số, ngay lập tức chứ không treo.
+\end{dapan}

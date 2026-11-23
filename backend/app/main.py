@@ -1,6 +1,6 @@
 from fastapi import FastAPI
 
-from app.routers import assignments, auth, classrooms, similarity, submissions, testcases
+from app.routers import assignments, auth, bank, classrooms, live, posts, similarity, submissions, testcases
 
 app = FastAPI(
     title="Hệ thống chấm điểm và quản lý bài tập/lớp học",
@@ -13,6 +13,9 @@ app.include_router(assignments.router)
 app.include_router(testcases.router)
 app.include_router(submissions.router)
 app.include_router(similarity.router)
+app.include_router(live.router)
+app.include_router(bank.router)
+app.include_router(posts.router)
 
 
 @app.get("/health", tags=["Hệ thống"])

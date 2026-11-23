@@ -2,6 +2,7 @@
 
 from app.models import StudentAssignment
 from app.similarity import fingerprint, similarity, tokens
+from tests.test_assignments import setup  # noqa: F401 (fixture)
 from tests.test_submissions import add_test, coding, submit  # noqa: F401 (fixture)
 
 ORIGINAL = """

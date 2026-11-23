@@ -1,7 +1,5 @@
 """Test case của bài lập trình: tệp .in/.out lưu trên kho S3, siêu dữ liệu trong bảng files/test_cases."""
 
-import hashlib
-import uuid
 from decimal import Decimal
 from typing import Annotated
 
@@ -10,8 +8,8 @@ from sqlalchemy import delete, exists, func, select
 
 from app import storage
 from app.deps import DB, NOT_FOUND, Lecturer
-from app.models import MAX_FILE_BYTES, File, Submission, TestCase, User
-from app.routers.assignments import visible_assignment
+from app.models import File, Submission, TestCase, User
+from app.routers.assignments import add_test_case, read_upload, visible_assignment
 from app.schemas import TestCaseOut
 
 router = APIRouter(tags=["Test case"])
@@ -24,13 +22,6 @@ def _owned_coding(db: DB, assignment_id: int, user: User):
     if a.type != "CODING":
         raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, "Chỉ bài CODING có test case")
     return a
-
-
-def _read(upload: UploadFile) -> bytes:
-    data = upload.file.read(MAX_FILE_BYTES + 1)
-    if len(data) > MAX_FILE_BYTES:
-        raise HTTPException(status.HTTP_413_CONTENT_TOO_LARGE, f"Tệp {upload.filename} vượt 50 MB")
-    return data
 
 
 def _out(tc: TestCase, sizes: dict[int, int]) -> TestCaseOut:
@@ -51,19 +42,11 @@ def upload_test_case(
 ):
     a = _owned_coding(db, assignment_id, user)
     files = []
-    for upload in (input, output):
-        data = _read(upload)
-        f = File(uploader_id=user.id, storage_key=f"tc/{uuid.uuid4().hex}", original_name=upload.filename or "test",
-                 mime_type="text/plain", size_bytes=len(data), sha256=hashlib.sha256(data).hexdigest())
-        storage.put(f.storage_key, data)
-        files.append(f)
     try:
-        db.add_all(files)
-        db.flush()
+        for upload in (input, output):
+            files.append(storage.save_file(user.id, upload.filename or "test", read_upload(upload), "tc"))
         ordinal = 1 + (db.scalar(select(func.max(TestCase.ordinal)).where(TestCase.assignment_id == a.id)) or 0)
-        tc = TestCase(assignment_id=a.id, ordinal=ordinal, input_file_id=files[0].id, output_file_id=files[1].id,
-                      weight=weight, is_sample=is_sample)
-        db.add(tc)
+        tc = add_test_case(db, a.id, ordinal, files[0], files[1], weight, is_sample)
         db.commit()
         db.refresh(tc)
     except Exception:

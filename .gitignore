@@ -6,6 +6,10 @@ __pycache__/
 *.pyc
 .pytest_cache/
 
+# Frontend
+node_modules/
+frontend/dist/
+
 # Tep sinh ra khi bien dich LaTeX
 *.aux
 *.fdb_latexmk
@@ -18,3 +22,12 @@ __pycache__/
 # Mat khau dich vu sinh boi scripts/dev_secrets.py
 backend/docker/redis-users.acl
 backend/docker/s3.json
+
+# Danh sach tai khoan/mat khau thu (khong commit)
+tai_khoan*.md
+
+# Do thi graphify sinh tu dong (lam lai bang /graphify --update)
+graphify-out/
+
+# Ban sao repo rieng github.com/thangthichdua/hust-math-exam-generator (khong nhung vao repo nay)
+do_an_1/App/App/

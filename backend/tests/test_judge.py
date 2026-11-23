@@ -69,6 +69,18 @@ def test_accepted_c_and_python(client, task):
     assert s["verdict"] == "AC"
 
 
+def test_progress_events_in_order(client, task):
+    """Tuần 10: COMPILING -> RUNNING 0/3 -> 1/3 -> 2/3 -> 3/3, rồi sự kiện JUDGED; mọi sự kiện mang student_id."""
+    a, [(sv, sid), _] = task
+    s = submit(client, sv, a, language="PYTHON", source_code=PY_SUM).json()
+    events = []
+    done = worker.judge(JudgeSession, s3, s["id"], notify=events.append)
+    assert [(e["judge_status"], e.get("done")) for e in events] == [
+        ("COMPILING", None), ("RUNNING", 0), ("RUNNING", 1), ("RUNNING", 2), ("RUNNING", 3)]
+    assert all(e["student_id"] == sid and e["submission_id"] == s["id"] for e in events + [done])
+    assert done["judge_status"] == "JUDGED" and done["verdict"] == "AC"
+
+
 def test_partial_score_by_weight(client, task):
     a, [(sv, _), _] = task
     # int 32 bit tràn ở test 3 (trọng số 2/4): đúng 2 test đầu -> 10 * 2/4 = 5 điểm

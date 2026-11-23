@@ -1,0 +1,81 @@
+\documentclass{article}
+\usepackage[utf8]{vietnam}
+\usepackage{amsmath}
+\usepackage{amsfonts}
+\usepackage{amssymb}
+\usepackage{enumitem}
+\usepackage{xcolor}
+\usepackage{titlesec}
+
+% Định nghĩa màu cho code inline
+\definecolor{light-gray}{gray}{0.95}
+\newcommand{\code}[1]{\colorbox{light-gray}{\texttt{#1}}}
+
+\titleformat{\section}{\normalfont\Large\bfseries}{Giai đoạn \thesection:}{0.5em}{}
+
+\begin{document}
+
+\section{Nâng cấp "Bộ não" Lưu trữ (Database Refactoring)}
+\textbf{Mục tiêu:} Mở rộng cơ sở dữ liệu để chứa được nhiều loại câu hỏi và đáp án.
+
+Chúng ta không thể sinh trắc nghiệm nếu CSDL chỉ có 1 cột cho câu hỏi tự luận.
+
+\begin{enumerate}
+    \item \textbf{Thêm cột \code{question\_type}:} Định nghĩa các loại câu hỏi: \code{TuLuan} (Tự luận), \code{Trac nghiem 1} (Một đáp án đúng), \code{Trac nghiem nhieu} (Nhiều đáp án), \code{LyThuyet} (Lý thuyết).
+    \item \textbf{Thêm cột \code{options\_template}:} Lưu trữ một chuỗi JSON chứa khuôn mẫu cho 4 đáp án A, B, C, D (dùng cho trắc nghiệm).
+    \item \textbf{Thêm cột \code{solution\_logic}:} Lưu trữ "gợi ý" cho thuật toán biết phải dùng hàm nào của SymPy để giải bài này (VD: lưu chữ \code{"maclaurin"} hoặc \code{"fourier\_sine"}).
+    \item \textbf{Cập nhật Tab "Kho Dữ Liệu":} Đảm bảo bảng hiển thị đúng loại câu hỏi và cho phép chỉnh sửa các trường dữ liệu mới này.
+\end{enumerate}
+
+---
+
+\section{Xây dựng "Nhà máy" Sinh hàm kiểm soát Độ khó (Smart Randomizer)}
+\textbf{Mục tiêu:} Rời bỏ việc gõ tay hàm $f(x)$ cố định. Dạy cho ứng dụng cách tự ghép nối các "mảnh lego" toán học.
+
+Thay vì bắt bạn nhập \code{1 / ((n+k)*(n+k+1))}, ứng dụng sẽ tự tạo ra nó.
+
+\begin{enumerate}
+    \item \textbf{Tạo file \code{math\_engine.py} riêng biệt:} Tách biệt hoàn toàn phần toán học khỏi phần giao diện (\code{main.py}).
+    \item \textbf{Xây dựng Ngân hàng Hàm con (Function Pools):} Khai báo các mảng chứa hàm cơ bản đã được kiểm duyệt mức độ an toàn.
+    \begin{itemize}
+        \item \textit{Pool Đa thức:} $n, n^2, 2n + 1, n^2 + n \dots$
+        \item \textit{Pool Siêu việt:} $\sin(n), \cos(n), e^n, \ln(n) \dots$
+    \end{itemize}
+    \item \textbf{Tạo Cấu trúc Mẫu (Templates):} Viết các hàm trộn (Mixer). Ví dụ, cấu trúc cho \textit{Chuỗi phân thức} là \code{Pool Đa thức 1 / Pool Đa thức 2}.
+    \item \textbf{Viết thuật toán Sinh nhiễu (Distractor Generator):} Viết code để tạo ra các đáp án sai có logic (VD: Đáp án A đúng, Đáp án B là A nhưng sai dấu, Đáp án C là A nhưng lệch bậc $n$).
+\end{enumerate}
+
+---
+
+\section{Tích hợp "Gia sư" SymPy (Solver \& Answer Key)}
+\textbf{Mục tiêu:} Ứng dụng tự động giải bài toán nó vừa tạo ra và xuất file Đáp án.
+
+\begin{enumerate}
+    \item \textbf{Kết nối Solver:} Dựa vào cột \code{solution\_logic} ở Giai đoạn 1, gọi đúng hàm giải của thư viện \code{sympy}.
+    \begin{itemize}
+        \item Nếu là chuỗi số: Dùng \code{sp.summation()} hoặc test hội tụ.
+        \item Nếu là Maclaurin: Dùng \code{sp.series()}.
+    \end{itemize}
+    \item \textbf{Xử lý Lý thuyết (Logic Engine):} Với câu hỏi lý thuyết không tính toán được bằng SymPy, tạo ra bộ quy tắc logic (If/Else) gán sẵn vào mã nguồn để xác định tính đúng sai dựa trên tham số ngẫu nhiên.
+    \item \textbf{Nâng cấp hàm xuất PDF:} Viết lại hàm \code{export\_pdf} để mỗi khi chạy, nó tạo ra 2 file: \code{De\_Thi\_Ma\_101.pdf} và \code{Dap\_An\_Ma\_101.pdf}.
+\end{enumerate}
+
+---
+
+\section{Nâng cấp Trải nghiệm Giao diện (UI/UX Integration)}
+\textbf{Mục tiêu:} Đưa tất cả sức mạnh bên dưới lên màn hình để người dùng thao tác dễ dàng.
+
+\begin{enumerate}
+    \item \textbf{Đập đi xây lại Tab 2 (Trình soạn thảo):}
+    \begin{itemize}
+        \item Khi người dùng chọn loại câu "Trắc nghiệm", giao diện tự hiện thêm 4 ô nhập khuôn mẫu đáp án A, B, C, D.
+        \item Thay vì nhập tay hàm $f(x)$, thêm nút "Chèn khối đa thức", "Chèn khối lượng giác" để tạo template.
+    \end{itemize}
+    \item \textbf{Nâng cấp Tab 1 (Tạo đề thi):}
+    \begin{itemize}
+        \item Thêm thanh trượt (Slider) để giảng viên chọn tỷ lệ: "Bao nhiêu \% Tự luận, bao nhiêu \% Trắc nghiệm?".
+    \end{itemize}
+    \item \textbf{Hoàn thiện luồng kiểm thử (Preview):} Đảm bảo tính năng xem trước (Real-time Preview) hiển thị được cả câu hỏi, 4 đáp án và lời giải nháp trước khi lưu.
+\end{enumerate}
+
+\end{document}

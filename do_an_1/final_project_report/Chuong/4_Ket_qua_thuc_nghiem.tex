@@ -1,0 +1,109 @@
+% !TeX root = ../DoAn.tex
+
+% Chương 3 đã trình bày các cơ sở lý thuyết và công nghệ cốt lõi được sử dụng. Dựa trên các công nghệ đó, chương này sẽ đi sâu vào việc phân tích và thiết kế hệ thống phần mềm "HUST Math Exam Generator". Nội dung chương bao gồm thiết kế kiến trúc tổng thể, mô hình cơ sở dữ liệu, thiết kế giao diện người dùng, đồng thời trình bày các kết quả triển khai và đánh giá thực nghiệm sau khi hoàn thiện ứng dụng.
+
+\section{Thiết kế kiến trúc hệ thống}
+\subsection{Lựa chọn kiến trúc phần mềm}
+Phần mềm được thiết kế theo mô hình ứng dụng máy tính để bàn độc lập (Standalone Desktop Application). Để đảm bảo tính dễ bảo trì và khả năng mở rộng, kiến trúc hệ thống được chia thành 4 phân hệ (Layer) phân tách rõ ràng nhiệm vụ:
+\begin{itemize}
+    \item \textbf{Phân hệ Giao diện (UI Layer):} Được xây dựng bằng thư viện CustomTkinter, quản lý các tab tương tác, nhận dữ liệu đầu vào và hiển thị phản hồi cho người dùng.
+    \item \textbf{Phân hệ Logic Toán học (Math Engine Layer):} Nơi chứa các thuật toán cốt lõi. Phân hệ này nhận chuỗi văn bản từ UI, phân tích cú pháp, sinh số ngẫu nhiên có kiểm soát (Seeded RNG), sử dụng SymPy để tính toán kết quả và dùng Regex để định dạng tối giản mã LaTeX.
+    \item \textbf{Phân hệ Dữ liệu (Data Layer):} Quản lý việc kết nối, truy xuất và cập nhật dữ liệu với tệp tin SQLite cục bộ thông qua các lệnh SQL được tối ưu hóa bộ lọc.
+    \item \textbf{Phân hệ Biên dịch (Compiler Layer):} Đảm nhiệm việc tổng hợp các chuỗi LaTeX rời rạc thành một cấu trúc tài liệu hoàn chỉnh, lưu thành tệp .tex và gọi tiến trình hệ điều hành (pdflatex) để kết xuất ra tệp PDF.
+\end{itemize}
+
+% CHÚ Ý: BẠN HÃY TỰ VẼ 1 SƠ ĐỒ KIẾN TRÚC GỒM 4 KHỐI TRÊN, LƯU THÀNH Arch.png VÀ BỎ DẤU % Ở HÌNH DƯỚI NHÉ:
+% \begin{figure}[H]
+%     \centering
+%     \includegraphics[width=0.8\linewidth]{Hinhve/Arch.png}
+%     \caption{Sơ đồ kiến trúc tổng thể của hệ thống}
+%     \label{fig:architecture}
+% \end{figure}
+
+\section{Thiết kế cơ sở dữ liệu}
+Do tính chất đặc thù của câu hỏi Toán học động, hệ thống không chỉ lưu trữ văn bản thuần túy mà còn phải lưu trữ các tập luật (logic rules) và cấu hình tham số. Cơ sở dữ liệu SQLite được thiết kế tối giản với một bảng trung tâm là \verb|Exercises|. Bảng này chứa các trường dữ liệu quan trọng sau:
+\begin{itemize}
+    \item \verb|id|: Khóa chính, định danh duy nhất cho mỗi câu hỏi.
+    \item \verb|week_id|, \verb|topic_id|, \verb|difficulty|: Các trường phân loại phục vụ cho việc lọc và tìm kiếm (Tuần, Chủ đề, Độ khó).
+    \item \verb|function_text|: Lưu trữ danh sách các biến số động dưới dạng chuỗi JSON (bao gồm tên biến, kiểu biến là dạng khoảng hay tập hợp, và các giá trị biên).
+    \item \verb|latex_template|: Khung mã lệnh LaTeX chứa đề bài với các biến ngẫu nhiên được bọc bởi cú pháp \verb|@...@|.
+    \item \verb|question_type|: Phân loại câu hỏi (Tự luận, Trắc nghiệm thường, Trắc nghiệm Logic).
+    \item \verb|options_template|: Lưu trữ cấu hình đáp án (chữ hiển thị, số cột trình bày, luật logic rẽ nhánh) dưới định dạng JSON linh hoạt.
+    \item \verb|bad_seeds|: Trường dữ liệu đặc biệt dùng để lưu trữ danh sách các hạt giống ngẫu nhiên (Seed) gây ra hiện tượng trùng lặp đáp án, phục vụ cho cơ chế cảnh báo.
+\end{itemize}
+
+% CHÚ Ý: BẠN HÃY VẼ 1 CÁI BẢNG DATABASE CƠ BẢN LƯU THÀNH ERD.png VÀ BỎ DẤU % Ở DƯỚI:
+% \begin{figure}[H]
+%     \centering
+%     \includegraphics[width=0.7\linewidth]{Hinhve/ERD.png}
+%     \caption{Thiết kế cấu trúc bảng dữ liệu Exercises}
+%     \label{fig:erd}
+% \end{figure}
+
+\section{Thiết kế giao diện người dùng (UI/UX)}
+Giao diện phần mềm được thiết kế theo triết lý tối giản và hiện đại. Cửa sổ chính được chia thành 3 thẻ (Tab) đáp ứng 3 luồng nghiệp vụ hoàn toàn độc lập:
+\begin{enumerate}
+    \newpage
+    \item \textbf{Tab Tạo Đề Thi:} Cung cấp công tắc chuyển đổi linh hoạt giữa việc sinh đề Tự động (chọn theo tuần/chủ đề) và Soạn đề Thủ công. Khu vực này cũng tích hợp các cấu hình quan trọng như nhập số lượng câu, mã đề, chọn Seed và các nút bấm kết xuất/xem trước PDF.
+    \begin{figure}[H]
+    \centering
+    \includegraphics[height=0.3\textheight, keepaspectratio]{Hinhve/Taodethitheochude.png}
+    \caption{Giao diện tạo đề thi theo chủ đề}
+    \label{fig:tab_chude}
+    \end{figure}
+
+    \begin{figure}[H]
+    \centering
+    \includegraphics[height=0.4\textheight, keepaspectratio]{Hinhve/Taodethitheotuan.png}
+    \caption{Giao diện tạo đề thi theo tuần}
+    \label{fig:tab_tuan}
+    \end{figure}
+
+    \begin{figure}[H]
+    \centering
+    \includegraphics[height=0.4\textheight, keepaspectratio]{Hinhve/Soandethucong.png}
+    \caption{Giao diện tạo đề thi thủ công}
+    \label{fig:tab_thucong}
+    \end{figure}
+    \newpage
+    \item \textbf{Tab Nhập Câu Hỏi:} Đây là môi trường làm việc tích hợp (IDE) thu nhỏ. Giao diện được chia thành các khu vực nhập tham số, không gian Sandbox thử nghiệm mã LaTeX (có khả năng render ảnh trực tiếp) và không gian soạn thảo đáp án với các tùy chọn chia cột linh hoạt.
+    \begin{figure}[H]
+    \centering
+    \includegraphics[width=0.9\linewidth]{Hinhve/TabCauHoi.png}
+    \caption{Giao diện không gian làm việc (Sandbox) biên soạn câu hỏi}
+    \label{fig:tab_nhap}
+    \end{figure}
+    \newpage
+    \item \textbf{Tab Ngân Hàng Câu Hỏi:} Hiển thị bảng dữ liệu (Treeview) tổng hợp toàn bộ câu hỏi. Tích hợp thanh công cụ tìm kiếm và lọc đa chiều theo Tuần, Độ khó, Chủ đề, cho phép người dùng dễ dàng chỉnh sửa hoặc xóa hàng loạt các câu hỏi lỗi.
+    \begin{figure}[H]
+    \centering
+    \includegraphics[width=0.9\linewidth]{Hinhve/Nganhangcauhoi.png}
+    \caption{Giao diện quản lý ngân hàng câu hỏi}
+    \label{fig:tab_nganhang}
+    \end{figure}
+\end{enumerate}
+
+Bên cạnh cửa sổ chính, hệ thống thiết kế các cửa sổ nổi (Toplevel Windows) chuyên biệt cho các tác vụ độc lập, điển hình như cửa sổ chọn câu hỏi đích danh từ cơ sở dữ liệu và cửa sổ Preview PDF với thanh công cụ thu phóng (Zoom) động.
+
+\section{Kiểm thử và Đánh giá hệ thống}
+\subsection{Môi trường triển khai}
+Ứng dụng được triển khai và đóng gói trên môi trường hệ điều hành Windows 10/11. Hệ thống yêu cầu máy tính cài đặt sẵn trình biên dịch \verb|MikTeX| hoặc \verb|TeX Live| để thực thi lệnh \verb|pdflatex|. Các thư viện phụ thuộc chính được quản lý thông qua \verb|pip|, bao gồm: \verb|customtkinter|, \verb|sympy|, \verb|pymupdf| (fitz), \verb|matplotlib| và \verb|pillow|.
+
+\subsection{Kết quả thực nghiệm}
+Quá trình kiểm thử được tiến hành bằng việc nhập vào cơ sở dữ liệu các câu hỏi Giải tích có độ phức tạp cao, bao gồm cả tích phân suy rộng, chuỗi số đan dấu và trắc nghiệm logic. Kết quả thực nghiệm cho thấy:
+\begin{itemize}
+    \item \textbf{Khả năng sinh đề:} Với thiết lập sinh 50 câu hỏi có chứa tham số động ngẫu nhiên, hệ thống mất chưa tới 2 giây để bốc số, tính toán toàn bộ giới hạn/đạo hàm/tích phân, kiểm tra chống trùng lặp (Auto-Reroll) và xuất mã nguồn \verb|.tex|.
+    \item \textbf{Khả năng biên dịch và trình bày:} Quá trình gọi \verb|pdflatex| diễn ra ổn định. File PDF đầu ra hiển thị các công thức toán học sắc nét. Thuật toán định dạng tự động bọc cú pháp \verb|$...$| và chèn \verb|\displaystyle| hoạt động chính xác. Các bố cục chia cột (2 cột, 4 cột) gióng hàng thẳng tắp, đáp ứng tuyệt đối tiêu chuẩn in ấn đề thi đại học.
+    \item \textbf{Tính năng Preview:} Cửa sổ xem trước PDF hoạt động mượt mà, phản hồi ngay lập tức với các thao tác cuộn chuột và thu phóng tỷ lệ (Zoom) mà không gây treo ứng dụng nhờ cơ chế chống giật (Debounce).
+\end{itemize}
+
+\subsection{Đánh giá tổng quan}
+Ứng dụng đã hoàn thành xuất sắc các mục tiêu đề ra ban đầu. Giao diện trực quan giúp giảng viên loại bỏ hoàn toàn việc phải thao tác với các đoạn mã LaTeX rườm rà. Lõi tính toán đại số SymPy hoạt động chính xác, kết hợp với các thuật toán định dạng Regex thông minh giúp triệt tiêu hoàn toàn các lỗi hiển thị như $1x$, $1^n$ hay phân số dư thừa. Hệ thống đạt độ tin cậy cao, sẵn sàng phục vụ cho công tác ra đề thi thực tế.
+
+\begin{figure}[H]
+    % \centering
+    \centerline{\includegraphics[width=1.2\linewidth]{Hinhve/De_On_Tap_Ma_102.pdf}}
+    \caption{Đề bài ôn tập tuần 2 được sinh tự động từ ngân hàng câu hỏi}
+    \label{fig:tab_demau}
+\end{figure}
+% CHÚ Ý: BẠN HÃY CHỤP VÀI CÁI ẢNH MÀN HÌNH PHẦN MỀM (TAB TẠO ĐỀ, TAB NHẬP CÂU HỎI...) LƯU VÀO THƯ MỤC Hinhve VÀ CHÈN VÀO ĐÂY ĐỂ BÁO CÁO THÊM SINH ĐỘNG NHÉ!

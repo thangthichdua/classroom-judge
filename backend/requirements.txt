@@ -16,3 +16,4 @@ redis==8.1.0
 SQLAlchemy==2.1.8
 sympy==1.14.0
 uvicorn==0.54.0
+websockets==17.4

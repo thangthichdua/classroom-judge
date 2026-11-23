@@ -1,0 +1,641 @@
+\part{Làm quen với máy tính của lập trình viên}
+
+% =====================================================================
+\chapter{Bức tranh tổng thể của project}
+\label{ch:tongthe}
+% =====================================================================
+
+Trước khi học từng công nghệ, hãy nhìn cả hệ thống từ xa. Nếu biết mỗi mảnh đứng ở đâu, các chương sau sẽ dễ hiểu hơn nhiều.
+
+\section{Project này làm gì?}
+
+Hãy tưởng tượng một lớp học lập trình có 60 sinh viên. Hiện nay giảng viên thường phải:
+
+\begin{itemize}
+  \item nhận bài qua email hoặc nhóm chat;
+  \item tự chạy thử từng bài trên máy mình để chấm;
+  \item ghi điểm vào bảng tính Excel.
+\end{itemize}
+
+Đồ án xây một trang web làm thay những việc đó. Sinh viên nộp mã nguồn C, C++ hoặc Python lên web. Máy chủ \textbf{tự biên dịch, tự chạy} chương trình với các bộ dữ liệu kiểm tra (gọi là \emph{test case}), rồi \textbf{tự cho điểm} sau khoảng 1--2 giây.
+
+Giống hệt các trang luyện thi lập trình bạn có thể đã dùng, như Codeforces hay VNOI, nhưng gắn với lớp học: có lớp, có hạn nộp, có sổ điểm.
+
+\section{Ví dụ đời thường: một nhà hàng}
+
+Cách dễ nhất để hiểu hệ thống là so sánh với một nhà hàng.
+
+\begin{center}
+\begin{tikzpicture}[every node/.append style={text width=3.2cm}]
+  \node[o]  (khach) at (0,0)    {\textbf{Khách hàng}\\Trình duyệt web của sinh viên};
+  \node[o]  (boi)   at (5,0)    {\textbf{Bồi bàn}\\Máy chủ API (FastAPI)};
+  \node[ol] (so)    at (10,0)   {\textbf{Sổ ghi chép}\\Cơ sở dữ liệu (PostgreSQL)};
+  \node[oc] (phieu) at (5,-3)   {\textbf{Dãy phiếu gọi món}\\Hàng đợi (Redis)};
+  \node[oc] (bep)   at (10,-3)  {\textbf{Đầu bếp}\\Judge Worker};
+  \node[oc] (phong) at (10,-6)  {\textbf{Bếp kín có khóa}\\Container Docker};
+  \node[ol] (kho)   at (5,-6)   {\textbf{Kho nguyên liệu}\\Kho tệp S3 (test case)};
+  \draw[mui] (khach) -- node[above,nhan,text width=2cm]{1. gọi món} (boi);
+  \draw[mui] (boi) -- node[above,nhan,text width=2cm]{2. ghi lại} (so);
+  \draw[mui] (boi) -- node[left,nhan,text width=2cm,align=right]{2. đặt phiếu} (phieu);
+  \draw[mui] (phieu) -- node[above,nhan,text width=2cm]{3. lấy phiếu} (bep);
+  \draw[mui] (kho) -- node[above,nhan,text width=2cm]{3. lấy test} (phong);
+  \draw[mui] (bep) -- node[right,nhan,text width=2cm,align=left]{4. chạy bài} (phong);
+  \draw[mui] (bep) -- node[right,nhan,text width=2cm,align=left]{5. ghi điểm} (so);
+\end{tikzpicture}
+\end{center}
+
+\begin{itemize}
+  \item \textbf{Khách hàng} là trình duyệt của sinh viên. Khách không vào bếp, chỉ nói chuyện với bồi bàn.
+  \item \textbf{Bồi bàn} là \emph{máy chủ API}. Bồi bàn nhận yêu cầu, kiểm tra hợp lệ (bạn có phải khách của quán không?), ghi vào sổ, rồi đặt phiếu cho bếp.
+  \item \textbf{Sổ ghi chép} là \emph{cơ sở dữ liệu}: lưu mọi thứ lâu dài, như tài khoản, lớp học, bài nộp, điểm.
+  \item \textbf{Dãy phiếu gọi món} là \emph{hàng đợi}. Lúc đông khách, phiếu xếp hàng chờ, bồi bàn không phải đứng đợi bếp nấu xong.
+  \item \textbf{Đầu bếp} là \emph{Judge Worker}: chương trình lấy từng phiếu ra, chấm bài.
+  \item \textbf{Bếp kín có khóa} là \emph{container Docker}. Mã của sinh viên có thể độc hại, nên phải chạy trong một căn phòng kín, không cửa sổ, không đường ra ngoài.
+  \item \textbf{Kho nguyên liệu} là \emph{kho tệp S3}, chứa các tệp dữ liệu kiểm tra.
+\end{itemize}
+
+\begin{ychinh}
+Một bài nộp đi qua 5 bước:
+\begin{enumerate}
+  \item Sinh viên bấm Nộp, trình duyệt gửi mã nguồn tới máy chủ API.
+  \item API kiểm tra, ghi bài nộp vào cơ sở dữ liệu, đặt một "phiếu" vào hàng đợi, rồi trả lời ngay: "Đã nhận".
+  \item Judge Worker lấy phiếu, tải bộ test từ kho S3.
+  \item Worker biên dịch và chạy chương trình trong container Docker, so sánh kết quả với đáp án.
+  \item Worker ghi điểm vào cơ sở dữ liệu.
+\end{enumerate}
+\end{ychinh}
+
+\section{Tám tuần đã làm gì?}
+
+\begin{center}
+\begin{tabularx}{\linewidth}{>{\bfseries}l X}
+\toprule
+Tuần & Việc đã làm (mỗi tuần một báo cáo PDF trong thư mục \m{bao\_cao\_do\_an\_ii}) \\
+\midrule
+1 & Chọn đề tài, lập kế hoạch 12 tuần. \\
+2 & Khảo sát, liệt kê yêu cầu: hệ thống phải làm được gì. \\
+3 & Vẽ các ca sử dụng (ai làm gì với hệ thống) và sơ đồ hoạt động. \\
+4 & Phân tích cách chấm 3 loại bài: thường, lập trình, đại số. \\
+5 & Thiết kế cơ sở dữ liệu (31 bảng) và kiến trúc như hình nhà hàng ở trên. \\
+6 & Thiết kế "bếp kín" (Sandbox) an toàn cho mã lạ. \\
+7 & Viết mã máy chủ API: đăng nhập, lớp học, bài tập. \\
+8 & Viết mã bộ máy chấm bài: hàng đợi, Worker, Docker, bài đại số. \\
+\bottomrule
+\end{tabularx}
+\end{center}
+
+Tuần 1--6 là \textbf{giấy tờ} (phân tích, thiết kế). Tuần 7--8 là \textbf{mã chạy được}. Cuốn sách này tập trung giúp bạn hiểu phần mã.
+
+\section{Các thư mục của project}
+
+Toàn bộ đồ án nằm trong một thư mục trên máy: \m{D:\textbackslash code\textbackslash do\_an\_2}. Bên trong có:
+
+\begin{center}
+\begin{tabularx}{\linewidth}{l X}
+\toprule
+\textbf{Thư mục} & \textbf{Chứa gì} \\
+\midrule
+\m{backend/} & Mã máy chủ API và Judge Worker, viết bằng Python. Phần lớn công sức nằm ở đây. \\
+\m{judge/} & Những thứ dùng để dựng "bếp kín": công thức tạo container, chương trình \emph{runner}. \\
+\m{bao\_cao\_do\_an\_ii/} & Các báo cáo tuần, viết bằng LaTeX, xuất ra PDF. \\
+\m{giao\_trinh/} & Cuốn sách bạn đang đọc. \\
+\m{tools/} & Kịch bản cài Docker. \\
+\bottomrule
+\end{tabularx}
+\end{center}
+
+Chương~\ref{ch:bando} có bảng chi tiết từng tệp. Giờ chưa cần nhớ.
+
+\begin{baitap}{Ghép đôi}
+Ghép mỗi thành phần bên trái với vai trò trong nhà hàng:
+
+\begin{tabular}{ll}
+(a) PostgreSQL & (1) Đầu bếp \\
+(b) Redis & (2) Bếp kín có khóa \\
+(c) Judge Worker & (3) Sổ ghi chép \\
+(d) Docker container & (4) Dãy phiếu gọi món \\
+(e) FastAPI & (5) Bồi bàn \\
+\end{tabular}
+\end{baitap}
+
+\begin{dapan}
+(a)--(3), (b)--(4), (c)--(1), (d)--(2), (e)--(5).
+
+Mẹo nhớ: thứ gì \emph{lưu lâu dài} là sổ (cơ sở dữ liệu); thứ gì \emph{xếp hàng chờ} là phiếu (hàng đợi); thứ gì \emph{làm việc nặng} là bếp (Worker).
+\end{dapan}
+
+\begin{baitap}{Vì sao cần hàng đợi?}
+Giả sử không có hàng đợi: bồi bàn (API) tự vào bếp nấu, nấu xong mới quay ra phục vụ khách khác. Chuyện gì xảy ra lúc 23h59, khi 200 sinh viên cùng nộp bài sát hạn?
+\end{baitap}
+
+\begin{dapan}
+Mỗi bài mất khoảng 1--2 giây để chấm. Nếu API tự chấm, nó bận suốt thời gian đó và không trả lời được ai khác. 200 bài dồn cùng lúc thì nhiều sinh viên phải chờ rất lâu, trình duyệt báo lỗi hết giờ, có người tưởng nộp không được.
+
+Có hàng đợi: API chỉ ghi nhận và trả lời "đã nhận" trong vài phần nghìn giây. Bài xếp hàng, Worker chấm dần. Sinh viên thấy "đang chờ chấm" chứ không thấy lỗi. Hạn nộp tính theo lúc API \emph{nhận} bài, không phải lúc chấm xong, nên không ai bị trễ oan.
+\end{dapan}
+
+% =====================================================================
+\chapter{Tệp, thư mục và cửa sổ dòng lệnh}
+\label{ch:dongLenh}
+% =====================================================================
+
+Lập trình viên làm việc rất nhiều bằng \textbf{cửa sổ dòng lệnh}: gõ chữ thay vì bấm chuột. Chương này giúp bạn không còn sợ màn hình đen.
+
+\section{Tệp và thư mục}
+
+\begin{itemize}
+  \item \textbf{Tệp} (file) là một "tờ giấy" chứa dữ liệu: một bài viết, một bức ảnh, một chương trình. Ví dụ: \m{hello.cpp}.
+  \item \textbf{Thư mục} (folder, directory) là một "ngăn kéo" chứa tệp và các ngăn kéo nhỏ hơn.
+  \item Phần sau dấu chấm cuối là \textbf{đuôi tệp}, cho biết loại tệp: \m{.cpp} là mã C++, \m{.py} là mã Python, \m{.tex} là mã LaTeX, \m{.pdf} là tài liệu PDF.
+\end{itemize}
+
+\section{Đường dẫn: địa chỉ của một tệp}
+
+Mỗi tệp có một \textbf{đường dẫn}, giống địa chỉ nhà: đi từ gốc xuống từng ngăn kéo.
+
+\begin{vidu}[Cùng một tệp, hai cách viết]
+Trên \textbf{Windows}, ổ đĩa có chữ cái, dấu ngăn cách là \m{\textbackslash}:
+
+\m{D:\textbackslash code\textbackslash do\_an\_2\textbackslash backend\textbackslash app\textbackslash main.py}
+
+Trên \textbf{Linux (Ubuntu)}, mọi thứ bắt đầu từ \m{/}, dấu ngăn cách là \m{/}. Ổ D của Windows hiện ra trong Ubuntu ở \m{/mnt/d}:
+
+\m{/mnt/d/code/do\_an\_2/backend/app/main.py}
+\end{vidu}
+
+Một số ký hiệu đặc biệt trong đường dẫn:
+
+\begin{center}
+\begin{tabular}{>{\bfseries}l l}
+\toprule
+Ký hiệu & Nghĩa \\
+\midrule
+\m{.} & thư mục đang đứng \\
+\m{..} & thư mục cha (lùi lên một cấp) \\
+\m{\textasciitilde} & thư mục nhà của bạn trên Linux, ví dụ \m{/home/wonkaminimoff} \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\section{Cửa sổ dòng lệnh là gì?}
+
+Cửa sổ dòng lệnh (terminal) là một cửa sổ chữ: bạn gõ một lệnh, bấm \phim{Enter}, máy làm theo và in kết quả.
+
+Dòng chữ chờ bạn gõ gọi là \textbf{dấu nhắc} (prompt). Trong Ubuntu, nó trông như sau:
+
+\begin{ketqua}
+wonkaminimoff@DESKTOP-765DOM8:~$
+\end{ketqua}
+
+Đọc như sau: người dùng \m{wonkaminimoff}, trên máy \m{DESKTOP-765DOM8}, đang đứng ở thư mục \m{\textasciitilde}, và \m{\$} nghĩa là "mời bạn gõ".
+
+\begin{canhbao}[Đừng gõ dấu \$]
+Khi tài liệu trên mạng viết \m{\$ ls}, dấu \m{\$} chỉ là dấu nhắc. Bạn chỉ gõ \m{ls}. Trong sách này, khung lệnh không có dấu \m{\$}.
+\end{canhbao}
+
+\section{Mười lệnh Linux cơ bản}
+
+Ở chương sau bạn sẽ mở Ubuntu. Đây là những lệnh dùng hằng ngày:
+
+\begin{center}
+\begin{tabularx}{\linewidth}{>{\ttfamily\color{cam!80!black}}l X}
+\toprule
+\normalfont\textbf{Lệnh} & \textbf{Ý nghĩa} \\
+\midrule
+pwd & In ra thư mục đang đứng (\emph{print working directory}). \\
+ls & Liệt kê tệp trong thư mục. \m{ls -l} liệt kê kèm chi tiết. \\
+cd tên & Đi vào thư mục \emph{tên}. \m{cd ..} lùi ra ngoài. \m{cd} không kèm gì: về nhà. \\
+mkdir tên & Tạo thư mục mới. \\
+cat tệp & In nội dung tệp ra màn hình. \\
+cp a b & Sao chép tệp \m{a} thành \m{b}. \\
+mv a b & Đổi tên hoặc di chuyển \m{a} thành \m{b}. \\
+rm tệp & Xóa tệp. \textbf{Không có thùng rác}, xóa là mất. \\
+nano tệp & Mở trình soạn thảo chữ đơn giản ngay trong cửa sổ. \\
+clear & Xóa sạch màn hình cho dễ nhìn. \\
+\bottomrule
+\end{tabularx}
+\end{center}
+
+\begin{ychinh}[Ba phím tắt giúp gõ nhanh]
+\begin{itemize}
+  \item \phim{Tab}: tự điền nốt tên tệp hoặc thư mục. Gõ \m{cd /mnt/d/co} rồi bấm \phim{Tab}, máy điền thành \m{/mnt/d/code/}.
+  \item \phim{↑}: gọi lại lệnh vừa gõ. Bấm nhiều lần để lùi xa hơn.
+  \item \phim{Ctrl}+\phim{C}: dừng chương trình đang chạy (ví dụ một máy chủ đang chạy mãi).
+\end{itemize}
+\end{ychinh}
+
+\begin{vidu}[Đi tới thư mục project và xem bên trong]
+\begin{lenh}
+cd /mnt/d/code/do_an_2
+ls
+cd backend
+ls
+pwd
+\end{lenh}
+\begin{ketqua}
+backend  bao_cao_do_an_ii  giao_trinh  judge  tools
+README.md  alembic  app  docker  docker-compose.yml
+requirements.txt  scripts  tests
+/mnt/d/code/do_an_2/backend
+\end{ketqua}
+(Máy chia kết quả của lệnh \m{ls} thứ hai thành nhiều dòng tùy độ rộng cửa sổ.)
+\end{vidu}
+
+\begin{baitap}{Đọc đường dẫn}
+Bạn đang đứng ở \m{/mnt/d/code/do\_an\_2/backend/app}. Sau mỗi lệnh dưới đây, bạn đứng ở đâu? (Các lệnh chạy nối tiếp nhau.)
+\begin{enumerate}
+  \item \m{cd ..}
+  \item \m{cd tests}
+  \item \m{cd ../../judge}
+  \item \m{cd}
+\end{enumerate}
+\end{baitap}
+
+\begin{dapan}
+\begin{enumerate}
+  \item \m{/mnt/d/code/do\_an\_2/backend} (lùi một cấp).
+  \item \m{/mnt/d/code/do\_an\_2/backend/tests} (vào thư mục con \m{tests}).
+  \item \m{/mnt/d/code/do\_an\_2/judge}: \m{..} lùi về \m{backend}, \m{..} nữa lùi về \m{do\_an\_2}, rồi vào \m{judge}.
+  \item Thư mục nhà \m{/home/wonkaminimoff}, vì \m{cd} không kèm gì thì về nhà.
+\end{enumerate}
+Mẹo: luôn gõ \m{pwd} khi không chắc mình đang ở đâu.
+\end{dapan}
+
+\begin{baitap}{Đổi đường dẫn}
+Viết đường dẫn Ubuntu của tệp Windows \m{D:\textbackslash code\textbackslash do\_an\_2\textbackslash judge\textbackslash runner\textbackslash runner.py}.
+\end{baitap}
+
+\begin{dapan}
+\m{/mnt/d/code/do\_an\_2/judge/runner/runner.py}
+
+Quy tắc: \m{D:} thành \m{/mnt/d}, mọi dấu \m{\textbackslash} thành \m{/}. Lưu ý Linux phân biệt chữ hoa và chữ thường: \m{Judge} và \m{judge} là hai thư mục khác nhau.
+\end{dapan}
+
+% =====================================================================
+\chapter{Ubuntu và WSL}
+\label{ch:ubuntu}
+% =====================================================================
+
+\section{Hệ điều hành là gì?}
+
+\textbf{Hệ điều hành} là phần mềm nền quản lý cả máy tính: chia CPU, bộ nhớ, ổ đĩa cho các chương trình. Windows là một hệ điều hành. \textbf{Linux} là một hệ điều hành khác, miễn phí, chạy trên gần hết máy chủ trên thế giới.
+
+\textbf{Ubuntu} là một "phiên bản đóng gói" phổ biến của Linux, giống như Windows 10 và Windows 11 là các phiên bản của Windows.
+
+\begin{ychinh}[Vì sao project cần Linux?]
+\begin{itemize}
+  \item \textbf{Docker} (bếp kín, Chương~\ref{ch:docker}) dựa trên các tính năng của nhân Linux. Chế độ an toàn \emph{rootless} mà project dùng chỉ có trên Linux.
+  \item Máy chủ thật khi triển khai gần như luôn chạy Linux.
+  \item Chạy kiểm thử trong Ubuntu nhanh hơn: 1 phút so với gần 5 phút khi chạy từ Windows.
+\end{itemize}
+\end{ychinh}
+
+\section{WSL: Ubuntu sống bên trong Windows}
+
+Bạn không cần cài lại máy. \textbf{WSL} (Windows Subsystem for Linux) là tính năng của Windows cho phép chạy Ubuntu như một ứng dụng, song song với Windows.
+
+\begin{center}
+\begin{tikzpicture}
+  \node[o, minimum width=11cm, minimum height=3.6cm, fill=xamnhat, draw=xam] (win) {};
+  \node[anchor=north west, font=\bfseries] at (win.north west) {\ Máy tính của bạn: Windows 11};
+  \node[o, minimum width=4.2cm, minimum height=2cm] at ($(win.center)+(-2.8,-0.3)$) {VS Code, trình duyệt,\\Word, Zalo...};
+  \node[ol, minimum width=4.6cm, minimum height=2cm] at ($(win.center)+(2.6,-0.3)$) {\textbf{Ubuntu (WSL2)}\\Docker, Python, PostgreSQL,\\Redis, Judge Worker};
+\end{tikzpicture}
+\end{center}
+
+Hai thế giới dùng chung ổ đĩa: Ubuntu thấy ổ D của Windows ở \m{/mnt/d}. Vì vậy cùng một thư mục project, Windows mở bằng VS Code, Ubuntu chạy bằng lệnh.
+
+\section{Kiểm tra và mở Ubuntu}
+
+Trên máy bạn, Ubuntu 24.04 đã được cài. Để kiểm tra, mở \textbf{PowerShell} của Windows (bấm phím Windows, gõ \emph{PowerShell}, bấm Enter) rồi gõ:
+
+\begin{lenh}
+wsl -l -v
+\end{lenh}
+\begin{ketqua}
+  NAME            STATE           VERSION
+* Ubuntu-24.04    Running         2
+\end{ketqua}
+
+Ba cách mở Ubuntu:
+\begin{enumerate}
+  \item Bấm phím Windows, gõ \emph{Ubuntu}, bấm Enter.
+  \item Trong PowerShell, gõ \m{wsl}.
+  \item Trong VS Code: mở Terminal (\phim{Ctrl}+\phim{`}) và chọn Ubuntu (Chương~\ref{ch:caidat}).
+\end{enumerate}
+
+\begin{vidu}[Nếu máy khác chưa có WSL]
+Mở PowerShell bằng quyền quản trị (chuột phải, \emph{Run as administrator}) và gõ lệnh dưới đây, rồi khởi động lại máy. Lần đầu mở Ubuntu, máy hỏi tên người dùng và mật khẩu mới cho Ubuntu.
+\begin{lenh}
+wsl --install -d Ubuntu-24.04
+\end{lenh}
+\end{vidu}
+
+\begin{canhbao}[WSL tự tắt khi không còn cửa sổ nào]
+Khi bạn đóng hết cửa sổ Ubuntu, sau ít phút WSL tắt hẳn, kéo theo PostgreSQL, Redis, Docker bên trong. Khi làm việc hoặc demo, hãy \textbf{để mở ít nhất một cửa sổ Ubuntu}.
+\end{canhbao}
+
+\section{Quyền quản trị: sudo}
+
+Trên Linux, tài khoản \textbf{root} là "chủ nhà" có mọi quyền. Bạn làm việc bằng tài khoản thường cho an toàn. Khi cần quyền chủ nhà (ví dụ cài phần mềm), thêm \m{sudo} vào đầu lệnh. Máy hỏi mật khẩu Ubuntu của bạn.
+
+\begin{canhbao}
+Khi gõ mật khẩu sau \m{sudo}, màn hình \textbf{không hiện gì cả}, kể cả dấu sao. Đó là bình thường. Cứ gõ đủ rồi bấm Enter.
+\end{canhbao}
+
+\section{Cài phần mềm bằng apt}
+
+Ubuntu có "cửa hàng ứng dụng" dạng lệnh tên \textbf{apt}. Cài một phần mềm chỉ cần hai lệnh:
+
+\begin{lenh}
+sudo apt update
+sudo apt install tên-phần-mềm
+\end{lenh}
+
+\m{apt update} cập nhật danh sách phần mềm mới nhất; \m{apt install} tải và cài.
+
+\begin{baitap}{Lần đầu với Ubuntu}
+Mở Ubuntu và làm lần lượt:
+\begin{enumerate}
+  \item In ra bạn đang ở thư mục nào.
+  \item Xem phiên bản Ubuntu bằng lệnh \m{cat /etc/os-release}.
+  \item Đi tới thư mục project và liệt kê các tệp trong \m{judge}.
+\end{enumerate}
+\end{baitap}
+
+\begin{dapan}
+\begin{lenh}
+pwd
+cat /etc/os-release
+cd /mnt/d/code/do_an_2/judge
+ls
+\end{lenh}
+Kết quả mong đợi: lệnh 1 in \m{/home/wonkaminimoff}; lệnh 2 in nhiều dòng, trong đó có \m{VERSION="24.04 ... LTS"}; lệnh cuối in \m{build.sh  images  runner  seccomp}.
+\end{dapan}
+
+% =====================================================================
+\chapter{Cài môi trường lập trình}
+\label{ch:caidat}
+% =====================================================================
+
+Chương này giải quyết vấn đề quen thuộc: "cài mãi không chạy được C++". Cách chắc ăn nhất là \textbf{biên dịch C++ ngay trong Ubuntu}.
+
+\section{Biên dịch là gì?}
+
+Máy tính không hiểu chữ \m{cout}. Nó chỉ hiểu mã máy (dãy số 0 và 1). \textbf{Trình biên dịch} (compiler) dịch mã C++ bạn viết thành một tệp mã máy chạy được.
+
+\begin{center}
+\begin{tikzpicture}[node distance=1.6cm]
+  \node[o] (cpp) {\m{hello.cpp}\\mã bạn viết};
+  \node[oc, right=of cpp] (gpp) {\textbf{g++}\\trình biên dịch};
+  \node[ol, right=of gpp] (exe) {\m{hello}\\chương trình chạy được};
+  \draw[mui] (cpp) -- (gpp);
+  \draw[mui] (gpp) -- (exe);
+\end{tikzpicture}
+\end{center}
+
+Trình biên dịch C++ phổ biến nhất trên Linux là \textbf{g++} (thuộc bộ GCC). Đây cũng chính là trình biên dịch mà hệ thống chấm bài của đồ án dùng.
+
+\section{Cài g++ trong Ubuntu}
+
+\begin{lenh}
+sudo apt update
+sudo apt install -y build-essential
+g++ --version
+\end{lenh}
+\begin{ketqua}
+g++ (Ubuntu 13.3.0-6ubuntu2~24.04) 13.3.0
+\end{ketqua}
+
+Gói \m{build-essential} gồm g++, gcc (cho C) và các công cụ đi kèm. Tham số \m{-y} nghĩa là "đồng ý hết, đừng hỏi".
+
+\section{VS Code: nơi viết mã}
+
+\textbf{VS Code} là trình soạn mã miễn phí, đã có sẵn trên máy bạn. Để VS Code làm việc trực tiếp với Ubuntu:
+
+\begin{enumerate}
+  \item Mở VS Code, bấm biểu tượng ô vuông (Extensions) ở thanh bên trái.
+  \item Tìm \textbf{WSL} (của Microsoft), bấm Install.
+  \item Mở Ubuntu, đi tới thư mục muốn làm việc, gõ \m{code .} (có dấu chấm, nghĩa là "mở thư mục này").
+\end{enumerate}
+
+Góc dưới bên trái VS Code hiện \textbf{WSL: Ubuntu-24.04} là đã kết nối. Mở cửa sổ lệnh trong VS Code bằng \phim{Ctrl}+\phim{`} (phím ngay dưới Esc): đó chính là Ubuntu.
+
+\section{Chương trình C++ đầu tiên}
+
+\begin{lenh}
+mkdir -p ~/hoc
+cd ~/hoc
+code tong.cpp
+\end{lenh}
+
+VS Code mở tệp trống. Gõ nội dung sau và lưu (\phim{Ctrl}+\phim{S}):
+
+\begin{lenhx}{tong.cpp}
+#include <iostream>
+using namespace std;
+
+int main() {
+    long long a, b;
+    cin >> a >> b;
+    cout << a + b << "\n";
+    return 0;
+}
+\end{lenhx}
+
+Quay lại cửa sổ lệnh, biên dịch rồi chạy:
+
+\begin{lenh}
+g++ -O2 -o tong tong.cpp
+./tong
+\end{lenh}
+
+Chương trình chờ bạn nhập. Gõ \m{3 4} rồi Enter, máy in \m{7}.
+
+\begin{itemize}
+  \item \m{-O2}: bật tối ưu, chương trình chạy nhanh hơn.
+  \item \m{-o tong}: đặt tên tệp kết quả là \m{tong}.
+  \item \m{./tong}: chạy tệp \m{tong} \emph{trong thư mục hiện tại}. Linux bắt buộc có \m{./}.
+\end{itemize}
+
+\section{Chuyển hướng vào/ra: cách máy chấm chạy bài của bạn}
+
+Máy chấm không ngồi gõ phím. Nó đưa dữ liệu từ \textbf{tệp} vào chương trình, và hứng kết quả ra \textbf{tệp}. Bạn làm y hệt bằng hai ký hiệu \m{<} và \m{>}:
+
+\begin{lenh}
+echo "10 20" > 1.in
+./tong < 1.in > 1.out
+cat 1.out
+\end{lenh}
+\begin{ketqua}
+30
+\end{ketqua}
+
+\begin{itemize}
+  \item \m{echo "10 20" > 1.in}: ghi chữ \m{10 20} vào tệp \m{1.in}.
+  \item \m{./tong < 1.in}: chương trình đọc \m{cin} từ tệp \m{1.in} thay vì bàn phím.
+  \item \m{> 1.out}: mọi thứ \m{cout} in ra được ghi vào tệp \m{1.out}.
+\end{itemize}
+
+\begin{ychinh}
+Đây chính là cách \textbf{runner} của đồ án chạy bài: dữ liệu vào lấy từ \m{/in/1.in}, kết quả ghi ra \m{/out/1.out}, rồi Worker so sánh \m{1.out} với đáp án đúng. Khác biệt duy nhất: runner làm việc này trong container kín và đo thời gian, bộ nhớ.
+\end{ychinh}
+
+\begin{baitap}{Tự làm máy chấm bằng tay}
+Tạo tệp \m{1.ans} chứa đáp án đúng \m{30}, rồi dùng lệnh \m{diff} để so sánh \m{1.out} với \m{1.ans}. Lệnh \m{diff a b} không in gì nếu hai tệp giống nhau. Sau đó thử sửa \m{tong.cpp} thành \m{a - b}, biên dịch lại, chạy lại và so sánh. Bạn thấy gì?
+\end{baitap}
+
+\begin{dapan}
+\begin{lenh}
+echo "30" > 1.ans
+diff 1.out 1.ans
+\end{lenh}
+Lần đầu \m{diff} không in gì: hai tệp giống nhau, tức là \textbf{AC} (Accepted).
+
+Sau khi sửa thành \m{a - b} và chạy lại \m{./tong < 1.in > 1.out}, tệp \m{1.out} chứa \m{-10}. Lệnh \m{diff} in ra:
+\begin{ketqua}
+1c1
+< -10
+---
+> 30
+\end{ketqua}
+Hai tệp khác nhau, tức là \textbf{WA} (Wrong Answer). Bạn vừa làm bằng tay đúng việc mà Judge Worker tự động làm.
+\end{dapan}
+
+\begin{baitap}{Đọc lỗi biên dịch}
+Xóa dấu \m{;} sau \m{return 0} rồi biên dịch lại. Đọc thông báo lỗi: lỗi ở dòng nào? Trong hệ thống chấm, kết quả này tên là gì?
+\end{baitap}
+
+\begin{dapan}
+g++ in lỗi dạng \m{tong.cpp:8:13: error: expected ';' before '\}' token}. Số \m{8} là dòng, \m{13} là cột. Không có tệp chạy được nào được tạo ra.
+
+Trong hệ thống chấm, đây là \textbf{CE} (Compile Error). Đồ án lưu lại tối đa 4 KB thông báo lỗi này để sinh viên xem.
+\end{dapan}
+
+\section{Python trong Ubuntu}
+
+Ubuntu 24.04 có sẵn Python 3.12. Kiểm tra:
+
+\begin{lenh}
+python3 --version
+\end{lenh}
+
+Backend của đồ án viết bằng Python. Chương~\ref{ch:python} dạy Python từ góc nhìn người biết C++.
+
+% =====================================================================
+\chapter{Git: lưu lịch sử công việc}
+\label{ch:git}
+% =====================================================================
+
+\section{Git là gì?}
+
+Khi chơi game, bạn "lưu game" trước trận đánh khó, thua thì tải lại. \textbf{Git} làm điều đó cho mã nguồn: mỗi lần lưu gọi là một \textbf{commit}, ghi lại toàn bộ trạng thái project, kèm lời nhắn mô tả.
+
+\begin{itemize}
+  \item \textbf{Repository} (kho, viết tắt \emph{repo}): thư mục được Git theo dõi. Thư mục \m{do\_an\_2} là một repo.
+  \item \textbf{Commit}: một lần lưu, có mã số riêng như \m{efe6fcb}.
+  \item \textbf{Branch} (nhánh): một dòng lịch sử. Project này dùng nhánh chính \m{main}.
+  \item \textbf{GitHub}: trang web lưu repo trên mạng để chia sẻ hoặc sao lưu. Git chạy trên máy; GitHub là nơi gửi lên.
+\end{itemize}
+
+\section{Ba khu vực của Git}
+
+\begin{center}
+\begin{tikzpicture}[node distance=2.2cm]
+  \node[o, text width=3.4cm] (wd) {\textbf{Thư mục làm việc}\\tệp bạn đang sửa};
+  \node[oc, right=of wd, text width=3.4cm] (st) {\textbf{Khu chuẩn bị}\\(staging)\\tệp đã chọn để lưu};
+  \node[ol, right=of st, text width=3.4cm] (rp) {\textbf{Lịch sử}\\các commit};
+  \draw[mui] (wd) -- node[above,nhan]{git add} (st);
+  \draw[mui] (st) -- node[above,nhan]{git commit} (rp);
+\end{tikzpicture}
+\end{center}
+
+Giống chụp ảnh tập thể: \m{git add} là gọi người vào khung hình, \m{git commit} là bấm máy.
+
+\section{Các lệnh hằng ngày}
+
+\begin{center}
+\begin{tabularx}{\linewidth}{>{\ttfamily\color{cam!80!black}}l X}
+\toprule
+\normalfont\textbf{Lệnh} & \textbf{Ý nghĩa} \\
+\midrule
+git status & Xem tệp nào đã sửa, tệp nào mới. Lệnh dùng nhiều nhất. \\
+git diff & Xem chính xác dòng nào đã thay đổi. \\
+git add tệp & Đưa tệp vào khu chuẩn bị. \m{git add .} là tất cả. \\
+git commit -m "lời nhắn" & Lưu một commit. \\
+git log --oneline & Xem danh sách commit, mỗi commit một dòng. \\
+git show mã & Xem nội dung một commit. \\
+\bottomrule
+\end{tabularx}
+\end{center}
+
+\begin{vidu}[Lịch sử của project này]
+\begin{lenh}
+cd /mnt/d/code/do_an_2
+git log --oneline
+\end{lenh}
+\begin{ketqua}
+efe6fcb Tuần 8: Judge Engine, API nộp bài, AlgebraGrader ...
+1af5b8f Khởi tạo kho: báo cáo tuần 1-7 và backend ...
+\end{ketqua}
+Có hai commit: một cho tuần 1--7, một cho tuần 8. Gõ \m{git show efe6fcb --stat} để xem tuần 8 đã thêm, sửa những tệp nào.
+\end{vidu}
+
+\section{Tệp .gitignore: những thứ không được lưu}
+
+Một số tệp \textbf{không bao giờ} được đưa vào Git. Danh sách nằm trong tệp \m{.gitignore} ở gốc project:
+
+\begin{itemize}
+  \item \m{.env}: chứa mật khẩu và khóa bí mật. Đưa lên mạng là lộ.
+  \item \m{.venv/}: thư viện Python tải về, rất nặng, tải lại được.
+  \item Các tệp tạm khi biên dịch LaTeX (\m{.aux}, \m{.log}...).
+\end{itemize}
+
+\begin{canhbao}
+Trước mỗi commit, chạy \m{git status} và đọc kỹ danh sách. Nếu thấy \m{.env} hay tệp chứa mật khẩu, \textbf{dừng lại}.
+\end{canhbao}
+
+\section{Cấu hình lần đầu}
+
+Mỗi commit ghi tên người làm. Trên máy mới, khai báo một lần:
+
+\begin{lenh}
+git config --global user.name "Tên của bạn"
+git config --global user.email "email@cua-ban.com"
+\end{lenh}
+
+\begin{baitap}{Tập dùng Git ở chỗ an toàn}
+Đừng tập trên project thật. Trong Ubuntu, hãy:
+\begin{enumerate}
+  \item Tạo thư mục \m{\textasciitilde/thu-git}, khởi tạo repo bằng \m{git init}.
+  \item Tạo tệp \m{ghichu.txt} có một dòng chữ, rồi commit.
+  \item Thêm dòng thứ hai, xem \m{git diff}, rồi commit lần nữa.
+  \item Xem lịch sử.
+\end{enumerate}
+\end{baitap}
+
+\begin{dapan}
+\begin{lenh}
+mkdir ~/thu-git
+cd ~/thu-git
+git init
+echo "Dòng một" > ghichu.txt
+git status
+git add ghichu.txt
+git commit -m "Tạo ghi chú"
+echo "Dòng hai" >> ghichu.txt
+git diff
+git add ghichu.txt
+git commit -m "Thêm dòng hai"
+git log --oneline
+\end{lenh}
+Chú ý: \m{>} ghi đè cả tệp, còn \m{>>} \textbf{nối thêm} vào cuối. \m{git status} lúc đầu báo \m{ghichu.txt} là tệp mới (\emph{untracked}). \m{git diff} hiện dòng \m{+Dòng hai} màu xanh. Lịch sử cuối cùng có 2 commit.
+\end{dapan}
+
+\begin{baitap}{Đọc một commit thật}
+Trong project, chạy \m{git show efe6fcb --stat}. Trả lời: tuần 8 thêm bao nhiêu tệp kiểm thử (tên bắt đầu bằng \m{tests/test\_})?
+\end{baitap}
+
+\begin{dapan}
+Danh sách có ba tệp kiểm thử mới: \m{backend/tests/test\_grader.py}, \m{backend/tests/test\_judge.py}, \m{backend/tests/test\_submissions.py}. Tệp \m{backend/tests/conftest.py} cũng thay đổi nhưng đó là tệp chuẩn bị chung, không chứa ca kiểm thử.
+\end{dapan}

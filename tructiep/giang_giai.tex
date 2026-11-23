@@ -1,0 +1,346 @@
+\documentclass[12pt,a4paper]{article}
+\usepackage[utf8]{inputenc}
+\usepackage[vietnamese]{babel}
+\usepackage[a4paper, top=2.5cm, bottom=2.5cm, left=2.5cm, right=2cm]{geometry}
+\usepackage{amsmath, amssymb}
+\usepackage{array}
+\usepackage{tabularx}
+\usepackage{enumitem}
+\usepackage{titlesec}
+\usepackage{hyperref}
+\usepackage{float}
+\usepackage{xcolor}
+\usepackage{listings}
+\usepackage{mdframed}
+
+\renewcommand{\_}{\textunderscore\hspace{0pt}}
+\emergencystretch=3em
+\hypersetup{colorlinks=true, linkcolor=black, urlcolor=blue}
+\titleformat{\section}{\large\bfseries}{\thesection}{1em}{}
+\titleformat{\subsection}{\normalsize\bfseries}{\thesubsection}{1em}{}
+
+\lstset{basicstyle=\ttfamily\small, backgroundcolor=\color{gray!10}, frame=single, rulecolor=\color{gray!40},
+        breaklines=true, columns=fullflexible, keepspaces=true, aboveskip=6pt, belowskip=6pt}
+\newcommand{\demo}[1]{\textit{(Demo bước #1.)}}
+\newmdenv[backgroundcolor=yellow!12, linecolor=orange!60, linewidth=1pt]{luuy}
+
+\begin{document}
+
+\begin{center}
+    \textbf{\Large TÀI LIỆU CHUẨN BỊ BÁO CÁO TRỰC TIẾP}\\[0.2cm]
+    \textbf{\large Backend nền tảng: giảng giải và hướng dẫn chạy thử}\\[0.2cm]
+    \textit{Phạm Toàn Thắng -- 20237388 -- cập nhật 10/11/2026}
+\end{center}
+
+\begin{luuy}
+\textbf{Lưu ý trước tiên.} Kho mã hiện chỉ có công việc của báo cáo \textbf{``Tuần 7''} (nộp 08/11/2026):
+\emph{Cài đặt Backend nền tảng}. Phần \textbf{Judge Engine} (bộ máy chấm bài lập trình) là
+\textbf{kế hoạch Tuần 8} ghi ở cuối báo cáo đó và \textbf{chưa có mã}. Nếu ``tuần vừa rồi'' tính theo lịch,
+nội dung cần trình bày chính là phần backend dưới đây.
+\end{luuy}
+
+Cùng thư mục \texttt{tructiep/} có \texttt{demo\_api.py}: kịch bản demo tự động 17 bước gọi API thật
+(đã chạy thử, kết quả đúng hết).
+
+\tableofcontents
+
+% =============================================================
+\section{Bức tranh tổng thể (nói trong 1 phút)}
+% =============================================================
+
+Các tuần 1--6 là \textbf{phân tích và thiết kế} (yêu cầu, use case, CSDL ở tuần 5, Sandbox ở tuần 6).
+Tuần vừa rồi là tuần \textbf{đầu tiên viết mã sản phẩm}: dựng ``xương sống'' phía máy chủ mà mọi
+chức năng sau này (chấm bài, sổ điểm, điểm danh, giao diện) đều dựa vào.
+
+\begin{lstlisting}[basicstyle=\ttfamily\footnotesize]
+Swagger --HTTP--> FastAPI (backend/app) --SQLAlchemy--> PostgreSQL 16 (31 bang)
+                    |-- auth.py         dang ky, dang nhap, JWT, refresh token
+                    |-- classrooms.py   lop hoc, ma tham gia, danh sach SV
+                    `-- assignments.py  giao bai: thuong / lap trinh / dai so
+Redis + kho S3 (SeaweedFS): da chay trong Docker, CHUA dung (danh cho Judge)
+\end{lstlisting}
+
+\noindent\textbf{Kết quả đo được} (chạy lại ngày 10/11 trên máy phát triển):
+\begin{itemize}[noitemsep]
+    \item \textbf{54/54 ca kiểm thử đạt} (khoảng 80 giây; báo cáo ghi 17 giây, chênh do máy đang bận, không phải lỗi).
+    \item \textbf{17/17 bước demo API} cho kết quả đúng như thiết kế.
+    \item \textbf{9/9 truy vấn tần suất cao} dùng đúng chỉ mục đã thiết kế ở tuần 5.
+\end{itemize}
+
+% =============================================================
+\section{Giảng giải từng phần}
+% =============================================================
+
+\subsection{Công nghệ và cấu trúc thư mục}
+
+\begin{itemize}[noitemsep]
+    \item \textbf{FastAPI}: khung web Python. Viết hàm Python kèm khai báo kiểu dữ liệu $\Rightarrow$ tự sinh API và trang tài liệu \texttt{/docs} (Swagger).
+    \item \textbf{SQLAlchemy 2}: ánh xạ bảng CSDL thành lớp Python (ORM). Mỗi bảng là một lớp trong \texttt{app/models.py}.
+    \item \textbf{Alembic}: công cụ \emph{migration} -- kịch bản tạo/sửa bảng có đánh số phiên bản, chạy lên (\texttt{upgrade}) hoặc lùi (\texttt{downgrade}).
+    \item \textbf{Pydantic}: kiểm tra dữ liệu vào (\texttt{app/schemas.py}). Sai định dạng thì API tự trả \textbf{422}.
+    \item \textbf{PostgreSQL 16}: CSDL thật, dùng cả khi chạy kiểm thử (không dùng SQLite giả lập).
+\end{itemize}
+
+\begin{table}[H]
+\centering\small
+\begin{tabular}{|l|m{10cm}|}
+\hline
+\textbf{Tệp} & \textbf{Vai trò} \\ \hline
+\texttt{app/main.py} & Tạo ứng dụng, gắn 3 router, có \texttt{/health} \\ \hline
+\texttt{app/config.py} & Đọc cấu hình từ \texttt{.env} (địa chỉ CSDL, khóa ký JWT) \\ \hline
+\texttt{app/db.py} & Kết nối CSDL; quy ước đặt tên ràng buộc để migration ổn định \\ \hline
+\texttt{app/models.py} & 31 bảng theo từ điển dữ liệu tuần 5 \\ \hline
+\texttt{app/schemas.py} & Hình dạng dữ liệu vào/ra của API và kiểm tra hợp lệ \\ \hline
+\texttt{app/security.py} & Băm mật khẩu, tạo/kiểm JWT, sinh refresh token và mã tham gia lớp \\ \hline
+\texttt{app/deps.py} & ``Người gác cổng'': ai đang đăng nhập, đúng vai trò không, có thuộc lớp không \\ \hline
+\texttt{app/algebra.py} & Bộ phân tích biểu thức toán an toàn (không dùng \texttt{eval}) \\ \hline
+\texttt{app/routers/*.py} & Các API \\ \hline
+\texttt{alembic/versions/0001\_...py} & Migration tạo toàn bộ lược đồ \\ \hline
+\texttt{tests/} & 54 ca kiểm thử \texttt{pytest} \\ \hline
+\texttt{scripts/} & Tạo tài khoản GV, sinh dữ liệu giả, đo \texttt{EXPLAIN} \\ \hline
+\end{tabular}
+\caption{Cấu trúc thư mục \texttt{backend/}}
+\end{table}
+
+\subsection{Cơ sở dữ liệu: từ thiết kế tuần 5 thành bảng thật}
+
+Viết mô hình trong \texttt{models.py}, chạy \texttt{alembic revision --autogenerate} để sinh migration, rồi \textbf{sửa tay ba chỗ} công cụ sinh sai:
+\begin{enumerate}[noitemsep]
+    \item Ba chỉ mục có \texttt{DESC} hoặc điều kiện \texttt{WHERE} (chỉ mục một phần) bị bỏ qua $\Rightarrow$ viết \texttt{CREATE INDEX} thủ công.
+    \item Khóa ngoại vòng \texttt{student\_assignments.official\_sub\_id} $\rightarrow$ \texttt{submissions} (hai bảng trỏ nhau) $\Rightarrow$ thêm \emph{sau} khi đã có cả hai bảng.
+    \item Giá trị mặc định \texttt{now()}, \texttt{false} viết lại theo cú pháp PostgreSQL.
+\end{enumerate}
+
+\textbf{Chứng minh migration đúng:} \texttt{alembic check} báo \textit{``No new upgrade operations detected''}, tức CSDL khớp hoàn toàn với mô hình; \texttt{downgrade} rồi \texttt{upgrade} chạy được hai chiều; bộ test cũng dựng CSDL bằng chính migration này.
+
+\textbf{Ba điều chỉnh so với tuần 5:} \texttt{password\_hash} từ 100 lên 255 ký tự (chuỗi Argon2 dài khoảng 97); \texttt{admin\_class} cho phép rỗng; mã tham gia lớp gồm 8 ký tự từ bảng 31 chữ (bỏ \texttt{0/O}, \texttt{1/I/L} dễ nhầm), cho $31^8 \approx 8{,}5\times 10^{11}$ khả năng.
+
+\subsection{Xác thực (đăng nhập) -- phần dễ bị hỏi nhất}
+
+\begin{table}[H]
+\centering\small
+\begin{tabular}{|l|m{5.6cm}|m{6cm}|}
+\hline
+ & \textbf{Access token (JWT)} & \textbf{Refresh token} \\ \hline
+Là gì & Chuỗi có chữ ký HS256, chứa mã người dùng và vai trò & Chuỗi ngẫu nhiên 256 bit \\ \hline
+Sống & 15 phút & 7 ngày \\ \hline
+Gửi ở đâu & Tiêu đề \texttt{Authorization: Bearer ...} & Cookie \texttt{HttpOnly} (JavaScript không đọc được), \texttt{SameSite=Strict}, chỉ gửi tới \texttt{/auth} \\ \hline
+CSDL lưu & Không lưu (tự kiểm chữ ký) & Chỉ lưu \textbf{băm SHA-256}; lộ CSDL cũng không dùng được \\ \hline
+\end{tabular}
+\caption{Hai loại ``vé'' đăng nhập}
+\end{table}
+
+\begin{itemize}
+    \item \textbf{Xoay vòng refresh token:} mỗi lần gọi \texttt{/auth/refresh}, token cũ bị thu hồi và cấp token mới. Nếu có ai gửi lại một token \textbf{đã bị thu hồi} thì chắc chắn có hai người cầm cùng một token (bị đánh cắp) $\Rightarrow$ hệ thống \textbf{thu hồi mọi phiên} của người đó. \demo{15--17}
+    \item \textbf{Chống dò tài khoản:} sai mật khẩu và email không tồn tại trả \textbf{cùng một câu} và tốn \textbf{cùng thời gian} (vẫn kiểm với một chuỗi băm giả). \demo{3--4}
+    \item \textbf{Mật khẩu} băm bằng \textbf{Argon2id} -- thuật toán chậm có chủ đích, chống dò bằng GPU.
+    \item \textbf{Giảng viên không tự đăng ký được}, tránh sinh viên tự nhận là giảng viên; quản trị tạo bằng \texttt{scripts/create\_lecturer.py}.
+\end{itemize}
+
+\subsection{Phân quyền hai lớp (\texttt{app/deps.py})}
+
+\begin{enumerate}
+    \item \textbf{Theo vai trò:} \texttt{require\_lecturer}, \texttt{require\_student}; sai vai trò trả \textbf{403}. \demo{8: sinh viên tạo lớp bị cấm}
+    \item \textbf{Theo tư cách thành viên:} chỉ giảng viên phụ trách hoặc sinh viên đang \texttt{ACTIVE} trong lớp mới thấy lớp/bài. Người ngoài nhận \textbf{404 chứ không phải 403}: nếu trả 403, kẻ xấu biết ``lớp số 51 có tồn tại'' và đổi số trên URL để dò (lỗ hổng \textbf{IDOR}). \demo{14}
+\end{enumerate}
+
+\subsection{14 API}
+
+\begin{table}[H]
+\centering\small
+\begin{tabular}{|l|m{7.2cm}|m{5cm}|}
+\hline
+\textbf{Nhóm} & \textbf{API} & \textbf{Ghi chú} \\ \hline
+Xác thực & \texttt{POST /auth/register}, \texttt{/login}, \texttt{/refresh}, \texttt{/logout}; \texttt{GET /auth/me} & SV đăng ký với MSSV 8--10 số \\ \hline
+Lớp học & \texttt{POST, GET /classrooms}; \texttt{GET, PATCH /classrooms/\{id\}} & UC\_01 tạo lớp \\ \hline
+ & \texttt{POST /classrooms/\{id\}/join-code} & Đổi mã khi bị lộ \\ \hline
+ & \texttt{POST /classrooms/join} & UC\_04 vào lớp bằng mã (không phân biệt hoa thường) \\ \hline
+ & \texttt{GET /classrooms/\{id\}/students}, \texttt{DELETE .../students/\{sv\}} & UC\_02 \\ \hline
+Bài tập & \texttt{POST, GET /classrooms/\{id\}/assignments} & UC\_08, UC\_22; ba loại REGULAR, CODING, ALGEBRA \\ \hline
+ & \texttt{GET, PATCH, DELETE /assignments/\{id\}} & \\ \hline
+\end{tabular}
+\caption{Các API đã hiện thực}
+\end{table}
+
+\textbf{Quy tắc nghiệp vụ đã cài} (mỗi quy tắc có ít nhất một ca kiểm thử):
+\begin{itemize}[noitemsep]
+    \item Giao bài tạo cho mỗi sinh viên một dòng \texttt{student\_assignments} trạng thái \textit{Not turned in}. Sinh viên vào lớp \textbf{muộn} vẫn nhận các bài đã giao cho cả lớp.
+    \item Bài giao cho nhóm (\texttt{SELECTED}, dùng cho bài bù UC\_22) chỉ sinh viên được chọn thấy.
+    \item \textbf{Đáp án bài đại số không bao giờ trả cho sinh viên.} \demo{13: \texttt{solution\_expr = null}}
+    \item Xóa sinh viên khỏi lớp chỉ đánh dấu \texttt{DROPPED} (giữ lịch sử điểm); sinh viên đó không tự vào lại bằng mã.
+    \item Không xóa được bài đã có bài nộp; hạn nộp $\le$ hạn đóng; mọi thời điểm phải có múi giờ (\texttt{+07:00}).
+\end{itemize}
+
+\subsection{Bộ phân tích biểu thức an toàn (\texttt{app/algebra.py})}
+
+\textbf{Vấn đề.} Với bài đại số động, giảng viên nhập đáp án dạng \texttt{a**(n+1)/(n+1)}. Nếu dùng \texttt{eval} (hay \texttt{sympy.parse\_expr}, bên trong vẫn gọi \texttt{eval}) thì có thể nhập \texttt{\_\_import\_\_('os').system(...)} để chạy lệnh trên máy chủ.
+
+\textbf{Cách làm -- ba bước:}
+\begin{enumerate}[noitemsep]
+    \item \texttt{ast.parse}: biến chuỗi thành \textbf{cây cú pháp} (chỉ đọc cấu trúc, \emph{không chạy}); giới hạn 500 ký tự.
+    \item Duyệt cây, chỉ cho phép \textbf{danh sách trắng}: số, biến đã khai báo, \texttt{pi}, \texttt{E}, các phép \texttt{+ - * / **} và \texttt{\textasciicircum}, 14 hàm toán (\texttt{sqrt}, \texttt{sin}, \texttt{log}, \ldots) với đúng một tham số. Mọi thứ khác bị từ chối.
+    \item Tự dựng biểu thức SymPy với \texttt{evaluate=False}: không tính ngay, nên \texttt{9**9**9} không làm treo máy chủ.
+\end{enumerate}
+
+Khi giao bài, hệ thống kiểm tra luôn miền giá trị của biến (RANGE: \texttt{min} $\le$ \texttt{max}, \texttt{step} $>0$; SET: danh sách số; FUNCTION: chỉ dùng biến khai báo trước) và báo lỗi \textbf{422 ngay cho giảng viên}, không để sinh viên gặp đề hỏng. \demo{11}
+
+\subsection{Kiểm thử}
+
+\begin{table}[H]
+\centering\small
+\begin{tabular}{|l|c|m{9.5cm}|}
+\hline
+\textbf{Tệp} & \textbf{Số ca} & \textbf{Kiểm cái gì} \\ \hline
+\texttt{test\_auth.py} & 6 & Đăng ký/đăng nhập, thông báo lỗi giống nhau, token giả, xoay vòng và thu hồi \\ \hline
+\texttt{test\_classrooms.py} & 8 & Tạo lớp, vào lớp, người ngoài nhận 404, SV bị xóa, đổi mã, lớp lưu trữ \\ \hline
+\texttt{test\_assignments.py} & 25 & Ba loại bài, giao nhóm, SV vào muộn, ẩn đáp án, dữ liệu sai, chặn xóa \\ \hline
+\texttt{test\_algebra.py} & 15 & Biểu thức đúng cho kết quả đúng; 9 kiểu tấn công bị chặn \\ \hline
+\multicolumn{1}{|r|}{\textbf{Tổng}} & \textbf{54} & \textbf{54/54 đạt} \\ \hline
+\end{tabular}
+\caption{Bộ kiểm thử tự động}
+\end{table}
+
+\textbf{Kiểm tra ngược bộ test:} cố ý cài hai lỗi bảo mật vào mã (không thu hồi phiên khi token cũ bị dùng lại; lộ đáp án đại số cho sinh viên). Bộ test báo đúng 2 ca thất bại, chứng tỏ bộ test \emph{bắt được lỗi} chứ không chỉ ``xanh cho đẹp''.
+
+\textbf{Cách test hoạt động} (\texttt{tests/conftest.py}): dùng CSDL riêng \texttt{do\_an\_2\_test}, chạy migration một lần, \textbf{xóa sạch dữ liệu sau mỗi ca} để các ca không ảnh hưởng nhau.
+
+\subsection{Kiểm chứng chỉ mục bằng \texttt{EXPLAIN ANALYZE}}
+
+\begin{itemize}[noitemsep]
+    \item \texttt{scripts/seed\_fake.py} sinh dữ liệu giả cỡ thật: 3\,000 SV, 50 lớp, 500 bài, 30\,000 bài nộp, 45\,000 bản ghi điểm danh, \ldots
+    \item \texttt{scripts/explain\_indexes.py} chạy 9 truy vấn hay dùng nhất hai lần: \textbf{có} chỉ mục và \textbf{cấm} dùng chỉ mục.
+    \item Kết quả: cả 9 dùng đúng chỉ mục; nhanh hơn từ khoảng 2 lần (bảng nhỏ 500 dòng) đến khoảng 140 lần. Truy vấn \#3 vẫn quét tuần tự bảng \texttt{classrooms} -- đúng, vì bảng chỉ 50 dòng, đọc một trang nhanh hơn tra chỉ mục.
+    \item \textbf{Chỉ mục một phần} \texttt{ix\_submissions\_pending} (chỉ chứa bài \emph{đang chờ chấm}) chỉ 16\,KB, so với 936\,KB của chỉ mục đầy đủ.
+    \item Số đo là thời gian \textbf{trong CSDL}; thời gian đầu--cuối (yêu cầu dưới 500\,ms) sẽ đo dưới tải ở tuần 11.
+\end{itemize}
+
+\subsection{Docker trên WSL2}
+
+\begin{itemize}[noitemsep]
+    \item Cài Docker Engine trong Ubuntu (WSL2) bằng \texttt{tools/cai\_docker\_wsl.sh}. \textbf{Không dùng Docker Desktop} vì Sandbox tuần 6 cần Docker chạy chế độ \textbf{rootless} trên Linux.
+    \item \texttt{docker-compose.yml}: PostgreSQL 16, Redis 7 và kho S3. \textbf{MinIO đã ngừng phát hành ảnh Docker miễn phí} nên thay bằng \textbf{SeaweedFS} (cũng giao thức S3, mã ứng dụng không đổi).
+    \item Test từ Windows vào PostgreSQL trong WSL chậm (4 phút 44 giây so với 17 giây) do đi qua lớp mạng Windows--WSL $\Rightarrow$ tuần 8 chạy Judge và test ngay trong Ubuntu.
+\end{itemize}
+
+% =============================================================
+\section{Thao tác chạy thử}
+% =============================================================
+
+Chạy trong Git Bash hoặc terminal của VS Code. Mọi lệnh chạy từ \texttt{D:\textbackslash code\textbackslash do\_an\_2\textbackslash backend} trừ khi ghi khác.
+
+\subsection*{Bước 1 -- Bật PostgreSQL (chọn \textbf{một} trong hai cách; không bật cả hai vì cùng cổng 5432)}
+
+\textbf{Cách A -- bản portable} (nhanh, đã dùng ngày 10/11):
+\begin{lstlisting}
+cd /d/code/do_an_2/.local
+./pgsql/bin/pg_ctl.exe -D pgdata -l pg.log -o "-c listen_addresses=localhost" start
+./pgsql/bin/pg_isready.exe -h localhost      # -> accepting connections
+./pgsql/bin/pg_ctl.exe -D pgdata stop        # tat khi xong
+\end{lstlisting}
+
+\textbf{Cách B -- Docker:} mở cửa sổ \textbf{Ubuntu} và để nguyên (đóng thì container tắt theo):
+\begin{lstlisting}
+cd /mnt/d/code/do_an_2/backend && docker compose up -d && docker compose ps
+\end{lstlisting}
+
+\subsection*{Bước 2 -- Chạy bộ kiểm thử}
+\begin{lstlisting}
+.venv/Scripts/pytest -q                       # mong doi: 54 passed
+.venv/Scripts/pytest -v                       # xem ten tung ca
+.venv/Scripts/pytest tests/test_auth.py -v    # chi mot tep
+\end{lstlisting}
+
+\subsection*{Bước 3 -- Bật máy chủ}
+\begin{lstlisting}
+.venv/Scripts/uvicorn app.main:app --reload
+\end{lstlisting}
+Để nguyên cửa sổ này. Mở trình duyệt: \url{http://127.0.0.1:8000/health} trả \texttt{\{"status":"ok"\}}.
+
+\subsection*{Bước 4a -- Demo tự động (mở terminal thứ hai)}
+\begin{lstlisting}
+cd /d/code/do_an_2
+PYTHONIOENCODING=utf-8 backend/.venv/Scripts/python tructiep/demo_api.py
+\end{lstlisting}
+In ra 17 bước, mỗi bước có tiêu đề nói rõ đang chứng minh điều gì. Chạy lại bao nhiêu lần cũng được (mỗi lần tạo lớp và sinh viên mới). Dùng tài khoản \texttt{gv0@hust.edu.vn} / \texttt{matkhau-123} do \texttt{seed\_fake} tạo sẵn.
+
+\subsection*{Bước 4b -- Demo bằng tay trên Swagger (\url{http://127.0.0.1:8000/docs})}
+\begin{enumerate}[noitemsep]
+    \item Mở \texttt{POST /auth/login} $\rightarrow$ \textbf{Try it out} $\rightarrow$ nhập body bên dưới $\rightarrow$ \textbf{Execute}, chép \texttt{access\_token}.
+\begin{lstlisting}
+{"email": "gv0@hust.edu.vn", "password": "matkhau-123"}
+\end{lstlisting}
+    \item Bấm \textbf{Authorize} (ổ khóa, góc phải trên), dán token, Authorize.
+    \item \texttt{POST /classrooms} với body bên dưới, nhận \texttt{join\_code}.
+\begin{lstlisting}
+{"course_code":"MI3999","course_name":"Demo Swagger","credits":3,"name":"Lop demo","semester":"20261"}
+\end{lstlisting}
+    \item \texttt{POST /auth/register} tạo sinh viên, đăng nhập sinh viên, \textbf{Authorize} lại bằng token sinh viên, gọi \texttt{POST /classrooms/join} với \texttt{\{"join\_code":"..."\}}.
+\begin{lstlisting}
+{"full_name":"SV A","email":"a@sis.hust.edu.vn","password":"matkhau-123","mssv":"20231234"}
+\end{lstlisting}
+    \item Thử \texttt{POST /classrooms} bằng token sinh viên $\rightarrow$ \textbf{403}. Thử \texttt{GET /classrooms/1} (lớp không thuộc sinh viên) $\rightarrow$ \textbf{404}.
+\end{enumerate}
+
+\subsection*{Bước 5 -- Đo chỉ mục (tùy chọn, khoảng 1 phút)}
+\begin{lstlisting}
+PYTHONIOENCODING=utf-8 .venv/Scripts/python -m scripts.explain_indexes
+\end{lstlisting}
+Bảng ``Tóm tắt'' ở cuối: cột \texttt{ms} (có chỉ mục) luôn nhỏ hơn nhiều so với cột \texttt{không CM}. Không cần chạy lại \texttt{seed\_fake}: CSDL đã có dữ liệu, script sẽ tự từ chối.
+
+\subsection*{Bước 6 -- Kiểm tra migration (tùy chọn)}
+\begin{lstlisting}
+.venv/Scripts/alembic current     # -> 0001 (head)
+.venv/Scripts/alembic check       # -> No new upgrade operations detected
+\end{lstlisting}
+
+\subsection*{Tạo tài khoản giảng viên thật (nếu cô muốn xem)}
+\begin{lstlisting}
+.venv/Scripts/python -m scripts.create_lecturer --email co@hust.edu.vn --name "TS. Le Kim Thu" --staff-code GV999 --department "Toan Tin"
+\end{lstlisting}
+Mật khẩu nhập ẩn (không hiện trên màn hình) -- đó là cố ý.
+
+% =============================================================
+\section{Kịch bản trình bày khoảng 10 phút}
+% =============================================================
+
+\begin{enumerate}
+    \item \textbf{(1')} Bức tranh tổng thể: tuần 1--6 thiết kế, tuần này bắt đầu viết mã; sơ đồ ở Mục 1.
+    \item \textbf{(1')} Mở \texttt{backend/} trong VS Code, chỉ cấu trúc thư mục (Bảng 1).
+    \item \textbf{(1')} Chạy \texttt{pytest -q} $\rightarrow$ 54 passed (nên bật trước khi vào phòng vì mất khoảng 1 phút).
+    \item \textbf{(4')} Chạy \texttt{demo\_api.py}, dừng ở các bước: 3--4 (lỗi giống nhau), 8 (403), 11 (chặn mã độc), 13 (giấu đáp án), 14 (404), 15--17 (thu hồi phiên).
+    \item \textbf{(1')} Mở Swagger \texttt{/docs} cho cô thấy 14 API.
+    \item \textbf{(1')} Bảng EXPLAIN: 9/9 truy vấn dùng đúng chỉ mục.
+    \item \textbf{(1')} Hạn chế và kế hoạch tuần 8 (Mục 5).
+\end{enumerate}
+
+% =============================================================
+\section{Câu hỏi cô có thể hỏi}
+% =============================================================
+
+\begin{description}[style=nextline, itemsep=4pt]
+    \item[Sao người ngoài lớp nhận 404 mà không phải 403?] 403 nghĩa là ``có, nhưng bạn không được xem'', tức lộ ra lớp tồn tại. 404 không lộ gì, chống dò ID (IDOR).
+    \item[Sao không lưu refresh token thẳng vào CSDL?] Lưu băm SHA-256: lộ CSDL thì kẻ gian cũng không có token gốc để dùng. Token là chuỗi ngẫu nhiên 256 bit nên SHA-256 là đủ, không cần Argon2 như mật khẩu.
+    \item[Sao access token chỉ sống 15 phút?] JWT không thu hồi được (máy chủ không lưu). Sống ngắn để nếu bị lộ thì thiệt hại ngắn; refresh token (thu hồi được) lo việc duy trì đăng nhập.
+    \item[Sao không dùng \texttt{eval} / \texttt{sympy.parse\_expr} cho đáp án?] Cả hai đều chạy được mã Python tùy ý trên máy chủ. Thay vào đó tự phân tích cây cú pháp với danh sách trắng.
+    \item[Sao test trên PostgreSQL thật chứ không dùng SQLite cho nhanh?] Nhiều ràng buộc (khóa ngoại phức hợp, chỉ mục một phần, \texttt{octet\_length}) là tính năng riêng của PostgreSQL; SQLite sẽ cho test ``xanh giả''.
+    \item[Làm sao biết bộ test có tác dụng?] Đã cố ý cài 2 lỗi bảo mật thì test bắt đúng 2 ca; gỡ lỗi thì xanh lại.
+    \item[Sao đổi MinIO sang SeaweedFS?] MinIO ngừng phát hành ảnh Docker miễn phí; SeaweedFS cũng dùng giao thức S3 nên không phải sửa mã.
+    \item[Sao không dùng Docker Desktop?] Sandbox (tuần 6) cần Docker rootless trên Linux; Docker Desktop không hỗ trợ.
+    \item[Xóa sinh viên khỏi lớp có mất điểm không?] Không -- chỉ đánh dấu \texttt{DROPPED}, giữ toàn bộ lịch sử nộp bài và điểm.
+\end{description}
+
+% =============================================================
+\section{Hạn chế và kế hoạch Tuần 8 (Judge Engine -- chưa làm)}
+% =============================================================
+
+\textbf{Còn thiếu:} kho S3 chưa bật xác thực; chưa có API tải test case và tệp đính kèm; chưa giới hạn số lần đăng nhập sai (cần Redis); sổ điểm, điểm danh, thông báo mới có bảng, chưa có API (tuần 9--10).
+
+\textbf{Tuần 8 sẽ làm:}
+\begin{enumerate}[noitemsep]
+    \item Chuyển Docker sang chế độ rootless theo thiết kế Sandbox tuần 6.
+    \item \texttt{POST /submissions} nộp bài lập trình (giới hạn 1 lần/30 giây), ghi CSDL rồi đẩy vào hàng đợi Redis Stream; API tải test case lên S3 và bật xác thực S3.
+    \item Judge Worker và runner: chạy bài trong container cô lập; đo thời gian khởi động container và dao động thời gian CPU.
+    \item \texttt{AlgebraGrader}: sinh đề theo seed, loại ``bad seed'', so khớp đáp án sinh viên, dùng lại \texttt{app/algebra.py}.
+\end{enumerate}
+
+\end{document}

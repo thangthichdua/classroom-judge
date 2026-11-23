@@ -1,0 +1,164 @@
+\documentclass[10pt]{beamer}
+
+% --- CÀI ĐẶT NGÔN NGỮ VÀ THEME ---
+\usepackage[utf8]{vietnam}
+\usepackage{graphicx}
+\usepackage{booktabs}
+
+% Chọn theme học thuật, trang nhã (Madrid có thanh thông tin ở dưới rất chuyên nghiệp)
+\usetheme{Madrid}
+\usecolortheme{whale} % Màu xanh đậm/đỏ chuẩn kỹ thuật
+
+% --- THÔNG TIN TRANG BÌA ---
+\title[HUST Math Exam Generator]{Thiết kế và phát triển phần mềm sinh đề thi Toán Giải tích động tích hợp hệ thống sắp chữ LaTeX}
+\subtitle{Bảo vệ Đồ án 1}
+\author[Phạm Toàn Thắng]{Sinh viên: Phạm Toàn Thắng - 20237388\\GVHD: PGS. TS. Đoàn Công Định}
+\institute[Toán-Tin - HUST]{Viện Toán Ứng dụng và Tin học\\Đại học Bách Khoa Hà Nội}
+\date{Tháng 07 năm 2026}
+
+% --- BẮT ĐẦU SLIDE ---
+\begin{document}
+
+% Slide 1: Trang bìa
+\begin{frame}
+    \titlepage
+\end{frame}
+
+% Slide 2: Mục lục
+\begin{frame}{Nội dung trình bày}
+    \tableofcontents
+\end{frame}
+
+% ==========================================
+\section{Đặt vấn đề \& Mục tiêu}
+
+\begin{frame}{1. Đặt vấn đề}
+    \textbf{Thực trạng ra đề thi Toán học hiện nay:}
+    \begin{itemize}
+        \item \textbf{Tốn thời gian \& Dễ sai sót:} Việc tạo nhiều mã đề khác nhau đòi hỏi giảng viên phải tự thay số và tính toán lại giới hạn, đạo hàm, tích phân bằng tay.
+        \item \textbf{Công cụ trộn đề tĩnh:} Các phần mềm (McMIX, TestPro) chỉ xáo trộn thứ tự câu hỏi có sẵn, \textit{không sinh được số liệu mới}.
+        \item \textbf{Trình bày LaTeX thủ công:} Tốn công căn chỉnh thẳng hàng, dễ phát sinh lỗi cú pháp (mất ngoặc, dính chữ).
+    \end{itemize}
+    \vspace{0.5cm}
+    \begin{block}{Yêu cầu cấp thiết}
+        Cần một hệ thống quản lý câu hỏi \textbf{động} có khả năng tự động tính toán Đại số và kết xuất định dạng in ấn chuẩn mực.
+    \end{block}
+\end{frame}
+
+\begin{frame}{2. Mục tiêu đề tài}
+    Phát triển hệ thống \textbf{HUST Math Exam Generator} dưới dạng ứng dụng Desktop (Windows) với các tính năng:
+    \begin{itemize}
+        \item \textbf{Ngân hàng câu hỏi động:} Lưu trữ template chứa biến số ngẫu nhiên.
+        \item \textbf{Tự động hóa tính toán:} Giải quyết ngay lập tức các phép tính giải tích phức tạp khi tham số thay đổi.
+        \item \textbf{Tối giản hóa biểu thức:} Tự dọn dẹp lỗi hiển thị toán học ($1x, 1^n$).
+        \item \textbf{Auto-Layout \& Export:} Tự động chia cột trình bày, xuất ra tệp \texttt{.pdf} và \texttt{.tex} sẵn sàng để in.
+    \end{itemize}
+\end{frame}
+
+% ==========================================
+\section{Công nghệ sử dụng}
+
+\begin{frame}{3. Công nghệ và Kiến trúc hệ thống}
+    \begin{columns}
+        \begin{column}{\textwidth}
+            \textbf{Các công nghệ cốt lõi:}
+            \begin{itemize}
+                \item \textbf{Python \& CustomTkinter:} Ngôn ngữ lõi và Giao diện hiện đại (Dark/Light mode).
+                \item \textbf{SymPy (CAS):} Hệ thống Đại số Máy tính xử lý đạo hàm, tích phân, chuỗi.
+                \item \textbf{Regex:} Biểu thức chính quy rà soát và định dạng mã LaTeX.
+                \item \textbf{SQLite:} Lưu trữ CSDL cục bộ an toàn.
+                \item \textbf{pdflatex:} Trình thông dịch ngầm xuất tệp PDF.
+            \end{itemize}
+        \end{column}
+    \end{columns}
+\end{frame}
+
+% ==========================================
+\section{Giải pháp \& Đóng góp nổi bật}
+
+\begin{frame}{4. Bộ biên dịch và Dọn dẹp Toán học}
+    Khi thay biến ngẫu nhiên (ví dụ $a=1$), biểu thức toán học thường sinh ra các biểu thức chưa được tối ưu như $1x^2, 1^n, \frac{x}{1}$.
+    
+    \vspace{0.3cm}
+    \textbf{Giải pháp sử dụng Regex thông minh:}
+    \begin{itemize}
+        \item \textbf{Tối giản hệ số 1:} Xóa $1x \rightarrow x$, nhưng bảo vệ các lệnh \texttt{\textbackslash times}, \texttt{\textbackslash pm}
+        \item \textbf{Dọn lỗi $1^n$ và $x^1$:} Tự động hạ bậc và rút gọn biểu thức.
+        \item \textbf{Bảo vệ cấu trúc đặc biệt:} Thuật toán \textit{"Protect \& Restore"} tạm cất các biểu thức \texttt{\textbackslash int\_0\^{}1} để không bị thuật toán xóa mũ \texttt{\^{}1} quét nhầm.
+    \end{itemize}
+\end{frame}
+
+\begin{frame}{5. Thuật toán Radar Auto-Reroll}
+    \textbf{Vấn đề:} Khi tham số thay đổi, các đáp án sai được sinh ra từ công thức có thể vô tình tính ra kết quả \textbf{giống hệt đáp án đúng}.
+    
+    \vspace{0.3cm}
+    \textbf{Giải pháp: Cơ chế chống trùng lặp}
+    \begin{enumerate}
+        \item Bốc tham số từ \textit{Seed} ngẫu nhiên.
+        \item Dùng \texttt{eval()} và \texttt{SymPy} tính nháp toàn bộ 4 đáp án.
+        \item Đưa 4 kết quả vào \texttt{Set()} để kiểm tra kích thước.
+        \item Nếu phát hiện trùng lặp $\rightarrow$ Kích hoạt vòng lặp \textbf{Re-roll} bốc lại một bộ tham số mới hoàn toàn.
+    \end{enumerate}
+    \textit{$\rightarrow$ Áp dụng thành công cho cả câu hỏi Trắc nghiệm Logic (if/else).}
+\end{frame}
+
+\begin{frame}{6. Trí tuệ xếp Layout (Auto-Layout Engine)}
+    \begin{itemize}
+        \item \textbf{Auto-Wrap Math:} Tự động nhận diện chữ tiếng Việt để giữ nguyên. Nếu là toán học, tự bọc cú pháp \texttt{\$...\$}. Tự động nhận diện phân số/tích phân để chèn \texttt{\textbackslash displaystyle} giúp công thức in to rõ.
+        \item \textbf{Chia cột bằng Minipage:} Khắc phục lỗi xô lệch của lệnh \texttt{\textbackslash hfill}.
+        \begin{itemize}
+            \item Chế độ 4 cột: Mỗi đáp án chiếm 24\% chiều ngang giấy.
+            \item Chế độ 2 cột: Mỗi đáp án chiếm 48\% chiều ngang giấy, tạo thành bảng 2x2 gióng hàng tuyệt đối.
+        \end{itemize}
+    \end{itemize}
+\end{frame}
+
+% ==========================================
+\section{Kết quả thực nghiệm}
+
+\begin{frame}{7. Giao diện và Kết quả}
+    \begin{columns}
+        \begin{column}{0.5\textwidth}
+            % Mở comment để chèn ảnh Tab Nhập Câu hỏi
+            \includegraphics[height=0.7\textheight]{Hinhve/TabCauHoi.png}
+            \begin{center}
+                \textit{Giao diện Sandbox biên soạn}
+            \end{center}
+        \end{column}
+        \begin{column}{0.5\textwidth}
+            % Mở comment để chèn ảnh PDF kết quả
+            \includegraphics[height=0.7\textheight]{Hinhve/De_On_Tap_Ma_102.pdf}
+            \begin{center}
+                \textit{PDF xuất ra với Auto-Layout}
+            \end{center}
+        \end{column}
+    \end{columns}
+\end{frame}
+
+\begin{frame}{8. Kết luận \& Hướng phát triển}
+    \textbf{Kết luận:}
+    \begin{itemize}
+        \item Xây dựng thành công ứng dụng độc lập, giải quyết trọn vẹn bài toán sinh dữ liệu Toán học động.
+        \item Loại bỏ sai sót tính toán thủ công, tiết kiệm thời gian cho giảng viên.
+        \item Văn bản PDF xuất ra đạt tiêu chuẩn in ấn khoa học cao nhất.
+    \end{itemize}
+    
+    \vspace{0.3cm}
+    \textbf{Hướng phát triển tương lai:}
+    \begin{itemize}
+        \item Hỗ trợ Import/Export dữ liệu từ file Excel/Word.
+        \item Áp dụng AI để tự động phân tích lỗi sai của sinh viên và đề xuất "tập đáp án sai" (Distractors) chất lượng cao.
+        \item Chuyển đổi thành mô hình Web App để đồng bộ dữ liệu Cloud.
+    \end{itemize}
+\end{frame}
+
+% Slide kết thúc
+\begin{frame}
+    \begin{center}
+        \Huge \textbf{XIN CHÂN THÀNH\\ CẢM ƠN!}\\
+        \vspace{1cm}
+        \large \textit{Em rất mong nhận được sự góp ý từ Thầy để hoàn thiện phần mềm ạ.}
+    \end{center}
+\end{frame}
+
+\end{document}

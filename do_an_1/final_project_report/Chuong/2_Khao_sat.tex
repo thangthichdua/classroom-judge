@@ -1,0 +1,114 @@
+% !TeX root = ../DoAn.tex
+
+Chương này trình bày quá trình khảo sát các giải pháp hiện tại, từ đó xác định và phân tích các yêu cầu đối với hệ thống phần mềm sinh đề thi toán học động. Các yêu cầu này được mô hình hóa thông qua các biểu đồ Use Case, quy trình nghiệp vụ và được đặc tả chi tiết nhằm làm cơ sở vững chắc cho quá trình thiết kế kiến trúc và cài đặt ở các chương tiếp theo.
+
+\section{Khảo sát hiện trạng}
+\label{section:2.1}
+Thực trạng công tác ra đề thi Toán tại các trường đại học khối kỹ thuật hiện nay vẫn chủ yếu dựa vào quy trình thủ công. Giảng viên thường sử dụng Microsoft Word kết hợp với MathType hoặc trực tiếp gõ mã lệnh LaTeX trên nền tảng Overleaf để soạn thảo văn bản. Điểm hạn chế lớn nhất của phương pháp này là tính tĩnh của dữ liệu. Khi cần tạo ra nhiều mã đề khác nhau (để chống gian lận), giảng viên phải tự thay đổi các con số trong từng câu hỏi và tự tính toán lại toàn bộ đáp án bằng máy tính cầm tay. Điều này tốn rất nhiều thời gian và tiềm ẩn rủi ro sai sót toán học rất lớn.
+
+Mặt khác, các phần mềm hỗ trợ trộn đề trắc nghiệm hiện có trên thị trường (như McMIX, TestPro) chỉ giải quyết được bài toán xáo trộn thứ tự câu hỏi và vị trí đáp án (A, B, C, D) dựa trên một ngân hàng dữ liệu tĩnh đã được nhập sẵn. Các phần mềm này không có khả năng sinh ra số liệu mới, không hiểu được cấu trúc của một biểu thức toán học và không hỗ trợ kết xuất định dạng LaTeX chuyên nghiệp.
+
+Từ những khảo sát trên, yêu cầu cấp thiết đặt ra là cần xây dựng một phần mềm có khả năng kết hợp giữa quản lý dữ liệu linh hoạt, tính toán đại số tự động và kết xuất tài liệu in ấn chuẩn mực. 
+
+\section{Tổng quan chức năng}
+\label{section:2.2}
+Phần mềm "HUST Math Exam Generator" được thiết kế dạng ứng dụng máy tính để bàn (Desktop Application) chạy độc lập. Hệ thống hướng tới việc tối giản hóa thao tác của người dùng, tự động hóa các khâu tính toán và định dạng.
+
+\subsection{Xác định tác nhân}
+Vì hệ thống hoạt động cục bộ (Offline) trên máy tính cá nhân nhằm đảm bảo tính bảo mật của đề thi, hệ thống không phân chia quyền hạn phức tạp mà chỉ tập trung phục vụ một tác nhân duy nhất:
+\begin{itemize}
+    \item \textbf{Giảng viên:} Là người dùng trực tiếp tương tác với hệ thống để bổ sung câu hỏi vào ngân hàng, thiết lập các tham số cấu hình, rà soát lỗi và ra lệnh kết xuất đề thi.
+\end{itemize}
+
+\subsection{Biểu đồ Use case tổng quát và phân rã}
+\label{subsection:2.2.1}
+Các chức năng của hệ thống được chia thành ba nhóm nghiệp vụ chính, tương ứng với ba module giao diện: Quản lý ngân hàng câu hỏi, Biên soạn câu hỏi động và Sinh đề thi.
+
+% CHÚ Ý: BẠN HÃY LƯU CÁI ẢNH MÀ TÔI HƯỚNG DẪN TẠO TỪ WEB PLANTUML VÀO THƯ MỤC Hinhve VỚI TÊN UC_ChiTiet.png RỒI MỞ DẤU % Ở DƯỚI RA NHÉ:
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.9\linewidth]{Hinhve/Usecase.png}
+    \caption{Biểu đồ Use case chi tiết của hệ thống}
+    \label{fig:uc_chitiet}
+\end{figure}
+
+Dựa trên biểu đồ Use case chi tiết (Hình \ref{fig:uc_chitiet}), các tính năng được phân rã như sau:
+
+\textbf{Nhóm 1: Quản lý Ngân hàng Câu hỏi.} 
+Cung cấp môi trường để giảng viên duyệt và thao tác với cơ sở dữ liệu. Các hành động mang tính tùy chọn mở rộng (\textit{extend}) từ chức năng quản lý gốc bao gồm: Lọc/Sắp xếp câu hỏi theo tuần và độ khó, Chỉnh sửa nội dung câu hỏi, và Xóa câu hỏi khỏi cơ sở dữ liệu.
+
+\textbf{Nhóm 2: Biên soạn Câu hỏi (Template Builder).} 
+Để một câu hỏi được hệ thống chấp nhận, giảng viên bắt buộc phải thực hiện hai luồng sự kiện (\textit{include}): Khai báo tham số động (khoảng giá trị hoặc tập hợp) và Nhập công thức toán học cho đề bài cũng như đáp án. Bên cạnh đó, giảng viên có thể sử dụng các chức năng mở rộng (\textit{extend}) như Thiết lập số cột chia đáp án, hoặc Test công thức trên Sandbox để xem trước ảnh render LaTeX.
+
+\textbf{Nhóm 3: Sinh Đề Thi (Exam Generator).} 
+Chức năng này bắt buộc (\textit{include}) người dùng phải cung cấp tham số Hạt giống ngẫu nhiên (Seed) và số lượng câu hỏi. Hệ thống chia thành hai luồng rẽ nhánh kế thừa (\textit{generalization}): Sinh tự động theo bộ lọc và Soạn thủ công. Đối với chế độ Soạn thủ công, người dùng có các quyền thao tác mở rộng (\textit{extend}): Chọn đích danh từ CSDL, Bốc ngẫu nhiên từng câu, hoặc Viết nhanh câu hỏi tạm thời. Cuối cùng, chức năng Kết xuất PDF \& TEX đóng vai trò tùy chọn mở rộng cuối cùng để hoàn tất quy trình.
+
+\subsection{Quy trình nghiệp vụ tổng quát}
+\label{subsection:2.2.3}
+Luồng hoạt động để tạo ra một đề thi hoàn chỉnh trải qua các bước nghiệp vụ sau: Giảng viên khởi động ứng dụng và tiến hành bổ sung hoặc cập nhật các câu hỏi động vào cơ sở dữ liệu thông qua tab Nhập câu hỏi. Tiếp theo, giảng viên chuyển sang tab Sinh đề thi, thiết lập các thông số về mã đề, Seed và chọn chế độ chọn câu hỏi (tự động hoặc thủ công). Hệ thống sẽ trích xuất dữ liệu, tự động tính toán các biểu thức giải tích dựa trên tham số ngẫu nhiên, định dạng lại văn bản và tự động bao bọc công thức toán học. Cuối cùng, hệ thống sinh ra mã nguồn LaTeX, gọi trình thông dịch để xuất ra tệp PDF và tự động mở tệp tin cho giảng viên kiểm duyệt.
+
+\section{Đặc tả chức năng}
+\label{section:2.3}
+Phần này sẽ đặc tả chi tiết 4 Use case đại diện cho những luồng xử lý phức tạp và mang tính đóng góp nhất của hệ thống.
+
+\subsection{Đặc tả Use case: Biên soạn Câu hỏi động}
+\begin{itemize}
+    \item \textbf{Tên Use case:} Biên soạn Câu hỏi động.
+    \item \textbf{Mục đích:} Cho phép giảng viên thiết kế một khung câu hỏi chứa tham số và hệ thống tự động kiểm tra tính đúng đắn của công thức trước khi lưu.
+    \item \textbf{Tiền điều kiện:} Ứng dụng hoạt động bình thường, đang ở giao diện Nhập câu hỏi.
+    \item \textbf{Luồng sự kiện chính:}
+    \begin{enumerate}
+        \item Giảng viên thiết lập cấu hình cơ bản: Tuần, Độ khó, Chủ đề, Loại câu hỏi (Tự luận/Trắc nghiệm) và Số cột trình bày đáp án.
+        \item Giảng viên khai báo các biến số ngẫu nhiên (ví dụ: biến $a$ từ 1 đến 5).
+        \item Giảng viên nhập công thức LaTeX của đề bài và đáp án, trong đó các thành phần cần tính toán được đặt giữa cú pháp \verb|@...@| (ví dụ: \verb|@integrate(a*x, x)@|).
+        \item Giảng viên nhấn nút "Lưu vào cơ sở dữ liệu".
+        \item Hệ thống mô phỏng ngầm (simulate) 100 lần bốc tham số. Nếu phát hiện trường hợp sinh ra hai đáp án trắc nghiệm giống hệt nhau, hệ thống ghi nhận Bad Seed.
+        \item Hệ thống lưu toàn bộ chuỗi JSON tham số, cấu hình và danh sách Bad Seed vào cơ sở dữ liệu SQLite. Hệ thống thông báo lưu thành công.
+    \end{enumerate}
+    \item \textbf{Luồng sự kiện phát sinh:} Tại bước 3, giảng viên có thể bấm "Vẽ Preview". Hệ thống sẽ bốc thử một tham số, tính toán và hiển thị ảnh công thức ngay trên giao diện Sandbox.
+    \item \textbf{Hậu điều kiện:} Câu hỏi được cập nhật vào cơ sở dữ liệu và hiển thị ngay lập tức bên tab Ngân hàng.
+\end{itemize}
+
+\subsection{Đặc tả Use case: Soạn đề thủ công}
+\begin{itemize}
+    \item \textbf{Tên Use case:} Soạn đề thủ công.
+    \item \textbf{Mục đích:} Giúp giảng viên toàn quyền quyết định nội dung đề thi bằng cách thêm, sửa, xóa từng câu hỏi cụ thể theo thứ tự mong muốn.
+    \item \textbf{Tiền điều kiện:} Đang ở tab Tạo Đề Thi, chọn chế độ "Soạn Thủ Công".
+    \item \textbf{Luồng sự kiện chính:}
+    \begin{enumerate}
+        \item Giảng viên nhấn nút "Chọn đích danh từ CSDL". Hệ thống hiển thị cửa sổ bảng dữ liệu (tự động ẩn đi các câu đã được chọn vào đề trước đó). Giảng viên quét chọn các câu và nhấn Thêm.
+        \item Giảng viên có thể nhấn "Viết câu hỏi mới". Hệ thống bật giao diện soạn thảo. Khi lưu, câu hỏi chỉ được ghi vào mảng tạm trên RAM (không lưu xuống CSDL) và gắn mã ID tạm thời.
+        \item Giảng viên điều chỉnh vị trí, hoặc nhấn xóa một câu bất kỳ khỏi danh sách.
+        \item Hệ thống liên tục cập nhật bộ đếm tổng số câu hỏi hiển thị trên màn hình.
+    \end{enumerate}
+    \item \textbf{Hậu điều kiện:} Một danh sách các bộ dữ liệu câu hỏi được lưu giữ trên RAM, sẵn sàng truyền cho Module Kết xuất.
+\end{itemize}
+
+\subsection{Đặc tả Use case: Kết xuất PDF và Mã nguồn TEX}
+\begin{itemize}
+    \item \textbf{Tên Use case:} Kết xuất PDF và Mã nguồn TEX.
+    \item \textbf{Mục đích:} Định dạng văn bản, tính toán toán học, chia cột trình bày và xuất ra tệp tin tài liệu hoàn chỉnh.
+    \item \textbf{Tiền điều kiện:} Đã có danh sách câu hỏi hợp lệ, tham số Seed, Mã đề và người dùng nhấn nút "Xuất PDF Ngay".
+    \item \textbf{Luồng sự kiện chính:}
+    \begin{enumerate}
+        \item Hệ thống thiết lập \verb|random.seed()| từ dữ liệu người dùng nhập.
+        \item Vòng lặp duyệt qua từng câu hỏi. Hệ thống bốc các tham số ngẫu nhiên. Nếu tham số đó nằm trong danh sách Bad Seed của câu hỏi, hệ thống kích hoạt Auto-Reroll bốc lại tham số khác để chống trùng đáp án.
+        \item Hệ thống dịch biểu thức Toán học. Áp dụng Regex để xóa hệ số dư thừa ($1x$, $1^n$, .0).
+        \item Hệ thống tự động bọc cú pháp \verb|$...$| cho các đáp án Toán và chèn lệnh \verb|\displaystyle| để phóng to phân số/tích phân.
+        \item Hệ thống chèn các đáp án vào môi trường \verb|\begin{minipage}| dựa trên số cột giảng viên yêu cầu để gióng thẳng hàng.
+        \item Hệ thống ghép chuỗi thành tệp \verb|De_On_Tap.tex|, gọi tiến trình \verb|pdflatex| để dịch ra \verb|.pdf|.
+        \item Nếu giảng viên tích chọn mở file, hệ thống gọi lệnh hệ điều hành bật tệp PDF lên màn hình.
+    \end{enumerate}
+    \item \textbf{Luồng sự kiện phát sinh:} Nếu tiến trình biên dịch \verb|pdflatex| gặp lỗi cấu trúc, hệ thống hiển thị thông báo "Lỗi thuật toán" và hủy tiến trình sinh tệp PDF.
+    \item \textbf{Hậu điều kiện:} Các tệp \verb|.pdf| và \verb|.tex| được tạo ra tại thư mục đích do giảng viên chỉ định.
+\end{itemize}
+
+\section{Yêu cầu phi chức năng}
+\label{section:2.4}
+\begin{itemize}
+    \item \textbf{Hiệu năng và trải nghiệm người dùng (UX):} Hệ thống phải xử lý mượt mà khối lượng dữ liệu lớn. Các tác vụ nặng như vẽ trước công thức LaTeX không được gây trạng thái treo ứng dụng (Not Responding). Thao tác chuyển tab và hiển thị cửa sổ con phải phản hồi ngay lập tức.
+    \item \textbf{Độ chính xác và chuẩn mực in ấn:} Lõi tính toán đại số phải đưa ra kết quả hội tụ, phân kỳ, tích phân hoặc đạo hàm chính xác tuyệt đối. Văn bản xuất ra không được chứa các lỗi đánh máy tự động như dính liền ký tự, mất dấu tích phân, và khoảng cách giữa đề bài - đáp án phải đều nhau.
+    \item \textbf{Tính bảo mật và môi trường hoạt động:} Hệ thống phải là phần mềm độc lập (Standalone), hoạt động hoàn toàn ngoại tuyến (Offline) trên hệ điều hành Windows. Toàn bộ cơ sở dữ liệu được mã hóa và lưu trữ cục bộ dưới dạng tệp tin SQLite nhằm ngăn chặn việc lộ lọt dữ liệu câu hỏi và đáp án ra môi trường Internet.
+\end{itemize}
+
+% Chương này đã đi sâu vào việc khảo sát và đặc tả các yêu cầu của hệ thống, thiết lập bức tranh toàn cảnh về cách người dùng tương tác với phần mềm. Dựa trên các đặc tả Use Case này, Chương 3 sẽ tiếp tục trình bày về các nền tảng lý thuyết và công nghệ cốt lõi được lựa chọn để giải quyết những thách thức kỹ thuật đã đề ra.

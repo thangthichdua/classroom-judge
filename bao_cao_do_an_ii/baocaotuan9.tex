@@ -1,0 +1,397 @@
+\documentclass[12pt,a4paper]{article}
+\usepackage[utf8]{inputenc}
+\usepackage[vietnamese]{babel}
+\usepackage[a4paper, top=2.5cm, bottom=2.5cm, left=2.5cm, right=2cm]{geometry}
+\usepackage{amsmath, amssymb}
+\usepackage{booktabs}
+\usepackage{longtable}
+\usepackage{array}
+\usepackage{tabularx}
+\usepackage{enumitem}
+\usepackage{titlesec}
+\usepackage{hyperref}
+\usepackage{graphicx}
+\usepackage{float}
+\usepackage{xcolor}
+
+% cho phep ngat dong sau dau gach duoi trong ten cot
+\renewcommand{\_}{\textunderscore\hspace{0pt}}
+\emergencystretch=3em
+\graphicspath{{anh_giao_dien/}}
+
+\hypersetup{
+    colorlinks=true,
+    linkcolor=black,
+    citecolor=black,
+    urlcolor=blue
+}
+
+% Định dạng tiêu đề mục
+\titleformat{\section}{\large\bfseries}{\thesection}{1em}{}
+\titleformat{\subsection}{\normalsize\bfseries}{\thesubsection}{1em}{}
+
+% Ô màu nhỏ cho bảng màu
+\newcommand{\mau}[1]{\textcolor[HTML]{#1}{\rule{0.9em}{0.9em}}}
+
+\begin{document}
+
+\begin{center}
+    \textbf{\large ĐẠI HỌC BÁCH KHOA HÀ NỘI}\\
+    \textbf{\large KHOA TOÁN - TIN}\\[0.5cm]
+    \textbf{\Large BÁO CÁO TIẾN ĐỘ ĐỒ ÁN -- TUẦN 9}\\[0.2cm]
+    \textit{Học kỳ: 20261}\\[0.6cm]
+\end{center}
+
+\noindent\textbf{Giảng viên hướng dẫn:} TS. Lê Kim Thư \\
+\noindent\textbf{Sinh viên thực hiện:} Phạm Toàn Thắng \hfill \textbf{MSSV:} 20237388\\[0.4cm]
+\noindent\textbf{Đề tài nghiên cứu:} \textit{Phân tích, thiết kế và xây dựng Hệ thống chấm điểm và quản lý bài tập/lớp học tự động}\\[0.4cm]
+\noindent\textbf{Nội dung công việc Tuần 9:} Xây dựng giao diện web (Frontend 1) bằng React + Vite cho sinh viên và giảng viên; xử lý các góp ý của buổi báo cáo tuần 8: so sánh mã nguồn giữa các bài nộp để cảnh báo sao chép, ngân hàng đề riêng của giảng viên, cách giao bài tập chứng minh (bài nộp tệp); giao nhiều bài một lần; nâng cấp bài ``Đại số'' thành bài ``Toán'' với khối tính SymPy và trắc nghiệm, kế thừa và sửa lỗi phần sinh đề của Đồ án 1.
+
+\hrule
+\vspace{0.4cm}
+
+% =============================================================
+\section{Đối chiếu kế hoạch và kết quả}
+% =============================================================
+
+\begin{table}[H]
+\centering
+\small
+\begin{tabular}{|m{5.6cm}|m{8.2cm}|}
+\hline
+\textbf{Kế hoạch / góp ý} & \textbf{Kết quả} \\ \hline
+\multicolumn{2}{|l|}{\textit{Kế hoạch ở cuối báo cáo tuần 8}} \\ \hline
+Khởi tạo React + Vite; đăng nhập, tự làm mới phiên bằng cookie refresh &
+Xong (Mục~\ref{sec:fe}). Mọi yêu cầu đang chờ dùng chung một lời gọi làm mới. \\ \hline
+Lớp học, vào lớp bằng mã, danh sách và chi tiết bài tập &
+Xong, kèm ``việc cần làm'' xếp theo hạn và trạng thái nộp từng bài. \\ \hline
+Monaco cho bài lập trình; trạng thái và kết quả từng test &
+Xong; tự lưu nháp, đếm ngược khi bị giới hạn 30\,s, lịch sử nộp, ba tab trên điện thoại. \\ \hline
+Bài đại số: đề KaTeX, ô đáp án, số lượt còn lại &
+Xong, sau đó nâng cấp thành bài Toán có trắc nghiệm (Mục~\ref{sec:toan}). \\ \hline
+Giảng viên: tạo bài và tải test case &
+Xong; nay soạn test ngay trong lúc giao bài (Mục~\ref{sec:batch}). \\ \hline
+\multicolumn{2}{|l|}{\textit{Góp ý của buổi báo cáo tuần 8}} \\ \hline
+So sánh mã nguồn giữa hai bài nộp &
+Cảnh báo sao chép cho giảng viên (Mục~\ref{sec:copy}). \\ \hline
+Cá nhân hóa đề lập trình: nên làm ngân hàng đề biến thể &
+Đánh giá khả thi; làm ngân hàng đề riêng của giảng viên theo học phần, chủ đề, độ khó (Mục~\ref{sec:bank}). \\ \hline
+Bài tập chứng minh giao đề như thế nào? &
+Loại bài nộp tệp như assignment của Teams: đính kèm tệp đề, sinh viên nộp tệp (Mục~\ref{sec:file}). \\ \hline
+\multicolumn{2}{|l|}{\textit{Rà soát giao diện sau khi chạy thử}} \\ \hline
+Giao nhiều bài một lần; ngày giờ dạng dd/mm/yyyy hh:mm; đổi ``Đại số'' thành ``Toán''; từ điển cú pháp; chọn seed; mã lớp &
+Xong (Mục~\ref{sec:batch}, \ref{sec:toan}, \ref{sec:khac}). \\ \hline
+\end{tabular}
+\caption{Đối chiếu kế hoạch tuần 9}
+\end{table}
+
+\noindent\textbf{Kiểm thử:} 146 ca backend và 56 ca giao diện, \textbf{tất cả đạt}; kiểm thử đầu-cuối trên trình duyệt Edge thật. Khi chạy lại toàn bộ đã phát hiện và sửa một lỗi phân quyền làm Judge Worker không chấm được bài (Mục~\ref{sec:test}).
+
+% =============================================================
+\section{Mã nguồn và công nghệ}
+\label{sec:env}
+% =============================================================
+
+\begin{table}[H]
+\centering
+\small
+\begin{tabular}{|l|m{8.6cm}|}
+\hline
+\textbf{Đường dẫn (mới ở tuần 9)} & \textbf{Nội dung} \\ \hline
+\texttt{frontend/src/styles/} & Design token (\texttt{tokens.css}) và kiểu của mọi component \\ \hline
+\texttt{frontend/src/api.js} & Gọi API, giữ access token trong bộ nhớ, làm mới phiên, dịch lỗi của backend \\ \hline
+\texttt{frontend/src/components/} & Component dùng chung, Monaco, KaTeX, \texttt{QuestionEditor} (soạn một câu, dùng chung cho giao bài và ngân hàng đề), \texttt{SyntaxDictionary} \\ \hline
+\texttt{frontend/src/pages/} & Mỗi màn hình một tệp, có \texttt{Bank.jsx} (ngân hàng đề), \texttt{FileAssignment.jsx} (nộp tệp) \\ \hline
+\texttt{frontend/src/lib/} & Logic thuần có kiểm thử: máy trạng thái chấm, đếm ngược, định dạng ngày giờ \\ \hline
+\texttt{backend/app/similarity.py} & So sánh mã nguồn, ghi cảnh báo sao chép \\ \hline
+\texttt{backend/app/routers/bank.py} & API ngân hàng đề \\ \hline
+\texttt{backend/app/algebra.py} & Thêm khối tính \texttt{@...@}, dọn LaTeX, trắc nghiệm (kế thừa Đồ án 1) \\ \hline
+\texttt{alembic/versions/0003}--\texttt{0006} & Cảnh báo sao chép; mã lớp; trắc nghiệm; ngân hàng đề \\ \hline
+\end{tabular}
+\caption{Mã nguồn mới của tuần 9}
+\end{table}
+
+\textbf{Thư viện.} Giao diện chỉ dùng 6 thư viện chạy: \texttt{react}, \texttt{react-dom}, \texttt{react-router-dom}, \texttt{monaco-editor} (đóng gói vào bản build, chỉ nạp C/C++ và Python), \texttt{katex}, \texttt{lucide-react} (biểu tượng). Toast, hộp thoại (thẻ \texttt{<dialog>} của trình duyệt), kéo thả tệp, kiểm tra biểu mẫu, chọn ngày giờ đều tự viết. Monaco và KaTeX được tách gói, chỉ tải khi mở màn hình cần đến. Backend không thêm thư viện cho các tính năng mới.
+
+\textbf{Chạy thật.} API và Judge Worker chạy trong Ubuntu (WSL2) như tuần 8; giao diện chạy bằng Vite trên Windows, chuyển tiếp các đường dẫn API sang backend. Các ảnh trong báo cáo được chụp tự động bằng kịch bản điều khiển trình duyệt trên dữ liệu thật.
+
+% =============================================================
+\section{Giao diện web (Frontend 1)}
+\label{sec:fe}
+% =============================================================
+
+\subsection{Ngôn ngữ thiết kế}
+
+Sạch, nghiêm túc, dễ đọc; có một chút phản hồi vui (đạt AC lần đầu, nộp đủ bài của lớp) nhưng không có chuỗi ngày học, điểm kinh nghiệm hay bảng xếp hạng vì đây là hệ thống chấm điểm chính thức. Mọi giá trị nằm trong design token; trang \texttt{/styleguide} được làm trước mọi màn hình và các màn hình sau chỉ ghép từ các khối trong đó.
+
+\begin{table}[H]
+\centering
+\small
+\begin{tabular}{|m{3.2cm}|m{10.6cm}|}
+\hline
+\textbf{Nhóm token} & \textbf{Giá trị} \\ \hline
+Nền, chữ & Nền \mau{F7F6F2}~kem \texttt{\#F7F6F2}, thẻ trắng; chữ chính \mau{14213D}~navy \texttt{\#14213D}, chữ phụ \texttt{\#4A5568} \\ \hline
+Chủ đạo, thứ cấp & \mau{2457B8}~xanh dương \texttt{\#2457B8}; \mau{F0A060}~cam \texttt{\#F0A060} cho nền nhấn \\ \hline
+Màu lớp học & \mau{2457B8}\,\mau{0F8B8D}\,\mau{6B4FBB}\,\mau{E0655A}\,\mau{2E8B57}\,\mau{C98A00}~xoay vòng theo lớp, chỉ dùng cho dải trang trí \\ \hline
+Phán quyết & \mau{1E7A4C}~AC, \mau{B3261E}~WA, \mau{9A5B00}~TLE, \mau{6B4FBB}~MLE, \mau{C2410C}~RTE, \mau{5A6474}~CE; huy hiệu luôn kèm chữ và biểu tượng \\ \hline
+Chữ, khoảng cách & Be Vietnam Pro, JetBrains Mono cho mã và số liệu; thang 12--32\,px; lưới 4\,px; bo góc 8/12\,px \\ \hline
+Chuyển động & 120/180/250\,ms; khi hệ điều hành bật ``giảm chuyển động'' thì tắt hẳn \\ \hline
+\end{tabular}
+\caption{Design token}
+\end{table}
+
+\textbf{Tương phản được kiểm tra tự động:} một ca kiểm thử đọc \texttt{tokens.css} và tính tỷ lệ tương phản WCAG cho 30 cặp chữ/nền thực sự dùng, yêu cầu $\ge 4{,}5:1$. Kiểm thử phát hiện ba cặp chưa đạt so với bảng màu ban đầu (chữ TLE 3,8:1; chữ ``nộp trễ'' 4,3:1; chữ trắng trên màu lớp 4,1:1) và cả ba đã được chỉnh.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.75\linewidth, trim=0 3636 0 0, clip]{04_kieu_mau.png}
+\caption{Phần đầu trang kiểu mẫu: bảng màu lấy trực tiếp từ token}
+\end{figure}
+
+\subsection{Đăng nhập và phiên làm việc}
+
+Access token (JWT, 15 phút) chỉ nằm trong bộ nhớ của trang, không ghi vào \texttt{localStorage} để mã chèn vào trang (XSS) không đọc được; refresh token là cookie \texttt{HttpOnly}, \texttt{SameSite=Strict}. Mở trang thì gọi \texttt{POST /auth/refresh}; yêu cầu gặp 401 thì làm mới một lần rồi thử lại đúng một lần.
+
+\textbf{Lời gọi làm mới được dùng chung.} Backend xoay vòng refresh token và coi việc gửi lại token đã dùng là dấu hiệu bị đánh cắp, thu hồi mọi phiên (tuần 7). Nếu ba yêu cầu cùng gặp 401 và mỗi yêu cầu tự làm mới, yêu cầu thứ hai gửi lại token cũ và người dùng bị đăng xuất khỏi mọi thiết bị. Vì vậy mọi yêu cầu chờ chung một lời gọi; có ca kiểm thử dựng backend giả với đúng quy tắc thu hồi này. Lỗi 422 của Pydantic được dịch thành câu tiếng Việt và gắn vào đúng ô nhập.
+
+\subsection{Màn hình sinh viên}
+
+\textbf{Trang chủ} có ``việc cần làm'' (bài chưa nộp, xếp theo hạn) và thẻ lớp. Hạn nộp hiển thị tương đối (``còn 2 ngày'', ``còn 4 giờ'' màu cam, ``Quá hạn'' màu đỏ), di chuột để xem ngày giờ chính xác. \textbf{Làm bài lập trình}: đề bên trái, Monaco bên phải, kết quả chấm ngay dưới mã; mã tự lưu nháp; bị giới hạn 1 lần/30\,s thì nút ``Nộp bài'' thành đồng hồ đếm ngược theo \texttt{Retry-After}.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\linewidth]{22_sv_ket_qua_wa.png}
+\caption{Kết quả chấm ngay dưới mã: WA ở test 2 vì tràn \texttt{int}, 5/10 điểm theo trọng số}
+\end{figure}
+
+\textbf{Điện thoại.} Trang chủ, trang lớp, bài Toán dùng được từ bề rộng 360\,px (kịch bản kiểm thử từ chối mọi trang bị tràn ngang); màn hình làm bài lập trình chuyển thành ba tab Đề / Mã / Kết quả.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.24\linewidth, trim=0 618 0 0, clip]{33_dt_trang_chu.png}\hfill
+\includegraphics[width=0.24\linewidth]{36_dt_lap_trinh_tab_de.png}\hfill
+\includegraphics[width=0.24\linewidth]{37_dt_lap_trinh_tab_ma.png}\hfill
+\includegraphics[width=0.24\linewidth]{38_dt_lap_trinh_tab_ket_qua.png}
+\caption{Trên điện thoại: trang chủ; làm bài lập trình ở ba tab Đề, Mã, Kết quả}
+\end{figure}
+
+\subsection{Màn hình giảng viên}
+
+\begin{itemize}[noitemsep]
+    \item \textbf{Lớp học:} tạo lớp, mã tham gia trên thẻ lớp với nút ``Chép mã'', đổi mã khi bị lộ, danh sách sinh viên.
+    \item \textbf{Test case:} kéo thả nhiều tệp; \texttt{1.in} + \texttt{1.out} được ghép cặp, tệp lẻ bị báo thiếu; có trọng số, test ví dụ, thanh tiến độ tải lên. Xóa test có nút ``Hoàn tác'' trong 5 giây.
+    \item \textbf{Bài nộp:} bảng bài nộp; chi tiết một bài gồm kết quả từng test, thông báo trình biên dịch với dòng lỗi được tô nổi, mã nguồn chỉ đọc.
+\end{itemize}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.7\linewidth, trim=150 0 150 0, clip]{17_gv_chi_tiet_bai_nop_ce.png}
+\caption{Chi tiết bài nộp lỗi biên dịch: dòng lỗi được tô nổi}
+\end{figure}
+
+\textbf{Khả năng truy cập.} Mọi ô nhập có nhãn, lỗi nối với ô bằng \texttt{aria-describedby}; tab dùng phím mũi tên; hộp thoại giữ tiêu điểm bên trong và đóng bằng Esc; danh sách nào cũng đủ 4 trạng thái: khung xương khi tải, rỗng (có hướng dẫn), lỗi (có nút Thử lại), có dữ liệu.
+
+% =============================================================
+\section{Cảnh báo sao chép mã nguồn}
+\label{sec:copy}
+% =============================================================
+
+Hệ thống không thay giảng viên kết luận gian lận; nó chỉ \textbf{cảnh báo} các cặp bài giống nhau bất thường để giảng viên xem và quyết định.
+
+\begin{enumerate}[noitemsep]
+    \item \textbf{Chuẩn hóa:} bỏ chú thích; mọi tên biến, tên hàm thành một ký hiệu chung; số thành \texttt{N}, chuỗi thành \texttt{S}; giữ từ khóa của ngôn ngữ. Đổi tên biến, sửa chú thích, đổi hằng số không che được việc chép.
+    \item \textbf{So sánh:} tập các cụm 5 token liên tiếp của mỗi bài; độ giống là hệ số Dice $2|A \cap B| / (|A| + |B|)$, cùng ý tưởng với công cụ MOSS.
+    \item \textbf{Khi nào:} lúc sinh viên nộp, bài mới được so với bài mới nhất của từng sinh viên khác cùng bài, cùng ngôn ngữ. Cặp có độ giống $\ge 0{,}8$ được ghi vào bảng \texttt{similarity\_alerts} trong \emph{cùng giao dịch} với bài nộp; cảnh báo giảng viên đã xử lý thì không bị ghi đè.
+    \item \textbf{Giảng viên:} \texttt{GET /assignments/\{id\}/similarity-alerts} (giống nhất trước); \texttt{PATCH /similarity-alerts/\{id\}} xác nhận gian lận hoặc bỏ qua, kèm ghi chú và điểm cuối của từng sinh viên. Sinh viên không xem được cảnh báo.
+\end{enumerate}
+
+Đo trên mẫu: bài chép rồi đổi hết tên biến và chú thích có độ giống 1,0; hai bài làm khác hẳn 0,16. Bài dưới 30 token (ví dụ ``tổng hai số'') không được so vì mọi bài đúng đều giống nhau.
+
+% =============================================================
+\section{Ngân hàng đề}
+\label{sec:bank}
+% =============================================================
+
+\textbf{Đánh giá hướng ``đề lập trình biến thể''.} Sinh tham số riêng cho từng sinh viên trong đề lập trình buộc phải chạy lại lời giải mẫu để sinh output cho mỗi bộ test; với biến nhỏ có thể vét cạn, với biến lớn thì không; độ khó giữa các sinh viên khó đồng đều; còn nếu chỉ đổi hằng số thì không chống chép được vì bộ so sánh ở Mục~\ref{sec:copy} đã đưa mọi số về \texttt{N}. Vì vậy chọn hướng \textbf{ngân hàng đề}: giảng viên soạn sẵn nhiều câu có bộ test riêng và chọn ra khi giao bài.
+
+\begin{itemize}[noitemsep]
+    \item Mỗi giảng viên có ngân hàng \textbf{riêng}, chia theo \textbf{học phần} (chỉ những học phần mình đang có lớp), \textbf{chủ đề} (giảng viên tự thêm, đổi tên, xóa; xóa chủ đề thì câu hỏi chuyển về ``chưa phân chủ đề'', không mất) và \textbf{độ khó} 1--5 sao. Câu của giảng viên khác trả về 404.
+    \item Bảng \texttt{bank\_questions} lưu cấu hình câu hỏi (\texttt{coding} + \texttt{tests}, hoặc \texttt{algebra}) ở dạng JSONB, \emph{đúng định dạng thân yêu cầu giao bài}, nên lấy câu từ ngân hàng ra giao không cần chuyển đổi.
+    \item Lúc giao bài có ô ``Lưu câu hỏi này vào ngân hàng đề''; khi giao, nút ``Thêm từ ngân hàng đề'' mở hộp chọn nhiều câu cùng học phần, cùng loại bài, lọc theo chủ đề và độ khó.
+\end{itemize}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.9\linewidth, trim=150 100 150 0, clip]{42_gv_ngan_hang_de.png}
+\caption{Ngân hàng đề: chọn học phần, lọc theo chủ đề / độ khó / loại; chủ đề do giảng viên tự quản lý}
+\end{figure}
+
+% =============================================================
+\section{Giao nhiều bài một lần}
+\label{sec:batch}
+% =============================================================
+
+Luồng giao bài mới: \textbf{chọn loại bài} (Lập trình, Toán, Nộp tệp) $\rightarrow$ \textbf{danh sách câu hỏi} (thêm mới, sửa, nhân bản, xóa, lấy từ ngân hàng) $\rightarrow$ \textbf{giao tất cả một lần}. Mỗi lần chỉ giao một loại bài nhưng được nhiều bài; điểm, hạn nộp, hạn đóng của câu mới lấy theo câu trước để đỡ gõ lại.
+
+\begin{itemize}[noitemsep]
+    \item API \texttt{POST /classrooms/\{id\}/assignments/batch} nhận 1--50 bài cùng loại và \textbf{giao hết hoặc không bài nào}: mọi bài nằm trong một giao dịch; tệp test đã ghi lên kho S3 được ghi nhớ và xóa nếu giao dịch lỗi, không để tệp mồ côi. Lỗi của từng ô được đổi thành ``Câu 2: ...'' để giảng viên biết sửa câu nào.
+    \item \textbf{Soạn test ngay khi giao bài lập trình}: gõ trực tiếp input/output hoặc nhập từ các tệp \texttt{.in}/\texttt{.out} (ghép theo tên), không phải tạo bài xong mới sang trang khác tải test.
+\end{itemize}
+
+\begin{figure}[H]
+\centering
+\begin{minipage}{0.47\linewidth}\centering
+\includegraphics[width=\linewidth, trim=460 195 460 195, clip]{47_gv_lay_tu_ngan_hang.png}
+\end{minipage}\hfill
+\begin{minipage}{0.51\linewidth}\centering
+\includegraphics[width=\linewidth, trim=170 205 440 185, clip]{48_gv_danh_sach_cau_hoi.png}
+\end{minipage}
+\caption{Lấy 3 câu từ ngân hàng đề (trái); danh sách 4 bài Toán giao cùng lúc (phải)}
+\end{figure}
+
+% =============================================================
+\section{Bài Toán: kế thừa và sửa lỗi Đồ án 1}
+\label{sec:toan}
+% =============================================================
+
+Loại bài ``Đại số'' được đổi tên thành \textbf{``Toán''} cho bao quát hơn. Phần sinh đề được nâng cấp bằng cách đưa vào những gì tốt của Đồ án 1 (ứng dụng máy tính sinh đề thi bằng SymPy), đồng thời sửa các lỗi của nó.
+
+\subsection{Những gì kế thừa}
+
+\begin{itemize}[noitemsep]
+    \item \textbf{Khối tính \texttt{@...@}} trong mẫu đề và phương án: viết phép tính SymPy (tích phân, giới hạn, đạo hàm, chuỗi, rút gọn...), kết quả in thành LaTeX trong đề của từng sinh viên. Ví dụ \verb|@integrate(x*exp(a*x), (x, 0, 1))@|.
+    \item \textbf{Bốn loại câu hỏi}: điền đáp án số; trắc nghiệm một đáp án; trắc nghiệm nhiều đáp án; trắc nghiệm logic (quy tắc \texttt{if/elif/else} gán \texttt{correct\_ans} chọn đáp án đúng từ tập đáp án theo tham số, thêm tối đa 3 phương án sai). Thứ tự phương án được xáo riêng cho từng sinh viên; sinh viên nộp chữ cái, đúng khi chọn đủ và chỉ các phương án đúng.
+    \item \textbf{Biến hàm}: loại biến ``Tập giá trị/hàm cơ bản'' nhận cả tên hàm, ví dụ $f \in \{\sin, \cos\}$.
+    \item \textbf{Tự bốc lại (Auto-Reroll)}: bộ tham số làm đáp án không xác định, khối \texttt{@...@} lỗi hoặc hai phương án trùng nhau sau khi thế số thì bốc lại (tối đa 20 lần, theo thiết kế tuần 4).
+    \item \textbf{Xem trước và chọn seed}: ô xem trước tính đề y như sinh viên sẽ nhận, nút ``Bộ tham số khác'' đổi seed; nút ``Bốc thử đề như sinh viên nhận'' quét 100 seed (giới hạn 5 giây) và báo bao nhiêu seed phải bốc lại, bao nhiêu seed không sinh được đề, để giảng viên sửa miền giá trị trước khi giao.
+    \item Đề và phương án đã tính được lưu cùng bộ tham số của sinh viên (migration 0005), vì tính lại tích phân mỗi lần mở đề tốn thời gian.
+\end{itemize}
+
+\begin{figure}[H]
+\centering
+\begin{minipage}{0.5\linewidth}\centering
+\includegraphics[width=\linewidth, trim=190 320 460 1060, clip]{45_gv_soan_trac_nghiem.png}
+\end{minipage}\hfill
+\begin{minipage}{0.48\linewidth}\centering
+\includegraphics[width=\linewidth, trim=380 10 380 190, clip]{49_sv_trac_nghiem.png}
+\end{minipage}
+\caption{Giảng viên soạn câu trắc nghiệm với phương án là khối tính (trái); đề của một sinh viên: tích phân đã được tính và phương án đã xáo (phải)}
+\end{figure}
+
+\subsection{Những gì sửa so với Đồ án 1}
+
+\textbf{An toàn khi chạy mã của giảng viên.} Đồ án 1 chạy khối \texttt{@...@} và quy tắc logic bằng \texttt{eval}/\texttt{exec} với \verb|{"__builtins__": {}}|. Cách này vẫn thoát được (ví dụ qua \verb|().__class__|), chấp nhận được trên máy cá nhân nhưng không được trên máy chủ web. Bản mới đọc mã thành cây cú pháp (\texttt{ast}) và chỉ cho phép các nút, tên hàm, thuộc tính trong danh sách trắng (không thuộc tính bắt đầu bằng gạch dưới, không \texttt{lambda}, không danh sách, không \texttt{import}); lũy thừa quá lớn (\texttt{9**9**9}) bị chặn trước khi tính. Kiểm tra tĩnh chạy ngay lúc giảng viên lưu đề.
+
+\textbf{Dọn biểu thức sau khi thế số} (bỏ \verb|1x|, \verb|x^{1}|, \verb|\frac{x}{1}|, \verb|30.0|) được giữ, nhưng sửa các lỗi của bộ quy tắc cũ:
+
+\begin{table}[H]
+\centering
+\small
+\begin{tabular}{|l|l|l|}
+\hline
+\textbf{Đầu vào} & \textbf{Đồ án 1} & \textbf{Bản mới} \\ \hline
+\verb|x_1^{2}| & mất số mũ & giữ nguyên \\ \hline
+\verb|1 \leq x| & mất số 1 & giữ nguyên \\ \hline
+\verb|21/13| & thành \texttt{213} & giữ nguyên \\ \hline
+\verb|-\frac{a+b}{1}| & thành \verb|-a+b| (sai dấu) & \verb|-\left(a+b\right)| \\ \hline
+\verb|@1/a@| với $a=3$ & \texttt{0.333333333333333} & $\frac{1}{3}$ (tính bằng số hữu tỷ chính xác) \\ \hline
+\end{tabular}
+\caption{Lỗi dọn biểu thức của Đồ án 1 đã sửa (mỗi dòng là một ca kiểm thử)}
+\end{table}
+
+\textbf{Từ điển cú pháp.} Hai nút ``Từ điển cú pháp LaTeX'' và ``Từ điển cú pháp Python'' mở bảng tra ở khoảng trống bên phải biểu mẫu; bảng ghim theo màn hình (không cuộn theo trang), cao nửa màn hình và tự cuộn bên trong. Danh sách hàm trong từ điển Python lấy đúng theo danh sách trắng của backend, nên cái gì có trong từ điển đều dùng được.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.95\linewidth, trim=170 0 0 60, clip]{44_gv_soan_cau_toan_tu_dien.png}
+\caption{Soạn câu Toán: từ điển LaTeX ghim bên phải; xem trước đã thế $a = 4,\ n = 1$ và tự bỏ số mũ 1}
+\end{figure}
+
+% =============================================================
+\section{Bài nộp tệp (bài tập chứng minh)}
+\label{sec:file}
+% =============================================================
+
+Bài chứng minh, bài tập lớn, báo cáo không chấm tự động được. Hệ thống có thêm loại \textbf{Nộp tệp}, giống assignment của Microsoft Teams:
+
+\begin{itemize}[noitemsep]
+    \item Giảng viên giao bài kèm hướng dẫn và \textbf{tệp đề đính kèm} (PDF, dữ liệu, mẫu báo cáo), thêm hoặc gỡ tệp sau khi giao.
+    \item Sinh viên tải tệp đề, nộp 1--10 tệp (mỗi tệp $\le$ 50\,MB, ví dụ ảnh chụp bài chứng minh viết tay hoặc PDF); được nộp lại tới hạn đóng, lần nộp cuối được tính; nộp sau hạn nộp bị ghi là nộp trễ.
+    \item \texttt{GET /files/\{id\}} chỉ cho tải tệp đề khi xem được bài, tệp bài nộp khi là chính sinh viên đó hoặc giảng viên phụ trách; tệp test không bao giờ tải được. Giảng viên chấm tay và nhập điểm cuối.
+\end{itemize}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.9\linewidth, trim=150 140 150 60, clip]{46_sv_bai_nop_tep.png}
+\caption{Sinh viên làm bài nộp tệp: tải tệp đề, chọn tệp bài làm, xem các lần nộp}
+\end{figure}
+
+% =============================================================
+\section{Thay đổi khác}
+\label{sec:khac}
+% =============================================================
+
+\begin{itemize}[noitemsep]
+    \item \textbf{Mã lớp do phòng đào tạo cấp}: mỗi lớp có thêm mã 6 chữ số (khác mã tham gia 8 ký tự dùng để sinh viên vào lớp), không trùng trong một học kỳ, kiểm tra bằng ràng buộc CSDL (migration 0004). Lớp tạo trước được gán mã tạm từ \texttt{id}.
+    \item \textbf{Ngày giờ dạng dd/mm/yyyy hh:mm} ở mọi màn hình, không phụ thuộc ngôn ngữ của trình duyệt; ô hạn nộp, hạn đóng gõ trực tiếp theo dạng này (bỏ trống giờ thì lấy 00:00) hoặc chọn từ lịch.
+    \item Biểu mẫu câu Toán được sắp lại: ``Điểm tối đa'' và ``Tính điểm theo'' trên một hàng, ``Hạn nộp'' và ``Hạn đóng'' ở hàng dưới.
+\end{itemize}
+
+% =============================================================
+\section{Kiểm thử}
+\label{sec:test}
+% =============================================================
+
+\begin{table}[H]
+\centering
+\small
+\begin{tabular}{|m{3.7cm}|c|m{8.6cm}|}
+\hline
+\textbf{Tệp} & \textbf{Số ca} & \textbf{Nội dung chính} \\ \hline
+\texttt{api.test.js} & 9 & Làm mới khi 401 rồi thử lại một lần; 3 yêu cầu đồng thời chỉ một lời gọi làm mới; 429 mang \texttt{Retry-After}; mất mạng; dịch lỗi 422/409 \\ \hline
+\texttt{judge.test.js}, \texttt{countdown.test.js} & 10 & Máy trạng thái chấm không lùi khi bản hỏi lại cũ đến sau; đếm ngược đúng khi tab chạy nền bị trễ nhịp \\ \hline
+\texttt{format.test.js} & 4 & Đọc và in ngày giờ dd/mm/yyyy hh:mm, ngày sai bị từ chối \\ \hline
+\texttt{contrast.test.js} & 30 & Tương phản WCAG AA của 30 cặp chữ/nền \\ \hline
+\texttt{test\_similarity.py} & 3 & Đổi tên biến không che được; luồng cảnh báo, quyền, quyết định và điểm \\ \hline
+\texttt{test\_do\_an\_1.py} & 26 & Khối tính \texttt{@...@}; dọn LaTeX kèm các lỗi của Đồ án 1; chặn mã thoát (\verb|__class__|, \texttt{import}, \texttt{open}, \texttt{lambda}); chặn lũy thừa lớn; bốc lại khi phương án trùng; quy tắc logic \\ \hline
+\texttt{test\_bank.py} & 7 & Giao nhiều bài: mỗi bài đủ test, hết hoặc không, một loại; ngân hàng đề riêng tư, học phần phải đang dạy; luồng bài nộp tệp và quyền tải tệp \\ \hline
+\texttt{test\_submissions.py} & +8 & Đề trắc nghiệm không lộ đáp án, chấm theo chữ cái; phương án không hợp lệ bị từ chối; xem trước và quét bad seed \\ \hline
+\texttt{test\_classrooms.py} & +1 & Mã lớp không trùng trong học kỳ \\ \hline
+\multicolumn{1}{|r|}{\textbf{Tổng}} & & \textbf{Backend 146/146} (khoảng 85 giây trong Ubuntu, có chấm thật trong Docker), \textbf{giao diện 56/56} \\ \hline
+\end{tabular}
+\caption{Kiểm thử của tuần 9}
+\end{table}
+
+\textbf{Kiểm thử đầu-cuối.} Kịch bản điều khiển Edge có sẵn trên máy bằng \texttt{playwright-core}: tự tạo dữ liệu qua API thật, đi qua từng màn hình như người dùng, kiểm tra trạng thái mong đợi và chụp ảnh; bước nào sai thì dừng với mã lỗi. Riêng các màn hình mới, kịch bản tạo chủ đề và câu hỏi trong ngân hàng, lấy 3 câu ra giao cùng một câu soạn mới (giao 4 bài trong một lần), rồi đăng nhập bằng sinh viên để mở đề trắc nghiệm và bài nộp tệp.
+
+\textbf{Lỗi phát hiện nhờ kiểm thử:}
+\begin{itemize}[noitemsep]
+    \item \textbf{Judge Worker không chấm được bài nào} sau khi thêm bài nộp tệp: quan hệ ``tệp của bài nộp'' được đặt chế độ nạp kèm, nên mỗi lần Worker đọc bài nộp, CSDL đọc luôn bảng \texttt{submission\_files} mà vai trò \texttt{judge\_worker} (quyền tối thiểu, tuần 8) không có quyền đọc. Kiểm thử chấm thật trong Docker bắt được lỗi này (6 ca hỏng). Sửa bằng cách chỉ nạp tệp khi cần, \emph{không} cấp thêm quyền cho Worker vì Worker không cần tệp bài nộp.
+    \item Khung kết quả bị Monaco ép thấp vì trình soạn tự đặt chiều cao theo pixel; sửa bằng tỷ lệ cố định 60\% trình soạn, 40\% kết quả.
+    \item Trang bài Toán tràn ngang 26\,px ở bề rộng 360\,px do cột ``auto'' của lưới giãn theo bảng lịch sử; sửa ở gốc: mọi khối xếp chồng dùng cột \texttt{minmax(0,\,1fr)}.
+\end{itemize}
+
+% =============================================================
+\section{Hạn chế và việc chuyển sang tuần sau}
+% =============================================================
+
+\begin{itemize}[noitemsep]
+    \item Trạng thái chấm còn được hỏi lại mỗi 2 giây; WebSocket làm ở tuần 10.
+    \item Chưa có giao diện cho cảnh báo sao chép (API đã có) và màn hình thống kê điểm.
+    \item Câu hỏi soạn ở ngân hàng chưa xuất được thành đề thi PDF như Đồ án 1, chưa có câu tự luận.
+    \item Kịch bản kiểm thử đầu-cuối ghi dữ liệu thử vào CSDL phát triển mỗi lần chạy.
+\end{itemize}
+
+% =============================================================
+\section{Kế hoạch chi tiết cho Tuần 10}
+% =============================================================
+
+Theo kế hoạch tuần 1, tuần 10 là \textbf{Tích hợp hệ thống và giao diện chi tiết (Frontend 2)}:
+\begin{enumerate}[noitemsep]
+    \item Backend: \texttt{POST /ws-ticket} (vé dùng một lần) và kênh \texttt{/ws} theo thiết kế tuần 5; Judge Worker phát sự kiện tiến trình sau từng test.
+    \item Giao diện: hiển thị trực tiếp Đang xếp hàng $\rightarrow$ Đang biên dịch $\rightarrow$ Đang chạy test $i/n$ $\rightarrow$ kết quả; mất kết nối thì quay về hỏi lại, không mất kết quả.
+    \item Màn hình thống kê điểm cho giảng viên: phân bố phán quyết, phân bố điểm, tỷ lệ nộp đúng hạn, bảng sinh viên $\times$ bài tập.
+    \item Giao diện cảnh báo sao chép: danh sách cặp bài, xem hai mã cạnh nhau, xác nhận hoặc bỏ qua.
+\end{enumerate}
+
+\end{document}

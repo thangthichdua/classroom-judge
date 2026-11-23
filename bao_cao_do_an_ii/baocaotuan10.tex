@@ -1,0 +1,228 @@
+\documentclass[12pt,a4paper]{article}
+\usepackage[utf8]{inputenc}
+\usepackage[vietnamese]{babel}
+\usepackage[a4paper, top=2.5cm, bottom=2.5cm, left=2.5cm, right=2cm]{geometry}
+\usepackage{amsmath, amssymb}
+\usepackage{booktabs}
+\usepackage{longtable}
+\usepackage{array}
+\usepackage{tabularx}
+\usepackage{enumitem}
+\usepackage{titlesec}
+\usepackage{hyperref}
+\usepackage{graphicx}
+\usepackage{float}
+
+% cho phep ngat dong sau dau gach duoi trong ten cot
+\renewcommand{\_}{\textunderscore\hspace{0pt}}
+\emergencystretch=3em
+\graphicspath{{anh_giao_dien/}}
+
+\hypersetup{
+    colorlinks=true,
+    linkcolor=black,
+    citecolor=black,
+    urlcolor=blue
+}
+
+% Định dạng tiêu đề mục
+\titleformat{\section}{\large\bfseries}{\thesection}{1em}{}
+\titleformat{\subsection}{\normalsize\bfseries}{\thesubsection}{1em}{}
+
+\begin{document}
+
+\begin{center}
+    \textbf{\large ĐẠI HỌC BÁCH KHOA HÀ NỘI}\\
+    \textbf{\large KHOA TOÁN - TIN}\\[0.5cm]
+    \textbf{\Large BÁO CÁO TIẾN ĐỘ ĐỒ ÁN -- TUẦN 10}\\[0.2cm]
+    \textit{Học kỳ: 20261}\\[0.6cm]
+\end{center}
+
+\noindent\textbf{Giảng viên hướng dẫn:} TS. Lê Kim Thư \\
+\noindent\textbf{Sinh viên thực hiện:} Phạm Toàn Thắng \hfill \textbf{MSSV:} 20237388\\[0.4cm]
+\noindent\textbf{Đề tài nghiên cứu:} \textit{Phân tích, thiết kế và xây dựng Hệ thống chấm điểm và quản lý bài tập/lớp học tự động}\\[0.4cm]
+\noindent\textbf{Nội dung công việc Tuần 10:} Tích hợp hệ thống và giao diện chi tiết (Frontend 2): kênh WebSocket theo thiết kế tuần 5 (vé dùng một lần, kênh Redis \texttt{judge.done}); Judge Worker phát tiến trình sau từng test; giao diện hiển thị trực tiếp Đang xếp hàng $\rightarrow$ Đang biên dịch $\rightarrow$ Đang chạy test $i/n$ $\rightarrow$ kết quả, mất kết nối thì quay về hỏi lại; màn hình thống kê điểm cho giảng viên; kiểm thử đầu-cuối trên trình duyệt thật ở cả máy tính và điện thoại.
+
+\hrule
+\vspace{0.4cm}
+
+% =============================================================
+\section{Đối chiếu kế hoạch và kết quả}
+% =============================================================
+
+\begin{table}[H]
+\centering
+\small
+\begin{tabular}{|m{5.4cm}|m{8.4cm}|}
+\hline
+\textbf{Kế hoạch (cuối báo cáo tuần 9)} & \textbf{Kết quả} \\ \hline
+Backend: \texttt{POST /ws-ticket}, kênh \texttt{/ws}; Worker phát sự kiện tiến trình &
+Xong (Mục~\ref{sec:ws}). Tiến trình báo đến \emph{từng test}: Sandbox đọc kết quả của runner ngay khi runner in ra. \\ \hline
+Giao diện hiển thị trực tiếp các bước chấm; mất kết nối thì hỏi lại, không mất kết quả &
+Xong (Mục~\ref{sec:ui}). Máy trạng thái chỉ cho trạng thái tiến lên, nên sự kiện đến lệch thứ tự từ ba nguồn không làm giao diện lùi bước. \\ \hline
+Thống kê điểm: phân bố phán quyết, phân bố điểm, tỷ lệ nộp đúng hạn, bảng sinh viên $\times$ bài &
+Xong, kèm API sổ điểm mới (Mục~\ref{sec:stats}). \\ \hline
+\end{tabular}
+\caption{Đối chiếu kế hoạch tuần 10}
+\end{table}
+
+\noindent\textbf{Kiểm thử:} backend \textbf{104/104} (thêm 5 ca: kênh WebSocket, sổ điểm, chuỗi sự kiện tiến trình chấm thật trong Docker rootless); giao diện \textbf{52/52} ca đơn vị; kịch bản đầu-cuối 41 bước trên Edge thật đều đạt (Mục~\ref{sec:test}).
+
+% =============================================================
+\section{Kênh WebSocket}
+\label{sec:ws}
+% =============================================================
+
+\begin{table}[H]
+\centering
+\small
+\begin{tabular}{|l|m{7.4cm}|}
+\hline
+\textbf{Đường dẫn (mới hoặc sửa ở tuần 10)} & \textbf{Nội dung} \\ \hline
+\texttt{backend/app/routers/live.py} & \texttt{POST /ws-ticket}, kênh \texttt{/ws} \\ \hline
+\texttt{backend/app/judge/sandbox.py} & Đọc kết quả của runner theo từng dòng, gọi lại sau mỗi test \\ \hline
+\texttt{backend/app/judge/worker.py} & Phát sự kiện \texttt{COMPILING}, \texttt{RUNNING} ($i/n$), \texttt{JUDGED} \\ \hline
+\texttt{backend/app/routers/classrooms.py} & Thêm \texttt{GET /classrooms/\{id\}/gradebook} \\ \hline
+\texttt{frontend/src/lib/live.js} & Kết nối WebSocket, tự nối lại, quay về hỏi lại \\ \hline
+\texttt{frontend/src/lib/judge.js} & Máy trạng thái chấm \\ \hline
+\texttt{frontend/src/pages/Stats.jsx} & Màn hình thống kê \\ \hline
+\texttt{frontend/src/lib/stats.js} & Phần tính toán của màn hình thống kê \\ \hline
+\end{tabular}
+\caption{Mã nguồn mới của tuần 10}
+\end{table}
+
+\textbf{Xác thực bằng vé dùng một lần} (đúng thiết kế tuần 5): trình duyệt không gửi được tiêu đề \texttt{Authorization} khi mở WebSocket, và JWT không được đặt vào URL vì URL bị ghi nhật ký.
+\begin{enumerate}[noitemsep]
+    \item Giao diện gọi \texttt{POST /ws-ticket} kèm JWT; API sinh chuỗi ngẫu nhiên 256 bit, lưu \texttt{ws:ticket:<vé>} $\rightarrow$ mã người dùng vào Redis, sống 30 giây.
+    \item Giao diện mở \texttt{/ws?ticket=<vé>}. API đọc và xóa vé trong \emph{một} lệnh \texttt{GETDEL}, nên vé chỉ dùng được một lần kể cả khi hai kết nối đến cùng lúc. Vé sai, hết hạn hoặc đã dùng: đóng kết nối với mã 1008.
+    \item API đăng ký (\texttt{SUBSCRIBE}) kênh \texttt{judge.done} rồi mới gửi \texttt{\{"ready": true\}}: từ thời điểm đó không sự kiện nào bị lỡ. Sự kiện chỉ được chuyển tiếp nếu \texttt{student\_id} trùng với chủ vé; trường \texttt{student\_id} bị bỏ trước khi gửi.
+\end{enumerate}
+
+\begin{table}[H]
+\centering
+\small
+\begin{tabular}{|m{3.0cm}|m{5.0cm}|m{5.6cm}|}
+\hline
+\textbf{Sự kiện} & \textbf{Khi nào} & \textbf{Nội dung} \\ \hline
+\texttt{COMPILING} & Worker nhận bài & \texttt{submission\_id} \\ \hline
+\texttt{RUNNING} & Biên dịch xong; rồi sau \emph{mỗi} test & \texttt{done}, \texttt{total} (ví dụ 3/10) \\ \hline
+\texttt{JUDGED} & Đã ghi kết quả vào CSDL & Phán quyết tổng, điểm \\ \hline
+\end{tabular}
+\caption{Sự kiện Worker phát lên kênh \texttt{judge.done}}
+\end{table}
+
+\textbf{Tiến trình từng test.} Ở tuần 8, Sandbox chờ container chạy xong mọi test rồi mới đọc kết quả. Runner vốn đã in một dòng JSON và \texttt{flush} sau mỗi test, nên Sandbox chuyển sang đọc đầu ra theo từng dòng ngay khi có và gọi lại Worker sau mỗi dòng. Hai chi tiết giữ nguyên độ an toàn của tuần 8: giới hạn thời gian tổng của container vẫn được áp bằng một bộ hẹn giờ giết tiến trình; luồng lỗi chuẩn của container ghi ra tệp tạm thay vì ống dẫn, để một chương trình in nhiều ra luồng lỗi không thể làm nghẽn ống và treo Worker. Tài khoản Redis \texttt{judge} không cần thêm quyền: mọi sự kiện đi trên kênh \texttt{judge.done} vốn đã được phép \texttt{PUBLISH} (tuần 6). Phát sự kiện lỗi chỉ ghi cảnh báo, không làm hỏng việc chấm, vì kết quả luôn nằm trong CSDL.
+
+\textbf{WebSocket chỉ để giảm độ trễ} (thiết kế tuần 5): kết quả không bao giờ chỉ tồn tại trên kênh đẩy.
+\begin{itemize}[noitemsep]
+    \item Mỗi lần kết nối mở (cả lần nối lại), giao diện gọi \texttt{GET /submissions/\{id\}} một lần để đồng bộ, phòng sự kiện đã phát trước khi socket mở.
+    \item Nhận \texttt{JUDGED}: sự kiện chỉ có phán quyết tổng, nên giao diện lấy bản đầy đủ (từng test, thông báo biên dịch) rồi mới dừng theo dõi.
+    \item Mất kết nối hoặc mất mạng: dải mảnh ``Đang kết nối lại\ldots'' hiện ở đầu trang; giao diện hỏi lại mỗi 2 giây và thử nối lại sau 1, 2, 4, \ldots, tối đa 15 giây.
+\end{itemize}
+
+% =============================================================
+\section{Tiến trình chấm trên giao diện}
+\label{sec:ui}
+% =============================================================
+
+Sự kiện đến từ ba nguồn có thể lệch thứ tự: phản hồi của \texttt{POST /submissions} (\texttt{QUEUED}), WebSocket, và các lần hỏi lại. Một lần hỏi lại gửi đi lúc bài đang \texttt{COMPILING} có thể trả về \emph{sau} sự kiện \texttt{RUNNING 2/3}. Máy trạng thái xếp hạng các trạng thái (\texttt{QUEUED} $<$ \texttt{COMPILING} $<$ \texttt{RUNNING} $<$ \texttt{JUDGED}) và \textbf{chỉ cho trạng thái tiến lên}; trong \texttt{RUNNING}, số test đã chạy cũng chỉ tăng. Sự kiện của bài nộp khác bị bỏ qua.
+
+Thanh tiến trình có ba bước; bước đang chạy có vệt sáng chạy ngang (tắt khi người dùng chọn giảm chuyển động), bước xong chuyển xanh, bước chạy test lấp đầy theo $i/n$. Kết quả từng test hiện lần lượt cách nhau 70\,ms. Vùng trạng thái có \texttt{aria-live} để trình đọc màn hình đọc to từng bước. Lần đầu đạt AC của một bài: toast ``Chính xác!'' và hiệu ứng mừng nhỏ (một lần, có ô tắt).
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\linewidth]{21_sv_tien_trinh_cham.png}
+\caption{Đang chấm: đã nhận bài, đang biên dịch; bước chạy test chờ phía sau}
+\end{figure}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\linewidth]{24_sv_mat_ket_noi.png}
+\caption{Mất mạng: dải ``Đang kết nối lại\ldots''; nút nộp đang đếm ngược sau khi bị giới hạn 30\,s}
+\end{figure}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\linewidth]{25_sv_ac_lan_dau.png}
+\caption{Lần đầu đạt AC: toast và hiệu ứng mừng nhỏ}
+\end{figure}
+
+% =============================================================
+\section{Thống kê điểm}
+\label{sec:stats}
+% =============================================================
+
+API mới \texttt{GET /classrooms/\{id\}/gradebook} (chỉ giảng viên phụ trách) trả trong một lần gọi: danh sách bài tập, sinh viên đang học, mọi ô (sinh viên, bài) gồm trạng thái nộp, điểm và phán quyết, cùng số lần nộp theo từng phán quyết. Điểm của một ô là điểm giảng viên chấm lại (\texttt{final\_score}) nếu có, nếu không thì điểm của lần nộp được tính (\texttt{official\_sub\_id}). Các tỷ lệ do giao diện tự tính:
+
+\begin{itemize}[noitemsep]
+    \item \textbf{Phân bố phán quyết:} mọi lần nộp của lớp, theo AC/WA/TLE/MLE/RTE/CE.
+    \item \textbf{Phân bố điểm:} quy về thang 10 để các bài có điểm tối đa khác nhau so được với nhau; 10 khoảng, điểm tối đa rơi vào khoảng 9--10.
+    \item \textbf{Tỷ lệ nộp đúng hạn} theo từng bài: đúng hạn (gồm đã trả bài), trễ, chưa nộp.
+    \item \textbf{Bảng sinh viên $\times$ bài:} mỗi ô tô màu theo trạng thái và luôn có biểu tượng kèm điểm hoặc chữ, nên không phụ thuộc vào màu; cột họ tên dính bên trái khi cuộn ngang.
+\end{itemize}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.92\linewidth, trim=150 0 150 0, clip]{40_gv_thong_ke.png}
+\caption{Màn hình thống kê điểm của giảng viên (dữ liệu do kịch bản kiểm thử tạo)}
+\end{figure}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.3\linewidth, trim=0 2280 0 0, clip]{41_dt_gv_thong_ke.png}\hspace{1cm}
+\includegraphics[width=0.3\linewidth, trim=0 0 0 2800, clip]{41_dt_gv_thong_ke.png}
+\caption{Thống kê trên điện thoại: biểu đồ (trái) và bảng sinh viên $\times$ bài cuộn ngang bên trong khung (phải)}
+\end{figure}
+
+% =============================================================
+\section{Kiểm thử}
+\label{sec:test}
+% =============================================================
+
+\begin{table}[H]
+\centering
+\small
+\begin{tabular}{|l|c|m{9.6cm}|}
+\hline
+\textbf{Tệp} & \textbf{Số ca mới} & \textbf{Nội dung chính} \\ \hline
+\texttt{test\_live.py} & 4 & Lấy vé phải đăng nhập, vé sống $\le$ 30\,s; vé sai, thiếu hoặc dùng lại bị từ chối (1008); chỉ nhận sự kiện của chính mình; sổ điểm: quyền, trạng thái, điểm giảng viên chấm lại được ưu tiên, phân bố phán quyết \\ \hline
+\texttt{test\_judge.py} & 1 & Chấm thật trong Docker rootless: sự kiện đúng thứ tự \texttt{COMPILING}, \texttt{RUNNING} 0/3, 1/3, 2/3, 3/3, rồi \texttt{JUDGED}, mọi sự kiện mang đúng mã sinh viên \\ \hline
+\texttt{stats.test.js} & 3 & Tỷ lệ đúng hạn/trễ/chưa nộp; phân bố điểm quy về thang 10; lớp chưa có điểm \\ \hline
+\multicolumn{1}{|r|}{\textbf{Tổng}} & & \textbf{Backend 104/104} (khoảng 65 giây trong Ubuntu), \textbf{giao diện 52/52} \\ \hline
+\end{tabular}
+\caption{Kiểm thử mới của tuần 10}
+\end{table}
+
+\textbf{Kiểm thử đầu-cuối} (\texttt{npm run screenshots}, 41 bước trên Edge thật, khoảng 3 phút) kiểm tra cả các vi tương tác: ô nhập báo lỗi khi rời ô; đăng nhập chỉ bằng bàn phím (ô Email tự nhận tiêu điểm, Tab, Enter); tab chuyển bằng phím mũi tên; nút ``Chép mã'' chép đúng mã lớp vào bộ nhớ tạm; kéo thả test, báo thiếu cặp, xóa rồi hoàn tác; nộp bài thấy thanh tiến trình rồi đủ 3 dòng kết quả; nộp lại ngay bị đếm ngược theo \texttt{Retry-After}; mất mạng hiện dải kết nối lại; trang chủ, trang lớp, bài đại số, thống kê \textbf{không tràn ngang} ở bề rộng 360 và 390\,px.
+
+\textbf{Lỗi phát hiện nhờ kiểm thử đầu-cuối:}
+\begin{itemize}[noitemsep]
+    \item \textbf{Bảng kết quả từng test không hiện sau khi chấm xong.} Phần theo dõi dừng ngay khi nhận sự kiện \texttt{JUDGED}, nên bản đầy đủ lấy sau đó bị bỏ. Sửa: phần theo dõi tự dừng sau khi đã lấy bản đầy đủ. Kịch bản kiểm tra ``đủ 3 dòng kết quả'' bắt được lỗi này; kiểm thử đơn vị của máy trạng thái thì không, vì lỗi nằm ở chỗ nối máy trạng thái với kênh.
+    \item \textbf{Trang thống kê tràn ngang 124\,px trên điện thoại} dù bảng đã nằm trong khung cuộn. Đo từng phần tử cho thấy nguyên nhân là chữ ẩn dành cho trình đọc màn hình (định vị tuyệt đối) trong các ô: khung cuộn không được định vị nên các chữ này thoát ra ngoài và kéo giãn cả trang. Sửa bằng một dòng CSS cho khung bảng.
+    \item Cột biểu đồ phân bố điểm không hiện vì chiều cao phần trăm không có gốc xác định.
+\end{itemize}
+
+% =============================================================
+\section{Hạn chế và việc chuyển sang tuần sau}
+% =============================================================
+
+\begin{itemize}[noitemsep]
+    \item Mỗi WebSocket giữ một kết nối Redis và một lần đăng ký kênh riêng; đủ cho một lớp học, nhưng với vài nghìn kết nối mỗi bản API nên đổi sang một bộ đăng ký chung cho cả tiến trình rồi phân phát theo mã sinh viên (đã ghi chú trong mã).
+    \item Trang bài nộp của giảng viên chưa nhận sự kiện trực tiếp; còn hỏi lại mỗi 4 giây khi có bài đang chấm.
+    \item Giao diện cho cảnh báo sao chép (API đã có từ tuần 9) và màn hình nộp bài tập thông thường chưa làm.
+    \item Kịch bản kiểm thử đầu-cuối ghi dữ liệu demo vào CSDL phát triển mỗi lần chạy.
+\end{itemize}
+
+% =============================================================
+\section{Kế hoạch chi tiết cho Tuần 11}
+% =============================================================
+
+Theo kế hoạch tuần 1, tuần 11 là \textbf{Kiểm thử và tối ưu hóa}:
+\begin{enumerate}[noitemsep]
+    \item Kiểm thử chức năng toàn hệ thống theo các đặc tả ca sử dụng của tuần 3.
+    \item Thực hiện đủ 18 ca tấn công Sandbox của thiết kế tuần 6 (mã độc, vòng lặp vô hạn, chiếm dụng bộ nhớ, fork bomb, thoát container).
+    \item Thử nghiệm chịu tải cơ bản: nhiều sinh viên nộp cùng lúc, đo độ trễ từ lúc nộp đến lúc nhận kết quả qua WebSocket, số kết nối WebSocket đồng thời.
+    \item Giao diện cho cảnh báo sao chép.
+\end{enumerate}
+
+\end{document}

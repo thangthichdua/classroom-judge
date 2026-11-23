@@ -1,11 +1,14 @@
 """Kho tệp tương thích S3 (SeaweedFS). API dùng khóa `api` (đọc/ghi); Worker dùng khóa `judge` (chỉ đọc)."""
 
+import hashlib
+import uuid
 from functools import cache
 
 import boto3
 from botocore.exceptions import ClientError
 
 from app.config import settings
+from app.models import File
 
 
 def client(access_key: str, secret_key: str):
@@ -40,3 +43,11 @@ def get(key: str, s3=None) -> bytes:
 
 def delete(key: str) -> None:
     api_client().delete_object(Bucket=settings.s3_bucket, Key=key)
+
+
+def save_file(uploader_id: int, name: str, data: bytes, prefix: str, mime: str = "text/plain") -> File:
+    """Ghi tệp lên kho và trả về dòng `files` chưa add vào phiên; ghi CSDL lỗi thì người gọi xóa storage_key."""
+    f = File(uploader_id=uploader_id, storage_key=f"{prefix}/{uuid.uuid4().hex}", original_name=name[:255] or "tep",
+             mime_type=mime[:100], size_bytes=len(data), sha256=hashlib.sha256(data).hexdigest())
+    put(f.storage_key, data)
+    return f
