@@ -41,7 +41,7 @@
 \noindent\textbf{Giảng viên hướng dẫn:} TS. Lê Kim Thư \\
 \noindent\textbf{Sinh viên thực hiện:} Phạm Toàn Thắng \hfill \textbf{MSSV:} 20237388\\[0.4cm]
 \noindent\textbf{Đề tài nghiên cứu:} \textit{Phân tích, thiết kế và xây dựng Hệ thống chấm điểm và quản lý bài tập/lớp học tự động}\\[0.4cm]
-\noindent\textbf{Nội dung công việc Tuần 10:} Tích hợp hệ thống và giao diện chi tiết (Frontend 2): kênh WebSocket theo thiết kế tuần 5 (vé dùng một lần, kênh Redis \texttt{judge.done}); Judge Worker phát tiến trình sau từng test; giao diện hiển thị trực tiếp Đang xếp hàng $\rightarrow$ Đang biên dịch $\rightarrow$ Đang chạy test $i/n$ $\rightarrow$ kết quả, mất kết nối thì quay về hỏi lại; màn hình thống kê điểm cho giảng viên; kiểm thử đầu-cuối trên trình duyệt thật ở cả máy tính và điện thoại.
+\noindent\textbf{Nội dung công việc Tuần 10:} Tích hợp hệ thống và giao diện chi tiết (Frontend 2): kênh WebSocket theo thiết kế tuần 5 (vé dùng một lần, kênh Redis \texttt{judge.done}); Judge Worker phát tiến trình sau từng test; giao diện hiển thị trực tiếp Đang xếp hàng $\rightarrow$ Đang biên dịch $\rightarrow$ Đang chạy test $i/n$ $\rightarrow$ kết quả, mất kết nối thì quay về hỏi lại; màn hình thống kê điểm cho giảng viên; kiểm thử đầu-cuối trên trình duyệt thật ở cả máy tính và điện thoại. Ngoài kế hoạch, hoàn thiện nghiệp vụ theo góp ý về giao diện: ngân hàng đề riêng của giảng viên, bài Toán kế thừa đồ án 1 (trắc nghiệm, khối tính \texttt{@...@}), assignment kiểu Teams gồm nhiều bài, bài nộp tệp, lịch học và thời khóa biểu, bảng tin lớp, điểm danh theo ngày và bảng điểm lớp với công thức kiểu Excel.
 
 \hrule
 \vspace{0.4cm}
@@ -62,11 +62,20 @@ Giao diện hiển thị trực tiếp các bước chấm; mất kết nối th
 Xong (Mục~\ref{sec:ui}). Máy trạng thái chỉ cho trạng thái tiến lên, nên sự kiện đến lệch thứ tự từ ba nguồn không làm giao diện lùi bước. \\ \hline
 Thống kê điểm: phân bố phán quyết, phân bố điểm, tỷ lệ nộp đúng hạn, bảng sinh viên $\times$ bài &
 Xong, kèm API sổ điểm mới (Mục~\ref{sec:stats}). \\ \hline
+\multicolumn{2}{|l|}{\textit{Làm thêm ngoài kế hoạch}} \\ \hline
+Ngân hàng đề; bài Toán kế thừa đồ án 1; giao nhiều bài một lần &
+Xong (Mục~\ref{sec:bank}). \\ \hline
+Assignment kiểu Teams (Toán, lập trình, nộp tệp chung hạn nộp) &
+Xong (Mục~\ref{sec:group}). \\ \hline
+Lịch học, học bù, thời khóa biểu; bảng tin lớp &
+Xong (Mục~\ref{sec:lich}). \\ \hline
+Điểm danh theo ngày; bảng điểm 7 mục với công thức kiểu Excel &
+Xong (Mục~\ref{sec:diem}). \\ \hline
 \end{tabular}
 \caption{Đối chiếu kế hoạch tuần 10}
 \end{table}
 
-\noindent\textbf{Kiểm thử:} backend \textbf{104/104} (thêm 5 ca: kênh WebSocket, sổ điểm, chuỗi sự kiện tiến trình chấm thật trong Docker rootless); giao diện \textbf{52/52} ca đơn vị; kịch bản đầu-cuối 41 bước trên Edge thật đều đạt (Mục~\ref{sec:test}).
+\noindent\textbf{Kiểm thử:} backend \textbf{167/167} (gồm kênh WebSocket, sổ điểm, tiến trình chấm thật trong Docker rootless, ngân hàng đề, bài Toán, assignment, bảng tin, bảng điểm); giao diện \textbf{62/62} ca đơn vị; kịch bản đầu-cuối 41 bước trên Edge thật đều đạt (Mục~\ref{sec:test}).
 
 % =============================================================
 \section{Kênh WebSocket}
@@ -175,6 +184,133 @@ API mới \texttt{GET /classrooms/\{id\}/gradebook} (chỉ giảng viên phụ t
 \end{figure}
 
 % =============================================================
+\section{Ngân hàng đề và bài Toán kế thừa đồ án 1}
+\label{sec:bank}
+% =============================================================
+
+\textbf{Ngân hàng đề} (migration 0006, \texttt{backend/app/routers/bank.py}): mỗi giảng viên có ngân hàng câu hỏi riêng, phân theo học phần (chỉ các học phần mình dạy), chủ đề (giảng viên tự thêm, đổi tên, xóa) và độ khó 1--5 sao. Câu hỏi lưu nguyên dạng nội dung yêu cầu giao bài (bài lập trình kèm test, hoặc bài Toán), nên khi giao bài chỉ cần chọn câu từ ngân hàng rồi sửa nếu cần. Giảng viên khác không đọc được ngân hàng của nhau.
+
+\textbf{Giao nhiều bài một lần:} giao diện giao bài đổi thành bốn bước: chọn loại bài $\rightarrow$ thêm câu (soạn mới hoặc lấy từ ngân hàng) $\rightarrow$ sửa từng câu $\rightarrow$ nhập nội dung. Các bài được tạo trong \emph{một} giao dịch: hoặc giao được hết, hoặc không bài nào (test đã tải lên kho tệp được dọn khi lỗi). Bài lập trình soạn luôn tệp vào/ra ngay lúc giao.
+
+\textbf{Bài Toán} (đổi tên từ ``bài đại số'', migration 0005, \texttt{backend/app/algebra.py}) kế thừa phần lõi của đồ án 1:
+\begin{itemize}[noitemsep]
+    \item Khối tính \texttt{@...@} bằng SymPy trong đề (tích phân, giới hạn, đạo hàm\ldots), phân tích bằng cây cú pháp và chỉ cho các nút an toàn, chặn lũy thừa quá lớn; biểu thức LaTeX được dọn gọn (sửa các lỗi biểu thức chính quy còn tồn tại ở đồ án 1).
+    \item Bốn loại câu: điền số, một đáp án, nhiều đáp án, và đáp án theo quy tắc logic (phương án đúng do quy tắc chọn, thêm tối đa 3 phương án sai). Nếu các phương án trùng nhau, hệ thống tự bốc lại tham số (Auto-Reroll của đồ án 1).
+    \item Đề và phương án đã xáo của từng sinh viên được lưu lại, vì khối \texttt{@...@} tốn thời gian tính lại mỗi lần mở đề.
+    \item Ô xem trước có chọn seed và quét thêm các seed khác để đếm \emph{bad seed} (seed cho đề lỗi); có hai bảng tra ``Từ điển cú pháp LaTeX'' và ``Từ điển cú pháp Python'' cố định ở cột phải.
+\end{itemize}
+
+\textbf{Bài nộp tệp} như assignment của Teams: giảng viên đính kèm tệp đề (PDF, dữ liệu, mẫu báo cáo), sinh viên tải tệp lên rồi bấm nộp; giảng viên chấm tay.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\linewidth]{42_gv_ngan_hang_de.png}
+\caption{Ngân hàng đề của giảng viên: lọc theo học phần, chủ đề, độ khó}
+\end{figure}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\linewidth]{44_gv_soan_cau_toan_tu_dien.png}
+\caption{Soạn câu Toán, mở từ điển cú pháp ở cột phải}
+\end{figure}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\linewidth]{49_sv_trac_nghiem.png}
+\caption{Sinh viên làm câu trắc nghiệm}
+\end{figure}
+
+% =============================================================
+\section{Assignment kiểu Teams}
+\label{sec:group}
+% =============================================================
+
+Theo góp ý, bài tập không giao lẻ từng câu mà theo nhóm như assignment của Teams (migration 0009, bảng \texttt{assignment\_groups}): một assignment gồm nhiều bài, có thể trộn Toán, lập trình và nộp tệp, chung một hạn nộp và hạn đóng. Giảng viên đặt điểm từng bài (cho phép số thập phân); tổng điểm của assignment là tổng điểm các bài con và \emph{không lưu riêng}, để không lệch khi sửa điểm một bài. Sửa hạn của assignment thì hạn mới áp cho mọi bài bên trong. Tab ``Bài tập'' của lớp và mục ``Việc cần làm'' của sinh viên chỉ hiện các assignment; bấm vào mới thấy các bài con. Bài giao trước bản này được bọc trong một assignment riêng cùng tên, cùng hạn.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\linewidth, trim=0 300 0 0, clip]{54_gv_assignment_nhom.png}
+\caption{Một assignment gồm hai bài Toán và một bài nộp tệp, tổng điểm 10 = 4 + 3 + 3}
+\end{figure}
+
+% =============================================================
+\section{Lịch học, thời khóa biểu và bảng tin}
+\label{sec:lich}
+% =============================================================
+
+\begin{itemize}[noitemsep]
+    \item \textbf{Lớp học} có mã lớp 6 chữ số do phòng đào tạo cấp (khác mã tham gia, không trùng trong một học kỳ, migration 0004). Ô lớp ở trang chủ giảng viên chỉ hiện dạng \texttt{MI3070-177123-20261} (mã học phần -- mã lớp -- học kỳ) và được nhóm theo học phần; mã tham gia chỉ hiện bên trong lớp.
+    \item \textbf{Lịch học} (migration 0007): khi tạo lớp chọn thứ trong tuần và thời gian theo tiết (ví dụ tiết 1--4) hoặc theo giờ bắt đầu/kết thúc, kèm phòng học dạng \texttt{D5-106}. Buổi học bù chọn một ngày bất kỳ, có thể ghi rõ bù cho buổi cố định nào bị nghỉ.
+    \item \textbf{Trang chủ giảng viên} có ba tab: Danh sách lớp, Thời khóa biểu (theo tuần hoặc tháng; chấm cam: có lịch cố định, chấm đỏ: có buổi thay đổi, chấm xanh: có buổi học bù) và Hôm nay (mọi lớp có lịch trong ngày).
+    \item \textbf{Bảng tin lớp} (migration 0008, dùng lại bảng \texttt{announcements} của thiết kế tuần 5): bài đăng thường, thông báo có tiêu đề, và trả lời bài đăng.
+\end{itemize}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\linewidth]{50_gv_tkb_tuan.png}
+\caption{Thời khóa biểu theo tuần: mỗi buổi ghi mã lớp, tiết, giờ và phòng}
+\end{figure}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\linewidth]{51_gv_tkb_thang.png}
+\caption{Thời khóa biểu theo tháng: ngày 30/11 có chấm đỏ vì buổi học được nghỉ và bù vào 05/12 (chấm xanh)}
+\end{figure}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\linewidth, trim=0 0 0 60, clip]{52_gv_bang_tin.png}
+\caption{Trang lớp: lịch học kèm buổi học bù, bảng tin có câu hỏi của sinh viên, trả lời của giảng viên và thông báo có tiêu đề}
+\end{figure}
+
+% =============================================================
+\section{Điểm danh và bảng điểm lớp}
+\label{sec:diem}
+% =============================================================
+
+\textbf{Điểm danh} (dùng lại \texttt{attendance\_sessions}/\texttt{attendance\_records} của thiết kế tuần 5): giảng viên chọn ngày (mặc định hôm nay), đánh dấu có mặt / muộn / có phép / vắng cho từng sinh viên; xem lại và sửa các ngày đã điểm danh.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\linewidth, trim=0 0 0 540, clip]{53_gv_diem_danh.png}
+\caption{Điểm danh: chọn ngày, các ngày đã điểm danh kèm số có mặt, mặc định mọi người có mặt}
+\end{figure}
+
+\textbf{Bảng điểm} (migration 0010, \texttt{backend/app/routers/grades.py}) có 7 mục, điểm tối đa từng mục đặt khi tạo lớp và sửa được sau:
+
+\begin{table}[H]
+\centering
+\small
+\begin{tabular}{|l|c|m{9.4cm}|}
+\hline
+\textbf{Mục} & \textbf{Mã} & \textbf{Cách có điểm} \\ \hline
+Tích cực & TC & Giảng viên nhập \\ \hline
+Bài tập & BT & Tự tính: tổng điểm đạt / tổng điểm tối đa các bài đã giao, quy về thang của mục \\ \hline
+Điểm danh & DD & Giảng viên nhập; mặc định điểm tối đa \\ \hline
+Thi giữa kì, cuối kì & GK, CK & Giảng viên nhập (điểm thi từ bên ngoài) \\ \hline
+Quá trình & QT & Công thức của lớp, mặc định \texttt{=ROUND((TC + BT + DD + GK) / 4; 1)} \\ \hline
+Học phần & HP & Công thức của lớp, mặc định \texttt{=ROUND(0,3*QT + 0,7*CK; 1)} \\ \hline
+\end{tabular}
+\caption{Các mục điểm của lớp}
+\end{table}
+
+\textbf{Công thức kiểu Excel} (\texttt{backend/app/formula.py}): hỗ trợ \texttt{ROUND}, \texttt{ROUNDUP}, \texttt{ROUNDDOWN}, \texttt{MIN}, \texttt{MAX}, \texttt{SUM}, \texttt{AVERAGE}, \texttt{ABS}, \texttt{IF}, \texttt{AND}, \texttt{OR}, các phép so sánh, dấu \texttt{;} ngăn đối số và dấu phẩy thập phân như Excel tiếng Việt. Công thức \textbf{không chạy bằng \texttt{eval}}: được phân tích thành cây cú pháp rồi tự tính trên danh sách nút được phép, nên giảng viên không thể chèn mã. Làm tròn theo kiểu Excel (nửa lên, xa số 0), khác hàm \texttt{round} của Python (làm tròn về số chẵn). Công thức sai bị báo lỗi ngay khi lưu.
+
+Giảng viên nhập điểm từng ô hoặc dán cả cột từ Excel; điểm vượt điểm tối đa của mục bị từ chối. Sinh viên có cột ``Bảng điểm'' ở bên phải trang lớp, chỉ thấy dòng của mình; các mục mặc định ẩn, bấm để hiện từng mục hoặc toàn bộ.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\linewidth]{57_gv_cong_thuc.png}
+\caption{Bảng điểm của giảng viên: điểm tối đa từng mục, công thức QT và HP nhập như Excel; BT, QT, HP tự tính}
+\end{figure}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\linewidth]{56_sv_cot_bang_diem.png}
+\caption{Sinh viên xem cột bảng điểm bên phải trang lớp (đã bấm hiện toàn bộ)}
+\end{figure}
+
+% =============================================================
 \section{Kiểm thử}
 \label{sec:test}
 % =============================================================
@@ -188,7 +324,13 @@ API mới \texttt{GET /classrooms/\{id\}/gradebook} (chỉ giảng viên phụ t
 \texttt{test\_live.py} & 4 & Lấy vé phải đăng nhập, vé sống $\le$ 30\,s; vé sai, thiếu hoặc dùng lại bị từ chối (1008); chỉ nhận sự kiện của chính mình; sổ điểm: quyền, trạng thái, điểm giảng viên chấm lại được ưu tiên, phân bố phán quyết \\ \hline
 \texttt{test\_judge.py} & 1 & Chấm thật trong Docker rootless: sự kiện đúng thứ tự \texttt{COMPILING}, \texttt{RUNNING} 0/3, 1/3, 2/3, 3/3, rồi \texttt{JUDGED}, mọi sự kiện mang đúng mã sinh viên \\ \hline
 \texttt{stats.test.js} & 3 & Tỷ lệ đúng hạn/trễ/chưa nộp; phân bố điểm quy về thang 10; lớp chưa có điểm \\ \hline
-\multicolumn{1}{|r|}{\textbf{Tổng}} & & \textbf{Backend 104/104} (khoảng 65 giây trong Ubuntu), \textbf{giao diện 52/52} \\ \hline
+\texttt{test\_bank.py} & 7 & Giao nhiều bài trong một giao dịch, cùng một loại, hỏng thì không bài nào được tạo; ngân hàng đề riêng từng giảng viên, chỉ học phần mình dạy; luồng bài nộp tệp \\ \hline
+\texttt{test\_do\_an\_1.py} & 8 & Khối \texttt{@...@} tính và dọn LaTeX đúng; chặn mã thoát sandbox và lũy thừa quá lớn; trắc nghiệm tự bốc lại khi trùng phương án; quy tắc logic (mỗi hàm chạy nhiều bộ dữ liệu) \\ \hline
+\texttt{test\_groups.py} & 3 & Assignment trộn nhiều loại bài, chung hạn; tổng điểm các bài phải khớp; bài lẻ tự có assignment riêng \\ \hline
+\texttt{test\_posts.py} & 1 & Bảng tin: đăng, thông báo có tiêu đề, trả lời, quyền xóa \\ \hline
+\texttt{test\_grades.py} & 2 & Công thức kiểu Excel (làm tròn, \texttt{IF}, dấu \texttt{;}, công thức sai); luồng điểm danh và bảng điểm, điểm vượt tối đa bị từ chối, sinh viên chỉ thấy dòng của mình \\ \hline
+\texttt{schedule.test.js}, \texttt{grades.test.js} & 6 & Lịch tuần/tháng, buổi học bù; đọc ô điểm ``7,5''/``7.5'' \\ \hline
+\multicolumn{1}{|r|}{\textbf{Tổng}} & & \textbf{Backend 167/167} (tính cả các bộ dữ liệu của ca có tham số), \textbf{giao diện 62/62} \\ \hline
 \end{tabular}
 \caption{Kiểm thử mới của tuần 10}
 \end{table}
@@ -210,7 +352,9 @@ API mới \texttt{GET /classrooms/\{id\}/gradebook} (chỉ giảng viên phụ t
     \item Mỗi WebSocket giữ một kết nối Redis và một lần đăng ký kênh riêng; đủ cho một lớp học, nhưng với vài nghìn kết nối mỗi bản API nên đổi sang một bộ đăng ký chung cho cả tiến trình rồi phân phát theo mã sinh viên (đã ghi chú trong mã).
     \item Trang bài nộp của giảng viên chưa nhận sự kiện trực tiếp; còn hỏi lại mỗi 4 giây khi có bài đang chấm.
     \item Giao diện cho cảnh báo sao chép (API đã có từ tuần 9) và màn hình nộp bài tập thông thường chưa làm.
-    \item Kịch bản kiểm thử đầu-cuối ghi dữ liệu demo vào CSDL phát triển mỗi lần chạy.
+    \item Kịch bản kiểm thử đầu-cuối ghi dữ liệu demo vào CSDL phát triển mỗi lần chạy, và chưa có bước cho thời khóa biểu, bảng tin, điểm danh, bảng điểm.
+    \item Phần đồ án 1 chưa chuyển sang: ghép đề nhiều câu (thủ công hoặc ngẫu nhiên), xuất đề PDF/\texttt{.tex}, câu tự luận.
+    \item Điểm bài tập (BT) tính trên mọi bài đã giao, chưa cho giảng viên chọn bài nào được tính hay đặt trọng số theo assignment.
 \end{itemize}
 
 % =============================================================

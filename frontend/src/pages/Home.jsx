@@ -486,7 +486,7 @@ function CreateClassDialog({ open, onClose, onCreated }) {
           ))}
         </div>
         {slotErrors && maxError && (
-          <span className="field__error" role="alert">Điểm tối đa của {maxError.label.toLowerCase()} phải là số lớn hơn 0</span>
+          <span className="field__error" role="alert">Điểm tối đa của mục {maxError.label.toLowerCase()} phải là số lớn hơn 0</span>
         )}
         <span className="field__hint">Sửa được sau ở trang Thống kê điểm, cùng với công thức tính điểm quá trình và học phần.</span>
       </fieldset>

@@ -1,0 +1,17 @@
+{
+  "version": "0.0.1",
+  "configurations": [
+    {
+      "name": "frontend",
+      "runtimeExecutable": "npm",
+      "runtimeArgs": ["--prefix", "frontend", "run", "dev"],
+      "port": 5173
+    },
+    {
+      "name": "api",
+      "runtimeExecutable": "wsl",
+      "runtimeArgs": ["-d", "Ubuntu-24.04", "--", "bash", "-lc", "cd /mnt/d/code/do_an_2/backend && docker compose up -d && until docker compose exec -T postgres pg_isready -q; do sleep 1; done && source ~/.venvs/do_an_2/bin/activate && alembic upgrade head && uvicorn app.main:app"],
+      "port": 8000
+    }
+  ]
+}

@@ -69,7 +69,7 @@ function Rows({ data, shown, toggle }) {
               variant="ghost"
               size="sm"
               icon={open ? EyeOff : Eye}
-              aria-label={`${open ? 'Ẩn' : 'Hiện'} ${i.label.toLowerCase()}`}
+              aria-label={`${open ? 'Ẩn' : 'Hiện'} mục ${i.label.toLowerCase()}`}
               aria-pressed={open}
               onClick={() => toggle(i.k)}
             />

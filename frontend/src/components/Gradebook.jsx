@@ -147,7 +147,7 @@ function SchemeForm({ url, scheme, onSaved }) {
     const body = { formula_qt: v.formula_qt, formula_hp: v.formula_hp }
     for (const i of GRADE_ITEMS) {
       const m = parseScore(v[`max_${i.k}`])
-      if (!m || +m <= 0) return setError(`Điểm tối đa của ${i.label.toLowerCase()} phải là số lớn hơn 0`)
+      if (!m || +m <= 0) return setError(`Điểm tối đa của mục ${i.label.toLowerCase()} phải là số lớn hơn 0`)
       body[`max_${i.k}`] = m
     }
     setBusy(true)
@@ -178,10 +178,10 @@ function SchemeForm({ url, scheme, onSaved }) {
           <legend>
             <Calculator size={ICON} aria-hidden="true" style={{ verticalAlign: '-3px' }} /> Công thức (nhập như Excel)
           </legend>
-          <Field label="Điểm quá trình (QT) =" hint="Dùng TC, BT, DD, GK, CK. Ví dụ =ROUND(0,1*TC + 0,3*BT + 0,1*DD + 0,5*GK; 1)">
+          <Field label="Quá trình (QT) =" hint="Dùng TC, BT, DD, GK, CK. Ví dụ =ROUND(0,1*TC + 0,3*BT + 0,1*DD + 0,5*GK; 1)">
             <Input className="input--mono" value={v.formula_qt} onChange={set('formula_qt')} spellCheck={false} />
           </Field>
-          <Field label="Điểm học phần (HP) =" hint="Dùng thêm QT. Ví dụ =ROUND(0,3*QT + 0,7*CK; 1) hoặc =IF(CK < 3; 0; ROUND(0,4*QT + 0,6*CK; 1))">
+          <Field label="Học phần (HP) =" hint="Dùng thêm QT. Ví dụ =ROUND(0,3*QT + 0,7*CK; 1) hoặc =IF(CK < 3; 0; ROUND(0,4*QT + 0,6*CK; 1))">
             <Input className="input--mono" value={v.formula_hp} onChange={set('formula_hp')} spellCheck={false} />
           </Field>
           <p className="tiny muted">
