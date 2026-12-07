@@ -1,13 +1,14 @@
-import { Dices, FileUp, ListChecks, Trash2, Upload, X } from 'lucide-react'
+import { Check, Dices, FileUp, ListChecks, ShieldAlert, Trash2, Upload, X } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { api } from '../api.js'
+import CodeEditor from '../components/CodeEditor.jsx'
 import FileList from '../components/Files.jsx'
 import { VAR_KIND } from '../components/QuestionEditor.jsx'
 import TemplatePreview from '../components/TemplatePreview.jsx'
 import { randomSeed } from '../lib/useTemplatePreview.js'
 import {
-  Button, Card, Deadline, EmptyState, ErrorState, ICON, Input, JudgeBadge, SkeletonRows, Tabs, useAsync, useToast,
+  Button, Card, Deadline, EmptyState, ErrorState, Field, ICON, Input, JudgeBadge, SkeletonRows, Tabs, Textarea, useAsync, useToast,
 } from '../components/ui.jsx'
 import { formatBytes, formatShort, LANG_LABEL, pairFiles, TYPE_LABEL } from '../lib/format.js'
 import { isTerminal } from '../lib/judge.js'
@@ -21,6 +22,7 @@ export default function ManageAssignment({ a, room }) {
   }[a.type]
   const [tab, setTab] = useState(first.value)
   const tabs = [first, { value: 'subs', label: 'Bài nộp' }]
+  if (a.type === 'CODING') tabs.push({ value: 'copy', label: 'Cảnh báo sao chép' })
   return (
     <div className="page">
       <ClassHeader room={room} current={a.title} />
@@ -43,6 +45,7 @@ export default function ManageAssignment({ a, room }) {
         {tab === 'problem' && <AlgebraSpecView a={a} />}
         {tab === 'files' && <AttachedFiles a={a} />}
         {tab === 'subs' && <Submissions a={a} room={room} />}
+        {tab === 'copy' && <SimilarityAlerts a={a} />}
       </div>
     </div>
   )
@@ -456,6 +459,107 @@ function Submissions({ a, room }) {
           })}
         </tbody>
       </table>
+    </div>
+  )
+}
+
+// ---------------------------------------------------------------- Cảnh báo sao chép
+const ALERT_STATUS = {
+  PENDING: { label: 'Chưa xử lý', tone: 'late' },
+  CONFIRMED: { label: 'Đã xác nhận gian lận', tone: 'overdue' },
+  DISMISSED: { label: 'Đã bỏ qua', tone: 'done' },
+}
+
+function SimilarityAlerts({ a }) {
+  const q = useAsync(() => api.get(`/assignments/${a.id}/similarity-alerts`), [a.id])
+  const [open, setOpen] = useState(null)
+  if (q.loading) return <SkeletonRows n={3} />
+  if (q.error) return <ErrorState error={q.error} onRetry={q.reload} />
+  if (q.data.length === 0) {
+    return <EmptyState title="Không có cảnh báo" text="Khi hai bài nộp giống nhau từ 80% trở lên (đã bỏ qua tên biến, chú thích, khoảng trắng), cặp bài sẽ hiện ở đây." />
+  }
+  const update = (alert) => q.setData((list) => list.map((x) => (x.id === alert.id ? alert : x)))
+  return (
+    <div className="stack">
+      <div className="notice notice--warn">
+        Hệ thống chỉ <strong>cảnh báo</strong> các cặp bài giống nhau bất thường. Thầy cô xem mã của hai bài rồi quyết định.
+      </div>
+      {q.data.map((al) => (
+        <Card key={al.id}>
+          <div className="card__body stack">
+            <div className="row row--between">
+              <div className="row">
+                <ShieldAlert size={ICON} aria-hidden="true" />
+                <strong className="num">Giống {Math.round(Number(al.similarity) * 100)}%</strong>
+                <span>{al.students.map((s) => `${s.full_name} (${s.mssv})`).join(' và ')}</span>
+                <span className={`badge badge--${ALERT_STATUS[al.status].tone}`}>{ALERT_STATUS[al.status].label}</span>
+              </div>
+              <Button variant="secondary" size="sm" onClick={() => setOpen(open === al.id ? null : al.id)} aria-expanded={open === al.id}>
+                {open === al.id ? 'Thu gọn' : 'So sánh mã'}
+              </Button>
+            </div>
+            {al.note && <span className="small muted">Ghi chú: {al.note}</span>}
+            {open === al.id && <AlertReview alert={al} a={a} onSaved={update} />}
+          </div>
+        </Card>
+      ))}
+    </div>
+  )
+}
+
+function AlertReview({ alert, a, onSaved }) {
+  const toast = useToast()
+  const subs = useAsync(() => Promise.all(alert.students.map((s) => api.get(`/submissions/${s.submission_id}`))), [alert.id])
+  const [note, setNote] = useState(alert.note || '')
+  const [scores, setScores] = useState({})
+  const [busy, setBusy] = useState(null)
+  const decide = async (status) => {
+    const filled = Object.fromEntries(Object.entries(scores).filter(([, v]) => v !== ''))
+    setBusy(status)
+    try {
+      onSaved(await api.patch(`/similarity-alerts/${alert.id}`, { status, note: note || null, scores: filled }))
+      toast({ message: status === 'CONFIRMED' ? 'Đã xác nhận gian lận' : 'Đã bỏ qua cảnh báo' })
+    } catch (e) {
+      toast({ message: e.message, tone: 'error', duration: 6000 })
+    } finally {
+      setBusy(null)
+    }
+  }
+  if (subs.loading) return <SkeletonRows n={2} />
+  if (subs.error) return <ErrorState error={subs.error} onRetry={subs.reload} />
+  return (
+    <div className="stack">
+      <div style={{ display: 'grid', gap: 'var(--s-4)', gridTemplateColumns: 'repeat(auto-fit, minmax(320px, 1fr))' }}>
+        {subs.data.map((sub, i) => (
+          <section key={sub.id} className="stack-sm" aria-label={`Mã của ${alert.students[i].full_name}`}>
+            <div className="row row--between">
+              <Link to={`/bai-nop/${sub.id}`}>
+                <strong>{alert.students[i].full_name}</strong>
+              </Link>
+              <span className="tiny muted">
+                Lần {sub.attempt_no} · {formatShort(sub.submitted_at)} · {LANG_LABEL[sub.language]}
+              </span>
+            </div>
+            <Card style={{ overflow: 'hidden', height: 360 }}>
+              <CodeEditor value={sub.source_code || ''} language={sub.language} readOnly label={`Mã của ${alert.students[i].full_name} (chỉ đọc)`} />
+            </Card>
+            <Field label={`Điểm cuối cho ${alert.students[i].full_name} (để trống: giữ điểm chấm tự động)`}>
+              <Input
+                type="number" min="0" max={Number(a.max_score)} step="0.25" style={{ width: 120 }}
+                value={scores[sub.student_id] ?? ''}
+                onChange={(e) => setScores((x) => ({ ...x, [sub.student_id]: e.target.value }))}
+              />
+            </Field>
+          </section>
+        ))}
+      </div>
+      <Field label="Ghi chú">
+        <Textarea rows={2} value={note} onChange={(e) => setNote(e.target.value)} />
+      </Field>
+      <div className="row">
+        <Button icon={ShieldAlert} loading={busy === 'CONFIRMED'} onClick={() => decide('CONFIRMED')}>Xác nhận gian lận</Button>
+        <Button variant="secondary" icon={Check} loading={busy === 'DISMISSED'} onClick={() => decide('DISMISSED')}>Bỏ qua</Button>
+      </div>
     </div>
   )
 }

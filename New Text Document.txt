@@ -1,0 +1,7 @@
+Kiểm tra gian lận bài code (các bạn copy bài nhau)
+-> Có thể thêm thuật toán cảnh báo gian lận, giảng viên sẽ đưa ra quyết định cuối cùng
+
+Có thể sẽ sinh biến thiên giữa các đề bài -> Biến thiên đáp án test case
+
+
+

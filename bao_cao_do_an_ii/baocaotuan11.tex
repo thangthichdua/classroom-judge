@@ -1,0 +1,185 @@
+\documentclass[12pt,a4paper]{article}
+\usepackage[utf8]{inputenc}
+\usepackage[vietnamese]{babel}
+\usepackage[a4paper, top=2.5cm, bottom=2.5cm, left=2.5cm, right=2cm]{geometry}
+\usepackage{amsmath, amssymb}
+\usepackage{booktabs}
+\usepackage{longtable}
+\usepackage{array}
+\usepackage{tabularx}
+\usepackage{enumitem}
+\usepackage{titlesec}
+\usepackage{hyperref}
+\usepackage{graphicx}
+\usepackage{float}
+
+% cho phep ngat dong sau dau gach duoi trong ten cot
+\renewcommand{\_}{\textunderscore\hspace{0pt}}
+\emergencystretch=3em
+\graphicspath{{anh_giao_dien/}}
+
+\hypersetup{
+    colorlinks=true,
+    linkcolor=black,
+    citecolor=black,
+    urlcolor=blue
+}
+
+% Định dạng tiêu đề mục
+\titleformat{\section}{\large\bfseries}{\thesection}{1em}{}
+\titleformat{\subsection}{\normalsize\bfseries}{\thesubsection}{1em}{}
+
+\begin{document}
+
+\begin{center}
+    \textbf{\large ĐẠI HỌC BÁCH KHOA HÀ NỘI}\\
+    \textbf{\large KHOA TOÁN - TIN}\\[0.5cm]
+    \textbf{\Large BÁO CÁO TIẾN ĐỘ ĐỒ ÁN -- TUẦN 11}\\[0.2cm]
+    \textit{Học kỳ: 20261}\\[0.6cm]
+\end{center}
+
+\noindent\textbf{Giảng viên hướng dẫn:} TS. Lê Kim Thư \\
+\noindent\textbf{Sinh viên thực hiện:} Phạm Toàn Thắng \hfill \textbf{MSSV:} 20237388\\[0.4cm]
+\noindent\textbf{Đề tài nghiên cứu:} \textit{Phân tích, thiết kế và xây dựng Hệ thống chấm điểm và quản lý bài tập/lớp học tự động}\\[0.4cm]
+\noindent\textbf{Thời gian:} 30/11/2026 -- 06/12/2026\\[0.2cm]
+\noindent\textbf{Nội dung công việc Tuần 11:} Theo kế hoạch tuần 1, tuần 11 là Kiểm thử và tối ưu hóa. Trong tuần, phần lớn thời gian dành cho buổi báo cáo tiến độ giữa kỳ: soạn slide (bài toán, phần đã làm, kết quả, kế hoạch 4 tuần còn lại), dựng lớp trình diễn có sẵn dữ liệu và kịch bản trình diễn, chạy thử toàn bộ luồng trên lớp mẫu. Song song hoàn thiện các phần giao diện còn thiếu từ tuần 10: màn hình cảnh báo sao chép cho giảng viên, thời khóa biểu cho sinh viên, nút chuyển câu trong assignment, và sửa lỗi hiển thị phương án trắc nghiệm. Kiểm thử tấn công Sandbox và chịu tải chưa làm, chuyển sang tuần 12.
+
+\hrule
+\vspace{0.4cm}
+
+% =============================================================
+\section{Đối chiếu kế hoạch và kết quả}
+% =============================================================
+
+\begin{table}[H]
+\centering
+\small
+\begin{tabular}{|m{5.4cm}|m{8.4cm}|}
+\hline
+\textbf{Kế hoạch (cuối báo cáo tuần 10)} & \textbf{Kết quả} \\ \hline
+Kiểm thử chức năng theo đặc tả ca sử dụng tuần 3 &
+Làm một phần: chạy thử trọn luồng giao bài $\to$ nộp $\to$ chấm $\to$ bảng điểm trên lớp trình diễn (Mục~\ref{sec:demo}); chưa đối chiếu từng ca sử dụng. \\ \hline
+18 ca tấn công Sandbox của thiết kế tuần 6 &
+Chưa làm, chuyển sang tuần 12. \\ \hline
+Thử chịu tải: nộp đồng thời, độ trễ WebSocket &
+Chưa làm, chuyển sang tuần 12. \\ \hline
+Giao diện cảnh báo sao chép &
+Xong (Mục~\ref{sec:copy}). \\ \hline
+\multicolumn{2}{|l|}{\textit{Làm thêm ngoài kế hoạch}} \\ \hline
+Slide và buổi báo cáo tiến độ giữa kỳ &
+Xong (Mục~\ref{sec:slide}). \\ \hline
+Lớp trình diễn và kịch bản trình diễn &
+Xong (Mục~\ref{sec:demo}). \\ \hline
+Thời khóa biểu cho sinh viên; chuyển câu trong assignment; sửa hiển thị trắc nghiệm &
+Xong (Mục~\ref{sec:ui}). \\ \hline
+\end{tabular}
+\caption{Đối chiếu kế hoạch tuần 11}
+\end{table}
+
+% =============================================================
+\section{Báo cáo tiến độ giữa kỳ}
+\label{sec:slide}
+% =============================================================
+
+Slide báo cáo (\texttt{bao\_cao\_do\_an\_ii/slide\_bao\_cao.tex}, Beamer) gồm bốn phần:
+\begin{enumerate}[noitemsep]
+    \item \textbf{Bài toán:} nhu cầu chấm tự động bài lập trình và bài Toán có đề riêng cho từng sinh viên, gom việc quản lý lớp vào một hệ thống.
+    \item \textbf{Các phần đã thực hiện:} kiến trúc (API, hàng đợi Redis, Judge Worker, Sandbox Docker rootless), chấm lập trình trực tiếp từng test, bài Toán kế thừa đồ án 1, assignment, lịch học, bảng tin, điểm danh, bảng điểm, cảnh báo sao chép.
+    \item \textbf{Kết quả và đánh giá:} kết quả chạy thử trên lớp mẫu (Bảng~\ref{tab:demo}); đã đạt và còn hạn chế.
+    \item \textbf{Kế hoạch 4 tuần còn lại} (Mục~\ref{sec:plan}).
+\end{enumerate}
+
+% =============================================================
+\section{Lớp trình diễn}
+\label{sec:demo}
+% =============================================================
+
+Để trình diễn lặp lại được và không phụ thuộc dữ liệu đang có, viết thêm hai tệp:
+
+\begin{table}[H]
+\centering
+\small
+\begin{tabular}{|m{5.2cm}|m{8.6cm}|}
+\hline
+\textbf{Tệp} & \textbf{Nội dung} \\ \hline
+\texttt{backend/scripts/seed\_bao\_cao.py} & Tạo 1 giảng viên, 3 sinh viên và một lớp đã có lịch sử: 3 assignment đã qua hạn có điểm, điểm danh 5 buổi, điểm TC và GK; CK để trống để nhập trực tiếp khi trình diễn. Chạy lại chỉ xóa lớp của giảng viên trình diễn, không đụng dữ liệu khác. Dữ liệu tạo qua chính API của hệ thống, nên kiểm tra luôn các API. \\ \hline
+\texttt{backend/scripts/de\_toan\_bao\_cao.py} & Assignment Toán tổng hợp 16 câu và 1 bài nộp tệp, đủ dạng câu (điền số, một đáp án, nhiều đáp án, trắc nghiệm logic) và đủ chủ đề (tích phân, đạo hàm, giới hạn, chuỗi, ma trận, phương trình). Mọi câu có tham số nên mỗi sinh viên nhận một đề riêng; đáp án từng sinh viên được ghi ra \texttt{demo/dap\_an\_bai\_toan.md}. \\ \hline
+\texttt{demo/*.md} & Kịch bản trình diễn từng bước; mã nguồn để sinh viên A nộp ra từng phán quyết; cặp bài gốc và bài chép (đã đổi tên biến, chú thích) cho sinh viên B và C. \\ \hline
+\end{tabular}
+\caption{Tệp mới cho lớp trình diễn}
+\end{table}
+
+\begin{table}[H]
+\centering
+\small
+\begin{tabular}{|m{2.8cm}|m{11cm}|}
+\hline
+\textbf{Chức năng} & \textbf{Kết quả chạy thử} \\ \hline
+Bài Toán & Ba sinh viên nhận ba đề khác nhau, ví dụ $\int_0^4 x^2\,dx$, $\int_0^7 x^2\,dx$, $\int_0^8 x^3\,dx$; nhập đáp án trong tệp đáp án đều được chấm đúng. \\ \hline
+Lập trình & Sinh viên A nộp 7 bài, nhận đúng CE, WA, TLE, MLE, RTE và AC, tiến trình hiện trực tiếp từng test. \\ \hline
+Sao chép & Bài của sinh viên C chép bài sinh viên B, đổi tên biến và chú thích: giống 100\%, có cảnh báo; bài làm khác: 33\%, không cảnh báo. \\ \hline
+Điểm & Điểm bài tập tự vào cột BT; nhập CK thì cột QT và HP tự tính theo công thức của lớp. \\ \hline
+\end{tabular}
+\caption{Kết quả chạy thử trên lớp trình diễn (1 giảng viên, 3 sinh viên)}
+\label{tab:demo}
+\end{table}
+
+% =============================================================
+\section{Giao diện cảnh báo sao chép}
+\label{sec:copy}
+% =============================================================
+
+API cảnh báo sao chép đã có từ tuần 9 (chuẩn hóa mã thành chuỗi token: bỏ chú thích, tên biến/hàm thành \texttt{V}, số thành \texttt{N}, chuỗi thành \texttt{S}; độ giống là hệ số Dice trên tập 5-gram token; ngưỡng cảnh báo 80\%). Tuần này thêm màn hình cho giảng viên:
+\begin{itemize}[noitemsep]
+    \item Bài lập trình có thêm tab \textbf{Cảnh báo sao chép}: mỗi cặp bài ghi mức giống, tên và MSSV hai sinh viên, trạng thái (chưa xử lý / đã xác nhận gian lận / đã bỏ qua), xếp từ giống nhất.
+    \item Nút \textbf{So sánh mã} mở mã của hai bài đặt cạnh nhau (chỉ đọc, có tô màu cú pháp) kèm lần nộp, thời điểm và ngôn ngữ.
+    \item Giảng viên ghi chú, có thể đặt điểm cuối riêng cho từng sinh viên (để trống thì giữ điểm chấm tự động), rồi chọn \textbf{Xác nhận gian lận} hoặc \textbf{Bỏ qua}. Hệ thống chỉ cảnh báo; quyết định là của giảng viên.
+\end{itemize}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\linewidth]{58_gv_canh_bao_sao_chep.jpg}
+\caption{Giảng viên so sánh mã của hai bài bị cảnh báo giống nhau}
+\end{figure}
+
+% =============================================================
+\section{Hoàn thiện giao diện}
+\label{sec:ui}
+% =============================================================
+
+\begin{itemize}[noitemsep]
+    \item \textbf{Trang chủ sinh viên} có ba tab giống giảng viên: Việc cần làm, Thời khóa biểu (theo tuần hoặc tháng), Hôm nay. Phần thời khóa biểu tách thành một thành phần dùng chung cho cả hai vai trò; tab đang chọn được nhớ cho lần mở sau.
+    \item \textbf{Chuyển câu trong assignment:} mỗi câu có nút Câu trước / Câu sau và dòng ``Câu $i/n$'', sinh viên làm lần lượt 17 câu mà không phải quay lại trang assignment. Sang câu khác thì trạng thái của trang (đáp án đang gõ, kết quả) được làm mới, không mang sang câu sau.
+    \item \textbf{Sửa lỗi trắc nghiệm:} phương án là chữ thường (ví dụ ``Hội tụ'', ``Phân kì'') bị hiển thị như công thức nên mất dấu cách và in nghiêng. Backend đã bọc công thức của phương án trong \texttt{\$...\$}, nên phương án không có \texttt{\$} nay được hiển thị như chữ thường. Lỗi phát hiện khi chạy thử assignment Toán tổng hợp.
+\end{itemize}
+
+\noindent\textbf{Kiểm thử:} giao diện \textbf{62/62} ca đơn vị đạt, bản dựng sản phẩm thành công. Backend không đổi trong tuần (167/167 từ tuần 10). Chưa thêm ca kiểm thử tự động cho các màn hình mới; chúng được kiểm tra bằng tay qua kịch bản trình diễn.
+
+% =============================================================
+\section{Hạn chế và việc chuyển sang tuần sau}
+% =============================================================
+
+\begin{itemize}[noitemsep]
+    \item Chưa thực hiện 18 ca tấn công Sandbox và thử chịu tải (kế hoạch tuần 11).
+    \item Thuật toán so sánh mã: bài quá ngắn (dưới 30 token) không được so; mã mẫu giảng viên cho sẵn trong đề làm các bài đúng giống nhau hơn thực tế. Cần trừ phần mã mẫu trước khi so.
+    \item Kịch bản kiểm thử đầu-cuối chưa có bước cho cảnh báo sao chép, thời khóa biểu sinh viên và chuyển câu.
+    \item Còn thiếu từ đồ án 1: ghép đề nhiều câu, xuất đề PDF; điểm BT chưa chọn được bài tính điểm / trọng số.
+\end{itemize}
+
+% =============================================================
+\section{Kế hoạch chi tiết cho Tuần 12}
+\label{sec:plan}
+% =============================================================
+
+Theo kế hoạch 4 tuần còn lại đã trình bày ở buổi báo cáo (tuần 11--14), tuần 12 gộp phần kiểm thử chưa làm của tuần 11:
+\begin{enumerate}[noitemsep]
+    \item Thực hiện 18 ca tấn công Sandbox (vòng lặp vô hạn, chiếm bộ nhớ, fork bomb, ghi đĩa, mạng, thoát container), ghi lại kết quả từng ca.
+    \item Thử chịu tải: nhiều sinh viên nộp cùng lúc; đo độ trễ từ lúc nộp đến lúc nhận kết quả qua WebSocket.
+    \item Kiểm thử chức năng theo đặc tả ca sử dụng tuần 3.
+    \item Bổ sung thuật toán so sánh mã: trừ mã mẫu của đề.
+    \item Nếu kịp: chọn bài tính điểm BT, ghép đề và xuất đề PDF.
+\end{enumerate}
+
+Tuần 13 viết báo cáo đồ án hoàn chỉnh; tuần 14 chỉnh sửa báo cáo, chuẩn bị slide và demo nghiệm thu.
+
+\end{document}

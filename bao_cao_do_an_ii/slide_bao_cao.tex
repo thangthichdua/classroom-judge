@@ -4,19 +4,15 @@
 \usepackage{graphicx}
 \usepackage{booktabs}
 
-\usetheme{default}
+\usetheme{Madrid}
 \setbeamertemplate{navigation symbols}{}
-\setbeamertemplate{footline}{\hfill\insertframenumber/\inserttotalframenumber\hspace{1em}\vspace{0.6em}}
-\setbeamertemplate{itemize items}[circle]
-\setbeamercolor{frametitle}{fg=black}
-\setbeamerfont{frametitle}{series=\bfseries}
 \graphicspath{{anh_giao_dien/}}
 
-\title{Hệ thống chấm điểm và quản lý bài tập/lớp học tự động}
+\title[Chấm điểm và quản lý lớp học tự động]{Hệ thống chấm điểm và quản lý bài tập/lớp học tự động}
 \subtitle{Báo cáo tiến độ Đồ án II}
-\author{Phạm Toàn Thắng -- 20237388\\GVHD: TS. Lê Kim Thư}
-\institute{Khoa Toán -- Tin, Đại học Bách khoa Hà Nội}
-\date{Học kỳ 20261}
+\author[Phạm Toàn Thắng]{Phạm Toàn Thắng -- 20237388\\GVHD: TS. Lê Kim Thư}
+\institute[HUST]{Khoa Toán -- Tin, Đại học Bách khoa Hà Nội}
+\date[20261]{Học kỳ 20261}
 
 \begin{document}
 
@@ -37,46 +33,50 @@
 \section{Bài toán}
 
 \begin{frame}{1. Bài toán}
-  \textbf{Thực trạng}
-  \begin{itemize}
-    \item Giảng viên giao và chấm bài thủ công: bài lập trình phải tự chạy thử, bài Toán phải tự kiểm tra từng đáp số.
-    \item Lớp học dùng nhiều công cụ rời rạc: Teams để giao bài, Excel để tính điểm, giấy để điểm danh.
-    \item Đề giống nhau cho cả lớp nên dễ chép bài.
-  \end{itemize}
-  \medskip
-  \textbf{Mục tiêu}: một ứng dụng web cho giảng viên và sinh viên
-  \begin{itemize}
-    \item Giao bài, nộp bài, \textbf{chấm tự động} và trả kết quả ngay.
-    \item Quản lý lớp: lịch học, bảng tin, điểm danh, bảng điểm.
-    \item Chạy mã của sinh viên an toàn, không ảnh hưởng máy chủ.
-  \end{itemize}
+  \begin{block}{Thực trạng}
+    \begin{itemize}
+      \item Giảng viên giao và chấm bài thủ công: bài lập trình phải tự chạy thử, bài Toán phải tự kiểm tra từng đáp số.
+      \item Lớp học dùng nhiều công cụ rời rạc: Teams để giao bài, Excel để tính điểm, giấy để điểm danh.
+      \item Đề giống nhau cho cả lớp nên dễ chép bài.
+    \end{itemize}
+  \end{block}
+  \begin{block}{Mục tiêu: một ứng dụng web cho giảng viên và sinh viên}
+    \begin{itemize}
+      \item Giao bài, nộp bài, \textbf{chấm tự động} và trả kết quả ngay.
+      \item Quản lý lớp: lịch học, bảng tin, điểm danh, bảng điểm.
+      \item Chạy mã của sinh viên an toàn, không ảnh hưởng máy chủ.
+    \end{itemize}
+  \end{block}
 \end{frame}
 
 \begin{frame}{1. Phạm vi chức năng}
   \begin{columns}[T]
     \begin{column}{0.48\textwidth}
-      \textbf{Giảng viên}
-      \begin{itemize}
-        \item Tạo lớp, quản lý sinh viên
-        \item Ngân hàng đề riêng
-        \item Giao assignment gồm nhiều bài
-        \item Xem bài nộp, chấm lại, cảnh báo sao chép
-        \item Điểm danh, bảng điểm, thống kê
-      \end{itemize}
+      \begin{block}{Giảng viên}
+        \begin{itemize}
+          \item Tạo lớp, quản lý sinh viên
+          \item Ngân hàng đề riêng
+          \item Giao assignment gồm nhiều bài
+          \item Xem bài nộp, chấm lại, cảnh báo sao chép
+          \item Điểm danh, bảng điểm, thống kê
+        \end{itemize}
+      \end{block}
     \end{column}
     \begin{column}{0.48\textwidth}
-      \textbf{Sinh viên}
-      \begin{itemize}
-        \item Tham gia lớp bằng mã
-        \item Làm bài lập trình trên trình duyệt
-        \item Làm bài Toán có đề riêng
-        \item Nộp tệp (báo cáo, bài chứng minh)
-        \item Xem kết quả, lịch học, bảng điểm
-      \end{itemize}
+      \begin{block}{Sinh viên}
+        \begin{itemize}
+          \item Tham gia lớp bằng mã
+          \item Làm bài lập trình trên trình duyệt
+          \item Làm bài Toán có đề riêng
+          \item Nộp tệp (báo cáo, bài chứng minh)
+          \item Xem kết quả, lịch học, bảng điểm
+        \end{itemize}
+      \end{block}
     \end{column}
   \end{columns}
-  \medskip
-  Ba loại bài: \textbf{lập trình} (C/C++, Python), \textbf{Toán} (đề sinh ngẫu nhiên, kế thừa Đồ án I), \textbf{nộp tệp} (chấm tay).
+  \begin{exampleblock}{Ba loại bài}
+    \textbf{Lập trình} (C/C++, Python), \textbf{Toán} (đề sinh ngẫu nhiên, kế thừa Đồ án I), \textbf{nộp tệp} (chấm tay).
+  \end{exampleblock}
 \end{frame}
 
 % =============================================================
@@ -101,12 +101,14 @@
 \begin{frame}{2.1. Lớp học và lịch học}
   \begin{columns}[T]
     \begin{column}{0.38\textwidth}
-      \begin{itemize}
-        \item Tạo lớp theo mã học phần -- mã lớp -- học kỳ; sinh viên vào lớp bằng mã tham gia.
-        \item Lịch học theo tiết hoặc giờ, kèm phòng; buổi nghỉ và học bù.
-        \item Thời khóa biểu theo tuần / tháng.
-        \item Bảng tin: đăng bài, thông báo, trả lời.
-      \end{itemize}
+      \begin{block}{Chức năng}
+        \begin{itemize}
+          \item Tạo lớp theo mã học phần -- mã lớp -- học kỳ; sinh viên vào lớp bằng mã tham gia.
+          \item Lịch học theo tiết hoặc giờ, kèm phòng; buổi nghỉ và học bù.
+          \item Thời khóa biểu theo tuần / tháng.
+          \item Bảng tin: đăng bài, thông báo, trả lời.
+        \end{itemize}
+      \end{block}
     \end{column}
     \begin{column}{0.6\textwidth}
       \includegraphics[width=\linewidth]{50_gv_tkb_tuan.png}
@@ -117,11 +119,13 @@
 \begin{frame}{2.2. Ngân hàng đề và giao bài}
   \begin{columns}[T]
     \begin{column}{0.38\textwidth}
-      \begin{itemize}
-        \item Mỗi giảng viên có ngân hàng câu hỏi riêng, lọc theo học phần, chủ đề, độ khó.
-        \item Assignment kiểu Teams: nhiều bài (Toán, lập trình, nộp tệp) chung một hạn nộp.
-        \item Điểm assignment = tổng điểm các bài con.
-      \end{itemize}
+      \begin{block}{Chức năng}
+        \begin{itemize}
+          \item Mỗi giảng viên có ngân hàng câu hỏi riêng, lọc theo học phần, chủ đề, độ khó.
+          \item Assignment kiểu Teams: nhiều bài (Toán, lập trình, nộp tệp) chung một hạn nộp.
+          \item Điểm assignment = tổng điểm các bài con.
+        \end{itemize}
+      \end{block}
     \end{column}
     \begin{column}{0.6\textwidth}
       \includegraphics[width=\linewidth]{42_gv_ngan_hang_de.png}
@@ -132,16 +136,18 @@
 \begin{frame}{2.3. Chấm bài lập trình}
   \begin{columns}[T]
     \begin{column}{0.38\textwidth}
-      \begin{itemize}
-        \item Sinh viên viết mã ngay trên trình duyệt và nộp.
-        \item Mã chạy trong hộp cát: không mạng, giới hạn thời gian và bộ nhớ.
-        \item Xem trực tiếp: xếp hàng $\to$ biên dịch $\to$ chạy test $i/n$ $\to$ kết quả.
-        \item Kết quả: AC, WA, TLE, MLE, RTE, CE cho từng test.
-      \end{itemize}
+      \begin{block}{Chức năng}
+        \begin{itemize}
+          \item Sinh viên viết mã ngay trên trình duyệt và nộp.
+          \item Mã chạy trong hộp cát: không mạng, giới hạn thời gian và bộ nhớ.
+          \item Xem trực tiếp: xếp hàng $\to$ biên dịch $\to$ chạy test $i/n$ $\to$ kết quả.
+          \item Kết quả: AC, WA, TLE, MLE, RTE, CE cho từng test.
+        \end{itemize}
+      \end{block}
     \end{column}
     \begin{column}{0.6\textwidth}
-      \includegraphics[width=\linewidth,height=0.38\textheight,keepaspectratio]{21_sv_tien_trinh_cham.png}\\[0.3em]
-      \includegraphics[width=\linewidth,height=0.38\textheight,keepaspectratio]{22_sv_ket_qua_wa.png}
+      \includegraphics[width=\linewidth,height=0.36\textheight,keepaspectratio]{21_sv_tien_trinh_cham.png}\\[0.3em]
+      \includegraphics[width=\linewidth,height=0.36\textheight,keepaspectratio]{22_sv_ket_qua_wa.png}
     \end{column}
   \end{columns}
 \end{frame}
@@ -149,13 +155,15 @@
 \begin{frame}{2.4. Bài Toán (kế thừa Đồ án I)}
   \begin{columns}[T]
     \begin{column}{0.38\textwidth}
-      \begin{itemize}
-        \item Đề có tham số ngẫu nhiên: mỗi sinh viên một đề khác nhau.
-        \item Đáp án tự tính bằng SymPy (đạo hàm, tích phân, giới hạn).
-        \item Điền số, một đáp án, nhiều đáp án.
-        \item Phương án trùng nhau thì tự sinh lại.
-        \item Có xem trước đề và từ điển cú pháp khi soạn.
-      \end{itemize}
+      \begin{block}{Chức năng}
+        \begin{itemize}
+          \item Đề có tham số ngẫu nhiên: mỗi sinh viên một đề khác nhau.
+          \item Đáp án tự tính bằng SymPy (đạo hàm, tích phân, giới hạn).
+          \item Điền số, một đáp án, nhiều đáp án.
+          \item Phương án trùng nhau thì tự sinh lại.
+          \item Có xem trước đề và từ điển cú pháp khi soạn.
+        \end{itemize}
+      \end{block}
     \end{column}
     \begin{column}{0.6\textwidth}
       \includegraphics[width=\linewidth]{49_sv_trac_nghiem.png}
@@ -164,28 +172,35 @@
 \end{frame}
 
 \begin{frame}{2.5. Cảnh báo sao chép}
-  \begin{itemize}
-    \item So sánh mã nguồn giữa các bài nộp của cùng một bài tập.
-    \item Bỏ qua khác biệt về tên biến, khoảng trắng, chú thích.
-    \item Cặp bài giống từ 80\% trở lên được báo cho giảng viên, kèm mức độ giống.
-    \item Chỉ là \textbf{cảnh báo}: giảng viên xem lại, xác nhận gian lận hoặc bỏ qua.
-  \end{itemize}
-  \medskip
-  Thử trên mẫu: bài chép rồi đổi hết tên biến, chú thích giống \textbf{100\%}; hai bài làm khác nhau chỉ giống 16\%.
-  \medskip
-  Hiện đã có phần xử lý; màn hình hiển thị sẽ làm ở tuần 11.
+  \begin{columns}[T]
+    \begin{column}{0.38\textwidth}
+      \begin{block}{Chức năng}
+        \begin{itemize}
+          \item So sánh mã giữa các bài nộp của cùng một bài.
+          \item Bỏ qua khác biệt về tên biến, khoảng trắng, chú thích.
+          \item Cặp giống từ 80\% trở lên được báo cho giảng viên.
+          \item Giảng viên xem mã hai bài cạnh nhau, xác nhận gian lận (kèm điểm cuối) hoặc bỏ qua.
+        \end{itemize}
+      \end{block}
+    \end{column}
+    \begin{column}{0.6\textwidth}
+      \includegraphics[width=\linewidth,height=0.75\textheight,keepaspectratio]{58_gv_canh_bao_sao_chep.jpg}
+    \end{column}
+  \end{columns}
 \end{frame}
 
 \begin{frame}{2.6. Điểm danh và bảng điểm}
   \begin{columns}[T]
     \begin{column}{0.38\textwidth}
-      \begin{itemize}
-        \item Điểm danh theo ngày: có mặt, muộn, có phép, vắng.
-        \item Bảng điểm 7 mục: TC, BT, DD, GK, CK, QT, HP.
-        \item BT tự tính từ bài tập đã giao.
-        \item QT, HP tính bằng công thức kiểu Excel, giảng viên tự sửa.
-        \item Sinh viên chỉ thấy điểm của mình.
-      \end{itemize}
+      \begin{block}{Chức năng}
+        \begin{itemize}
+          \item Điểm danh theo ngày: có mặt, muộn, có phép, vắng.
+          \item Bảng điểm 7 mục: TC, BT, DD, GK, CK, QT, HP.
+          \item BT tự tính từ bài tập đã giao.
+          \item QT, HP tính bằng công thức kiểu Excel, giảng viên tự sửa.
+          \item Sinh viên chỉ thấy điểm của mình.
+        \end{itemize}
+      \end{block}
     \end{column}
     \begin{column}{0.6\textwidth}
       \includegraphics[width=\linewidth,height=0.75\textheight,keepaspectratio]{57_gv_cong_thuc.png}
@@ -196,12 +211,14 @@
 \begin{frame}{2.7. Thống kê điểm}
   \begin{columns}[T]
     \begin{column}{0.38\textwidth}
-      \begin{itemize}
-        \item Phân bố kết quả chấm (AC, WA, \ldots).
-        \item Phân bố điểm theo thang 10.
-        \item Tỷ lệ nộp đúng hạn, trễ, chưa nộp.
-        \item Bảng sinh viên $\times$ bài.
-      \end{itemize}
+      \begin{block}{Chức năng}
+        \begin{itemize}
+          \item Phân bố kết quả chấm (AC, WA, \ldots).
+          \item Phân bố điểm theo thang 10.
+          \item Tỷ lệ nộp đúng hạn, trễ, chưa nộp.
+          \item Bảng sinh viên $\times$ bài.
+        \end{itemize}
+      \end{block}
     \end{column}
     \begin{column}{0.6\textwidth}
       \includegraphics[width=\linewidth,height=0.75\textheight,keepaspectratio, trim=150 0 150 0, clip]{40_gv_thong_ke.png}
@@ -213,45 +230,43 @@
 \section{Kết quả và đánh giá}
 
 \begin{frame}{3. Kết quả}
-  \begin{itemize}
-    \item Hoàn thành đủ kế hoạch tuần 1--10; làm thêm theo góp ý: ngân hàng đề, assignment, lịch học, bảng tin, điểm danh, bảng điểm, bài Toán.
-    \item Ứng dụng chạy được trên máy tính và điện thoại (bề rộng từ 360\,px).
-  \end{itemize}
-  \medskip
-  \begin{center}
-  \begin{tabular}{lc}
-    \toprule
-    \textbf{Kiểm thử tự động} & \textbf{Kết quả} \\
-    \midrule
-    Kiểm thử phía máy chủ & 167/167 đạt \\
-    Kiểm thử giao diện & 62/62 đạt \\
-    Kịch bản thao tác trên trình duyệt thật & 41/41 bước đạt \\
-    \bottomrule
-  \end{tabular}
-  \end{center}
-  \medskip
-  Kịch bản trên trình duyệt thật đã phát hiện và sửa 3 lỗi mà kiểm thử đơn vị bỏ sót.
+  \begin{block}{Chức năng đã hoàn thành}
+    \begin{itemize}
+      \item Đủ kế hoạch tuần 1--10; làm thêm theo góp ý: ngân hàng đề, assignment, lịch học, bảng tin, điểm danh, bảng điểm, bài Toán.
+      \item Chạy được trên máy tính và điện thoại (bề rộng từ 360\,px).
+    \end{itemize}
+  \end{block}
+  \begin{exampleblock}{Chạy thử trên lớp mẫu: 1 giảng viên, 3 sinh viên}
+    \small
+    \begin{tabular}{@{}p{2.6cm}p{10.8cm}@{}}
+      Bài Toán & Ba sinh viên, ba đề khác nhau: $\int_0^4 x^2\,dx$, $\int_0^7 x^2\,dx$, $\int_0^8 x^3\,dx$ \\
+      Lập trình & Sinh viên A nộp 7 bài, nhận đúng CE, WA, TLE, MLE, RTE, AC \\
+      Sao chép & Bài chép đã đổi tên biến, chú thích: giống 100\%; bài làm khác: 33\% \\
+      Điểm & Điểm bài tập tự vào bảng điểm; nhập CK thì QT, HP tự tính \\
+    \end{tabular}
+  \end{exampleblock}
 \end{frame}
 
 \begin{frame}{3. Đánh giá}
   \begin{columns}[T]
     \begin{column}{0.48\textwidth}
-      \textbf{Đã đạt}
-      \begin{itemize}
-        \item Luồng đầy đủ: giao bài $\to$ nộp $\to$ chấm $\to$ điểm vào bảng điểm.
-        \item Chấm lập trình trả kết quả trực tiếp từng test.
-        \item Bài Toán có đề riêng cho từng sinh viên.
-        \item Gom các việc của lớp vào một chỗ.
-      \end{itemize}
+      \begin{exampleblock}{Đã đạt}
+        \begin{itemize}
+          \item Luồng đầy đủ: giao bài $\to$ nộp $\to$ chấm $\to$ điểm vào bảng điểm.
+          \item Chấm lập trình trả kết quả trực tiếp từng test.
+          \item Bài Toán có đề riêng cho từng sinh viên.
+          \item Gom các việc của lớp vào một chỗ.
+        \end{itemize}
+      \end{exampleblock}
     \end{column}
     \begin{column}{0.48\textwidth}
-      \textbf{Còn hạn chế}
-      \begin{itemize}
-        \item Chưa có màn hình cảnh báo sao chép.
-        \item Chưa thử tấn công hộp cát và chịu tải.
-        \item Chưa ghép đề nhiều câu, xuất đề PDF.
-        \item Điểm BT chưa chọn được bài tính điểm / trọng số.
-      \end{itemize}
+      \begin{alertblock}{Còn hạn chế}
+        \begin{itemize}
+          \item Chưa thử tấn công hộp cát và chịu tải.
+          \item Chưa ghép đề nhiều câu, xuất đề PDF.
+          \item Điểm BT chưa chọn được bài tính điểm / trọng số.
+        \end{itemize}
+      \end{alertblock}
     \end{column}
   \end{columns}
 \end{frame}
@@ -265,7 +280,7 @@
     \toprule
     \textbf{Tuần} & \textbf{Công việc} \\
     \midrule
-    11 & Kiểm thử chức năng theo đặc tả ca sử dụng; thử tấn công hộp cát (vòng lặp vô hạn, chiếm bộ nhớ, fork bomb, mã độc); màn hình cảnh báo sao chép \\
+    11 & Kiểm thử chức năng theo đặc tả ca sử dụng; thử tấn công hộp cát (vòng lặp vô hạn, chiếm bộ nhớ, fork bomb, mã độc) \\
     12 & Thử chịu tải (nhiều sinh viên nộp cùng lúc); hoàn thiện chức năng còn thiếu: ghép đề và xuất đề PDF, chọn bài tính điểm BT \\
     13 & Viết báo cáo đồ án hoàn chỉnh \\
     14 & Chỉnh sửa báo cáo, chuẩn bị slide và demo nghiệm thu \\

@@ -1,6 +1,7 @@
 import { Code2, FileText, Send, Sparkles, Timer } from 'lucide-react'
 import { useCallback, useEffect, useReducer, useRef, useState } from 'react'
 import { Link, useBlocker } from 'react-router-dom'
+import ItemNav from '../components/ItemNav.jsx'
 import { api } from '../api.js'
 import CodeEditor from '../components/CodeEditor.jsx'
 import JudgeResult from '../components/JudgeResult.jsx'
@@ -168,6 +169,7 @@ export default function CodingWorkspace({ a, room }) {
             <span aria-hidden="true">/</span>
             <Link to={`/lop/${room.id}`}>{room.name}</Link>
           </nav>
+          <ItemNav room={room} id={a.id} />
           <h1 style={{ fontSize: 'var(--fs-24)' }}>{a.title}</h1>
           <div className="row">
             <StatusBadge status={status} />

@@ -53,8 +53,16 @@ function ClassCard({ room, children, slotRoom }) {
 }
 
 // ---------------------------------------------------------------- Sinh viên
+const STUDENT_TABS = [
+  { value: 'todo', label: 'Việc cần làm' },
+  { value: 'timetable', label: 'Thời khóa biểu' },
+  { value: 'today', label: 'Hôm nay' },
+]
+
 function StudentHome({ user }) {
   const [joining, setJoining] = useState(false)
+  const [tab, setTabState] = useState(() => store.get('pref:studentHomeTab', 'todo'))
+  const setTab = (v) => (setTabState(v), store.set('pref:studentHomeTab', v))
   const q = useAsync(async () => {
     const classes = await api.get('/classrooms')
     const lists = await Promise.all(classes.map((c) => api.get(`/classrooms/${c.id}/groups`)))
@@ -98,38 +106,47 @@ function StudentHome({ user }) {
           }
         />
       ) : (
-        <div className="two-col">
-          <section aria-labelledby="todo-h">
-            <h2 className="section-title" id="todo-h">
-              <ListTodo size={ICON} aria-hidden="true" /> Việc cần làm ({todo.length})
-            </h2>
-            {todo.length === 0 ? (
-              <EmptyState title="Không còn bài nào cần làm" text="Assignment mới giảng viên giao sẽ hiện ở đây." />
-            ) : (
-              <div className="task-list">
-                {todo.map((g) => (
-                  <GroupRow key={g.id} g={g} showClass />
-                ))}
+        <div className="stack">
+          <Tabs label="Trang chủ" value={tab} onChange={setTab} tabs={STUDENT_TABS} />
+          <div role="tabpanel">
+            {tab === 'timetable' && <TimetablePanel rooms={q.data.classes} />}
+            {tab === 'today' && <TodayList rooms={q.data.classes} />}
+            {tab === 'todo' && (
+              <div className="two-col">
+                <section aria-labelledby="todo-h">
+                  <h2 className="section-title" id="todo-h">
+                    <ListTodo size={ICON} aria-hidden="true" /> Việc cần làm ({todo.length})
+                  </h2>
+                  {todo.length === 0 ? (
+                    <EmptyState title="Không còn bài nào cần làm" text="Assignment mới giảng viên giao sẽ hiện ở đây." />
+                  ) : (
+                    <div className="task-list">
+                      {todo.map((g) => (
+                        <GroupRow key={g.id} g={g} showClass />
+                      ))}
+                    </div>
+                  )}
+                </section>
+                <section aria-labelledby="classes-h">
+                  <h2 className="section-title" id="classes-h">
+                    <BookOpen size={ICON} aria-hidden="true" /> Lớp của tôi
+                  </h2>
+                  <div className="stack">
+                    {q.data.classes.map((room) => {
+                      const n = todo.filter((g) => g.room.id === room.id).length
+                      return (
+                        <ClassCard key={room.id} room={room}>
+                          <span className={`badge ${n ? 'badge--accent' : 'badge--done'}`}>
+                            {n ? `${n} assignment cần làm` : 'Đã xong mọi bài'}
+                          </span>
+                        </ClassCard>
+                      )
+                    })}
+                  </div>
+                </section>
               </div>
             )}
-          </section>
-          <section aria-labelledby="classes-h">
-            <h2 className="section-title" id="classes-h">
-              <BookOpen size={ICON} aria-hidden="true" /> Lớp của tôi
-            </h2>
-            <div className="stack">
-              {q.data.classes.map((room) => {
-                const n = todo.filter((g) => g.room.id === room.id).length
-                return (
-                  <ClassCard key={room.id} room={room}>
-                    <span className={`badge ${n ? 'badge--accent' : 'badge--done'}`}>
-                      {n ? `${n} assignment cần làm` : 'Đã xong mọi bài'}
-                    </span>
-                  </ClassCard>
-                )
-              })}
-            </div>
-          </section>
+          </div>
         </div>
       )}
     </div>
@@ -295,28 +312,33 @@ const HOME_TABS = [
 
 function LecturerTabs({ rooms }) {
   const [tab, setTabState] = useState(() => store.get('pref:homeTab', 'list'))
-  const [view, setViewState] = useState(() => store.get('pref:ttView', 'week'))
   const setTab = (v) => (setTabState(v), store.set('pref:homeTab', v))
-  const setView = (v) => (setViewState(v), store.set('pref:ttView', v))
   return (
     <div className="stack">
       <Tabs label="Cách xem lớp" value={tab} onChange={setTab} tabs={HOME_TABS} />
       <div role="tabpanel">
         {tab === 'list' && <CourseGroups rooms={rooms} />}
-        {tab === 'timetable' && (
-          <div className="stack">
-            <div className="segmented" role="group" aria-label="Xem thời khóa biểu theo">
-              {[['week', 'Tuần'], ['month', 'Tháng']].map(([v, label]) => (
-                <button key={v} type="button" className="segmented__btn" aria-pressed={view === v} onClick={() => setView(v)}>
-                  {label}
-                </button>
-              ))}
-            </div>
-            {view === 'week' ? <WeekView rooms={rooms} /> : <MonthView rooms={rooms} />}
-          </div>
-        )}
+        {tab === 'timetable' && <TimetablePanel rooms={rooms} />}
         {tab === 'today' && <TodayList rooms={rooms} />}
       </div>
+    </div>
+  )
+}
+
+/** Thời khóa biểu theo tuần / tháng, dùng chung cho trang chủ giảng viên và sinh viên. */
+function TimetablePanel({ rooms }) {
+  const [view, setViewState] = useState(() => store.get('pref:ttView', 'week'))
+  const setView = (v) => (setViewState(v), store.set('pref:ttView', v))
+  return (
+    <div className="stack">
+      <div className="segmented" role="group" aria-label="Xem thời khóa biểu theo">
+        {[['week', 'Tuần'], ['month', 'Tháng']].map(([v, label]) => (
+          <button key={v} type="button" className="segmented__btn" aria-pressed={view === v} onClick={() => setView(v)}>
+            {label}
+          </button>
+        ))}
+      </div>
+      {view === 'week' ? <WeekView rooms={rooms} /> : <MonthView rooms={rooms} />}
     </div>
   )
 }

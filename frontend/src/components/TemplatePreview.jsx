@@ -16,7 +16,7 @@ export default function TemplatePreview({ draft, seed, columns = 1 }) {
           {data.choices.map((c, i) => (
             <div key={i} className="choice">
               <span className="choice__letter">{LETTERS[i]}</span>
-              <MathText text={c} />
+              <MathText text={c} plain />
             </div>
           ))}
         </div>

@@ -2,6 +2,7 @@ import { CheckCircle2, Lock, Send, Timer, XCircle } from 'lucide-react'
 import { useCallback, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { api } from '../api.js'
+import ItemNav from '../components/ItemNav.jsx'
 import { MathText } from '../components/TeX.jsx'
 import {
   Button, Celebrate, Deadline, ErrorState, Field, ICON, Input, Skeleton, StatusBadge, useAsync, useToast,
@@ -93,6 +94,7 @@ export default function AlgebraProblem({ a, room }) {
         <span className="small">
           <Deadline due={a.due_at} /> · {Number(a.max_score)} điểm
         </span>
+        <ItemNav room={room} id={a.id} />
       </div>
 
       <div
@@ -139,7 +141,7 @@ export default function AlgebraProblem({ a, room }) {
                         }}
                       />
                       <span className="choice__letter">{letter}.</span>
-                      <MathText text={c} />
+                      <MathText text={c} plain />
                     </label>
                   )
                 })}

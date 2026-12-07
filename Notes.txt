@@ -73,3 +73,9 @@ Có các mục điểm sau:
 Điểm thi giữ kì, cuối kì thì sẽ được nhập từ bên ngoài, điểm tích cực cũng sẽ được giảng viên nhập từ bên ngoài. Điểm mặc định của điểm "điểm danh" sẽ được cho điểm tối đa, còn lại mặc định sẽ là không hết. Điểm quá trình và điểm học phần sẽ được hệ thống tự động tính toán và giảng viên sẽ cho công thức tính toán riêng cho từng lớp, phương thức giảng viên nhập vào công thức tính điểm tôi muốn có cách nhập như nhập công thức trong excel. Mỗi mục điểm sẽ được giảng viên quy định rõ điểm tối đa sẽ là bao nhiêu ở đầu kì, khi mới lập lớp và có thể chỉnh sửa sau này. 
 Ở giao diện của sinh viên, sinh viên khi bấm vào một lớp bất kì sẽ có cột theo dõi bảng điểm ở bên phải với các đầu mục điểm theo quy định của giảng viên. Các mục điểm này sẽ mặc định được ẩn đi, sinh viên ấm hiện các mục điểm thì mới hiện các mục điểm, có nút cho hiện toàn bộ bảng điểm.
 
+
+
+
+Bổ sung thuật toán so sánh code
+
+Làm báo cáo

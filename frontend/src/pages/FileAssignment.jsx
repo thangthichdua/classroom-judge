@@ -1,4 +1,5 @@
 import { Paperclip, Send, Upload, X } from 'lucide-react'
+import ItemNav from '../components/ItemNav.jsx'
 import { useRef, useState } from 'react'
 import { api } from '../api.js'
 import FileList from '../components/Files.jsx'
@@ -37,6 +38,9 @@ export default function FileAssignment({ a, room }) {
   return (
     <div className="page">
       <ClassHeader room={room} current={a.title} />
+      <div style={{ marginBottom: 'var(--s-4)' }}>
+        <ItemNav room={room} id={a.id} />
+      </div>
       <div className="row" style={{ marginTop: 'calc(-1 * var(--s-3))', marginBottom: 'var(--s-6)' }}>
         <StatusBadge status={status} />
         <span className="badge badge--accent">{Number(a.max_score)} điểm</span>

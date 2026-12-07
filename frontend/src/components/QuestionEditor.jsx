@@ -629,7 +629,7 @@ function TrialResult({ trial, columns }) {
           {trial.choices.map((c, i) => (
             <div key={i} className="choice" style={right.includes(LETTERS[i]) ? { borderColor: 'var(--c-ac)' } : undefined}>
               <span className="choice__letter">{LETTERS[i]}.</span>
-              <MathText text={c} />
+              <MathText text={c} plain />
             </div>
           ))}
         </div>

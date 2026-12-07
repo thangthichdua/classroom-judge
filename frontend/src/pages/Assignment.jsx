@@ -18,9 +18,10 @@ export default function Assignment() {
     const a = await api.get(`/assignments/${id}`)
     const [room, group] = await Promise.all([
       api.get(`/classrooms/${a.classroom_id}`),
-      api.get(`/classrooms/${a.classroom_id}/groups/${a.group_id}`).catch(() => null), // chỉ để hiện đường dẫn
+      api.get(`/classrooms/${a.classroom_id}/groups/${a.group_id}`).catch(() => null), // đường dẫn và chuyển câu
     ])
-    return { a, room: group ? { ...room, group: { id: group.id, title: group.title } } : room }
+    const items = group?.items.map((x) => ({ id: x.id, title: x.title })) // cho nút câu trước / câu sau
+    return { a, room: group ? { ...room, group: { id: group.id, title: group.title, items } } : room }
   }, [id])
 
   if (q.loading) return <PageSkeleton />
@@ -33,7 +34,8 @@ export default function Assignment() {
   }
   const { a, room } = q.data
   if (user.role === 'LECTURER') return <ManageAssignment a={a} room={room} />
-  if (a.type === 'CODING') return <CodingWorkspace a={a} room={room} />
-  if (a.type === 'ALGEBRA') return <AlgebraProblem a={a} room={room} />
-  return <FileAssignment a={a} room={room} />
+  // key: sang câu khác thì làm mới trạng thái của trang (đáp án đang gõ, kết quả)
+  if (a.type === 'CODING') return <CodingWorkspace key={a.id} a={a} room={room} />
+  if (a.type === 'ALGEBRA') return <AlgebraProblem key={a.id} a={a} room={room} />
+  return <FileAssignment key={a.id} a={a} room={room} />
 }

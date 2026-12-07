@@ -1,10 +1,9 @@
 # Kịch bản demo cho giảng viên: chạy thật từng tuần
 
-Tệp này liệt kê **toàn bộ câu lệnh** để trình bày trực tiếp công việc của 10 tuần.
+Tệp này liệt kê **toàn bộ câu lệnh** để trình bày trực tiếp công việc của 8 tuần.
 
 - Tuần 1–6 là phân tích, thiết kế: mở báo cáo, rồi chỉ ra **thiết kế đó đang chạy thật** ở đâu.
 - Tuần 7–8 là code: chạy hệ thống, gọi API, nộp bài, xem chấm điểm.
-- Tuần 9–10 là giao diện web: làm lại các việc của tuần 7–8 bằng trình duyệt, xem tiến trình chấm trực tiếp, thống kê điểm.
 
 Mọi lệnh đều đã chạy thử trên máy này ngày 17/11/2026. Các dòng **"Kết quả mong đợi"** chép từ lần chạy thử đó (số `id`, mã lớp, thời gian sẽ khác mỗi lần chạy).
 
@@ -67,20 +66,6 @@ python -m app.judge.worker
 ```
 
 Chờ thấy dòng có chữ `sẵn sàng`. Để nguyên cửa sổ B: mỗi lần sinh viên nộp bài, cửa sổ này in ra một dòng.
-
-### 0.3b. Cửa sổ D (PowerShell của Windows): bật giao diện web
-
-Chỉ cần cho Tuần 9–10. Mở PowerShell (không phải Ubuntu):
-
-```powershell
-cd D:\code\do_an_2\frontend
-```
-
-```powershell
-npm run dev
-```
-
-Chờ dòng `Local: http://localhost:5173/`. Để nguyên cửa sổ D.
 
 ### 0.4. Cửa sổ C: chuẩn bị biến và hai hàm tiện ích
 
@@ -355,7 +340,7 @@ docker compose exec -T postgres psql -U do_an -d do_an_2 -c "SELECT email, left(
 ### 7.5. Giảng viên tạo lớp
 
 ```bash
-curl -s -X POST $API/classrooms -H "Authorization: Bearer $GV" -H "Content-Type: application/json" -d "{\"course_code\":\"D$S\",\"class_code\":\"$S\",\"course_name\":\"Lap trinh demo\",\"credits\":3,\"name\":\"Lop demo\",\"semester\":\"20261\"}" > lop.json
+curl -s -X POST $API/classrooms -H "Authorization: Bearer $GV" -H "Content-Type: application/json" -d "{\"course_code\":\"D$S\",\"course_name\":\"Lap trinh demo\",\"credits\":3,\"name\":\"Lop demo\",\"semester\":\"20261\"}" > lop.json
 ```
 
 ```bash
@@ -365,14 +350,6 @@ cat lop.json; echo
 ```bash
 LOP=$(lay id < lop.json); MA=$(lay join_code < lop.json); echo "Lop $LOP, ma tham gia $MA"
 ```
-
-Hai mã khác nhau: `class_code` là **mã lớp** do phòng đào tạo cấp (6 chữ số; mỗi học phần có nhiều lớp, mỗi lớp một lịch học riêng), ở đây dùng luôn `$S` cho khỏi trùng; `join_code` là **mã tham gia** 8 ký tự hệ thống tự sinh để sinh viên vào lớp. Tạo lại lớp với cùng mã lớp trong cùng học kỳ bị từ chối (409):
-
-```bash
-curl -s -X POST $API/classrooms -H "Authorization: Bearer $GV" -H "Content-Type: application/json" -d "{\"course_code\":\"D$S\",\"class_code\":\"$S\",\"course_name\":\"Lap trinh demo\",\"credits\":3,\"name\":\"Lop trung\",\"semester\":\"20261\"}"; echo
-```
-
-Kết quả mong đợi: `{"detail":"Mã lớp ... đã có ở học kỳ 20261"}`.
 
 ### 7.6. Sinh viên đăng ký, đăng nhập
 
@@ -389,7 +366,7 @@ SV=$(curl -s -X POST $API/auth/login -H "Content-Type: application/json" -d "{\"
 Sinh viên cố tạo lớp: bị cấm (403).
 
 ```bash
-curl -s -X POST $API/classrooms -H "Authorization: Bearer $SV" -H "Content-Type: application/json" -d "{\"course_code\":\"X$S\",\"class_code\":\"$S\",\"course_name\":\"Gia mao\",\"credits\":3,\"name\":\"Lop gia\",\"semester\":\"20261\"}"; echo
+curl -s -X POST $API/classrooms -H "Authorization: Bearer $SV" -H "Content-Type: application/json" -d "{\"course_code\":\"X$S\",\"course_name\":\"Gia mao\",\"credits\":3,\"name\":\"Lop gia\",\"semester\":\"20261\"}"; echo
 ```
 
 Không có vé: 401. Sinh viên chưa vào lớp xem lớp: 404 (giả như lớp không tồn tại, để người ngoài không dò được).
@@ -721,83 +698,6 @@ unset DOCKER_HOST
 
 ---
 
-## Tuần 9: Giao diện web (Frontend 1)
-
-```bash
-explorer.exe "../bao_cao_do_an_ii/Báo cáo tuần 9_20237388.pdf"
-```
-
-Dùng tài khoản giảng viên `gv$S@hust.edu.vn` và sinh viên `sv$S@sis.hust.edu.vn` vừa tạo ở 7.3 và 7.6 (mật khẩu `matkhau-123`). Gõ `echo $S` ở cửa sổ C để biết hậu tố.
-
-### 9.1. Trang kiểu mẫu
-
-Mở **http://localhost:5173/styleguide**. Chỉ cho cô: bảng màu (mọi mã màu nằm ở một tệp `frontend/src/styles/tokens.css`), nút ở mọi trạng thái (bấm "Nộp bài" để thấy spinner, nút không đổi độ rộng), huy hiệu phán quyết luôn có chữ và biểu tượng, toast có Hoàn tác, trạng thái đang tải/rỗng/lỗi. Bấm **Chạy mô phỏng chấm** để xem thanh tiến trình.
-
-**Câu nói:** "Mọi màn hình chỉ ghép từ các khối này. Độ tương phản chữ/nền được kiểm tra tự động theo chuẩn WCAG AA."
-
-### 9.2. Giảng viên: lớp, mã tham gia, test case
-
-1. Mở **http://localhost:5173**, đăng nhập bằng tài khoản giảng viên. Thử để trống email rồi bấm sang ô khác: lỗi hiện ngay dưới ô.
-2. Trên thẻ lớp, mã lớp hiện ngay sau mã học phần (`D... · Mã lớp ...`). Bấm **Chép mã** (mã tham gia): nút đổi thành "Đã chép" trong 2 giây. Bấm **Tạo lớp**, gõ một mã lớp đã có: lỗi "Mã lớp ... đã có ở học kỳ 20261" hiện ngay dưới ô Mã lớp.
-3. Vào lớp, bấm **Giao bài mới**, chọn **Đại số**: sửa mẫu đề, phần xem trước KaTeX đổi ngay khi gõ; bấm **Bộ tham số khác** để xem đề của một sinh viên khác.
-4. Mở bài "Tong hai so" (tạo ở 8.1), tab **Test case**: kéo thả các tệp `.in/.out` trong `\\wsl$\Ubuntu-24.04\tmp\demo` vào ô; tệp thiếu cặp bị báo đỏ. Bấm **Xóa** một test: toast có **Hoàn tác** trong 5 giây (bài đã có bài nộp thì backend từ chối xóa và giao diện báo lại).
-5. Tab **Bài nộp**: bảng bài nộp của 8.7, bấm tên sinh viên ở dòng CE để xem thông báo trình biên dịch với dòng lỗi được tô nổi.
-
-### 9.3. Sinh viên: làm bài lập trình và bài đại số
-
-Mở cửa sổ ẩn danh (Ctrl+Shift+N), vào **http://localhost:5173**, bấm **Đăng ký**. Dùng sinh viên mới (sinh viên ở 8.8 đã giải xong bài đại số nên ô đáp án đã khóa): MSSV `2024` + 4 chữ số bất kỳ, email `sv2$S@sis.hust.edu.vn`, mật khẩu `matkhau-123`. Thử gõ MSSV `123` rồi sang ô khác để thấy lỗi tiếng Việt ngay dưới ô.
-
-0. Trang chủ trống: "Bạn chưa vào lớp nào". Bấm **Nhập mã lớp**, gõ mã `$MA` (gõ `echo $MA` ở cửa sổ C để xem).
-1. Trang chủ: thẻ lớp có dải màu riêng, "Việc cần làm" xếp theo hạn ("còn 3 giờ" màu cam, "Quá hạn" màu đỏ; di chuột để xem giờ chính xác).
-2. Mở "Tong hai so": đề bên trái, Monaco bên phải, kết quả bên dưới. Gõ vài chữ: góc trên hiện "Đã lưu nháp". Tải lại trang: mã vẫn còn.
-3. Bấm **Nộp bài**, rồi bấm lại ngay: nút đổi thành "Nộp lại sau 29 giây", tự bật lại khi hết giờ.
-4. Mở "Tich phan": nhập `1` rồi nộp: thẻ rung nhẹ, viền đỏ, chấm tròn số lượt giảm. Nhập `3/` : báo sai cú pháp, **không** trừ lượt. Nhập đáp án đúng: viền xanh, dấu tích, hiệu ứng mừng nhỏ.
-5. Thu nhỏ cửa sổ trình duyệt (hoặc F12 → biểu tượng điện thoại): màn hình làm bài lập trình chuyển thành ba tab Đề / Mã / Kết quả.
-
----
-
-## Tuần 10: Tiến trình chấm trực tiếp và thống kê (Frontend 2)
-
-```bash
-explorer.exe "../bao_cao_do_an_ii/Báo cáo tuần 10_20237388.pdf"
-```
-
-### 10.1. WebSocket: xem từng bước chấm
-
-Ở cửa sổ sinh viên, mở "Tong hai so", dán mã của `ac.cpp`, bấm **Nộp bài** và nhìn khung kết quả: **Đang xếp hàng → Đang biên dịch → Đang chạy test 1/2 → 2/2 → AC**, đồng thời cửa sổ B (Worker) in dòng chấm. Kết quả từng test hiện lần lượt.
-
-Chỉ cho cô cách giao diện nhận sự kiện: F12 → **Network** → lọc **WS** → bấm vào `ws?ticket=...` → tab **Messages**: các dòng `{"submission_id":..,"judge_status":"RUNNING","done":1,"total":2}`.
-
-Vé dùng một lần: thử mở lại cùng một vé bị từ chối (ca kiểm thử `test_live.py`).
-
-### 10.2. Mất kết nối không mất kết quả
-
-F12 → Network → chọn **Offline**, nộp lại bài (sau 30 giây): dải "Đang kết nối lại…" hiện ở đầu trang. Chọn lại **No throttling**: giao diện tự hỏi lại `GET /submissions/{id}` và hiện kết quả.
-
-### 10.3. Thống kê điểm
-
-Ở cửa sổ giảng viên, vào lớp → **Thống kê điểm**: phân bố phán quyết, phân bố điểm (thang 10), tỷ lệ nộp đúng hạn theo bài, bảng sinh viên × bài (mỗi ô có biểu tượng và chữ, không chỉ dựa vào màu).
-
-### 10.4. Kiểm thử giao diện
-
-Cửa sổ D (dừng `npm run dev` bằng Ctrl+C trước, hoặc mở PowerShell mới):
-
-```powershell
-cd D:\code\do_an_2\frontend; npm test
-```
-
-Kết quả mong đợi: `52 passed` (làm mới token dùng chung một lần, đếm ngược 429, máy trạng thái chấm, thống kê, tương phản màu).
-
-Kiểm thử đầu-cuối trên Edge thật, tự tạo dữ liệu và chụp 41 ảnh (mất khoảng 3 phút, cần `npm run dev` đang chạy):
-
-```powershell
-$env:DEMO_LECTURER_EMAIL="gv$S@hust.edu.vn"; npm run screenshots
-```
-
-Thay `$S` bằng hậu tố ở cửa sổ C. Dòng cuối `XONG: mọi bước kiểm tra đều đạt`.
-
----
-
 ## Kết thúc: toàn bộ kiểm thử
 
 ```bash
@@ -808,9 +708,9 @@ export DOCKER_HOST=unix:///run/user/$(id -u)/docker.sock
 pytest -q
 ```
 
-Chờ dòng cuối `104 passed`.
+Chờ dòng cuối `96 passed`.
 
-**Câu nói:** "Toàn bộ 104 ca kiểm thử backend và 52 ca kiểm thử giao diện đều đạt, chạy trên PostgreSQL, Redis, S3 và Docker thật, không giả lập."
+**Câu nói:** "Toàn bộ 96 ca kiểm thử tự động đều đạt, chạy trên PostgreSQL, Redis, S3 và Docker thật, không giả lập."
 
 ---
 
@@ -836,6 +736,3 @@ cd /mnt/d/code/do_an_2/backend && docker compose stop
 | `Email hoặc mã cán bộ đã tồn tại` | Biến `S` bị trùng. Chạy `S=$(date +%H%M%S)` rồi làm lại từ 7.3 |
 | `GV`, `SV`, `LOP`, `BAI` rỗng | Đã mở cửa sổ C mới nên mất biến. Chạy lại khối 0.4 và các bước từ 7.3 |
 | `Cannot connect to the Docker daemon` | Chạy `docker compose up -d` trong thư mục `backend` |
-| Trang web trắng hoặc báo "Không kết nối được máy chủ" | Cửa sổ A (API) hoặc D (`npm run dev`) chưa chạy |
-| Giao diện không cập nhật sau khi sửa CSS | Dừng `npm run dev` (Ctrl+C) rồi chạy lại: bộ theo dõi tệp của Vite trên Windows đôi khi bỏ lỡ một lần sửa |
-| Nộp bài xong khung kết quả đứng ở "Đang xếp hàng" | Worker (cửa sổ B) chưa chạy; giao diện vẫn tự hỏi lại, bật Worker là có kết quả |
